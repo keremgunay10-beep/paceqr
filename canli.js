@@ -1,0 +1,295 @@
+// =====================================================================
+// PaceQR · Canlı bağlantı katmanı (Supabase)
+//
+// Ekranlardaki "ORTAK DEMO VERİSİ" bloğu (AM) veriyi localStorage'a yazar.
+// ayarlar.js'te Supabase adresi ve anahtarı varsa bu dosya AM'nin
+// get / set / onChange / init işlevlerini Supabase'e bağlar:
+//   - AM.get  : bellekteki son veriyi verir (anında, beklemeden)
+//   - AM.set  : önceki hâliyle karşılaştırır, yalnızca değişen kayıtları gönderir
+//   - Realtime: başka cihazdaki değişiklik gelince belleği günceller ve
+//               ekranın onChange dinleyicisini çağırır
+// Ayar boşsa hiçbir şeye dokunmaz; demo modu aynen çalışır.
+//
+// Kullanım (HTML'de, ana <script>'ten ÖNCE):
+//   <script src="ayarlar.js"></script>
+//   <script src="canli.js" data-rol="musteri"></script>   (ya da data-rol="personel")
+// =====================================================================
+(function () {
+  "use strict";
+  var AYAR = window.AKILLIMASA_AYAR || {};
+  var betik = document.currentScript;
+  var rol = (betik && betik.dataset.rol) || "musteri";
+  // Bazı uygulamalar bağlantıdaki "&" işaretini "&amp;" olarak kopyalar; adresi düzelt
+  if (/&amp;|%26amp%3B/i.test(location.search)) {
+    try { history.replaceState(null, "", location.pathname + location.search.replace(/&amp;|%26amp%3B/gi, "&") + location.hash); } catch (e) {}
+  }
+  var q = new URLSearchParams(location.search.replace(/&amp;|%26amp%3B/gi, "&"));
+  var SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+  var TABLO = { menu: "menu_urunleri", orders: "siparisler", events: "olaylar" };
+  var OLAY_SINIRI = 150;
+
+  var C = (window.AMCanli = {
+    aktif: !!(AYAR.supabaseUrl && AYAR.anahtar),
+    rol: rol,
+    isletmeSlug: q.get("isletme") || AYAR.isletme || "",
+    masa: +q.get("masa") || null,
+    // Kopyalarken eklenen tırnak, boşluk vb. temizlenir (anahtar yalnızca harf/rakam)
+    masaAnahtari: (q.get("k") || "").replace(/[^0-9a-z]/gi, "").toLowerCase(),
+    durum: "kapali", // kapali | baglaniyor | canli | hata
+    bagla: function () {}
+  });
+
+  if (!C.aktif) return; // DEMO modu
+
+  // ---------- küçük yardımcılar ----------
+  var kopya = function (x) { return JSON.parse(JSON.stringify(x)); };
+  var ayni = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+  var hazirDom = function (fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn();
+  };
+
+  // Ekranın altında ince bir durum satırı (yalnızca sorun olduğunda görünür)
+  var serit = null;
+  function durumYaz(metin) {
+    hazirDom(function () {
+      if (!serit) {
+        serit = document.createElement("div");
+        serit.setAttribute("aria-live", "polite");
+        serit.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9999;padding:6px 12px;font:300 13px/1.4 inherit;" +
+          "background:var(--ink,#111);color:var(--bg,#fff);text-align:center;border-radius:0";
+        document.body.appendChild(serit);
+      }
+      serit.textContent = metin || "";
+      serit.hidden = !metin;
+    });
+  }
+
+  function betikYukle(src) {
+    return new Promise(function (ok, hata) {
+      var s = document.createElement("script");
+      s.src = src; s.onload = ok; s.onerror = function () { hata(new Error("Supabase kütüphanesi yüklenemedi")); };
+      document.head.appendChild(s);
+    });
+  }
+
+  // ---------- personel girişi (mutfak / panel) ----------
+  function girisFormu(sb, mesaj) {
+    return new Promise(function (bitti) {
+      hazirDom(function () {
+        var d = document.createElement("div");
+        d.style.cssText = "position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:var(--bg,#000);color:var(--ink,#fff)";
+        var alan = "display:block;width:100%;margin:6px 0 14px;padding:10px 12px;font:300 16px inherit;background:transparent;" +
+          "color:inherit;border:1px solid var(--line,#444);border-radius:0";
+        d.innerHTML =
+          '<form style="width:min(340px,90vw);font-weight:300">' +
+          '<h2 style="margin:0 0 4px;font-weight:400;font-size:22px">PaceQR · Personel girişi</h2>' +
+          '<p style="margin:0 0 18px;color:var(--mute,#999);font-size:14px">' + (mesaj || "Mutfak ekranını açmak için giriş yapın.") + "</p>" +
+          '<label style="font-size:13px">E-posta<input name="e" type="email" autocomplete="username" required style="' + alan + '"></label>' +
+          '<label style="font-size:13px">Şifre<input name="s" type="password" autocomplete="current-password" required style="' + alan + '"></label>' +
+          '<button style="width:100%;padding:12px;font:400 16px inherit;background:var(--ink,#fff);color:var(--bg,#000);border:0;border-radius:0">Giriş yap</button>' +
+          '<p class="h" style="min-height:20px;margin:10px 0 0;font-size:13px;color:var(--red,#d33)"></p></form>';
+        document.body.appendChild(d);
+        var f = d.querySelector("form");
+        f.onsubmit = function (e) {
+          e.preventDefault();
+          f.querySelector(".h").textContent = "";
+          sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.s.value }).then(function (r) {
+            if (r.error) { f.querySelector(".h").textContent = "E-posta ya da şifre hatalı."; return; }
+            d.remove(); bitti();
+          });
+        };
+      });
+    });
+  }
+
+  // ---------- AM'yi Supabase'e bağla ----------
+  C.bagla = function (AM) {
+    var bellek = { menu: [], orders: [], events: [] };
+    var dinleyiciler = [];
+    var sb = null, isletmeId = null, kanal = null;
+    var sira = Promise.resolve(); // yazmaları sırayla gönder
+    var hazirBekle, hazir = new Promise(function (r) { hazirBekle = r; });
+
+    function bildir(k) { dinleyiciler.forEach(function (fn) { try { fn(k); } catch (e) { console.error(e); } }); }
+    function sirala(k) {
+      if (k === "orders") bellek.orders.sort(function (a, b) { return a.at - b.at; });
+      if (k === "events") { bellek.events.sort(function (a, b) { return a.at - b.at; }); bellek.events = bellek.events.slice(-OLAY_SINIRI); }
+      if (k === "menu") bellek.menu.sort(function (a, b) { return a.id - b.id; });
+    }
+
+    // Ekranların kullandığı arayüz aynen korunur
+    AM.get = function (k) { return kopya(bellek[k] || []); };
+    AM.set = function (k, v) { var once = bellek[k]; bellek[k] = kopya(v); gonder(k, once, bellek[k]); };
+    AM.onChange = function (fn) { dinleyiciler.push(fn); };
+    AM.init = function () { /* canlı modda örnek veri yazılmaz; menü Supabase'ten gelir */ };
+    C.yenile = yenile;
+    // Yemek resmi yükleme (yalnızca personel): Supabase Storage "menu-resimleri" kovası
+    C.resimYukle = function (blob, urunId) {
+      return hazir.then(function () {
+        var yol = isletmeId + "/" + urunId + "-" + Date.now() + ".jpg";
+        return sb.storage.from("menu-resimleri").upload(yol, blob, { contentType: "image/jpeg", upsert: false }).then(function (r) {
+          if (r.error) throw r.error;
+          return sb.storage.from("menu-resimleri").getPublicUrl(yol).data.publicUrl;
+        });
+      });
+    };
+
+    function satir(k, x) {
+      return { isletme_id: isletmeId, id: k === "menu" ? +x.id : String(x.id), veri: x };
+    }
+
+    function gonder(k, once, simdi) {
+      var eski = new Map(once.map(function (x) { return [String(x.id), x]; }));
+      var yeni = new Map(simdi.map(function (x) { return [String(x.id), x]; }));
+      var eklenen = [], degisen = [], silinen = [];
+      yeni.forEach(function (x, id) { if (!eski.has(id)) eklenen.push(x); else if (!ayni(x, eski.get(id))) degisen.push([eski.get(id), x]); });
+      eski.forEach(function (x, id) { if (!yeni.has(id)) silinen.push(id); });
+      if (!eklenen.length && !degisen.length && !silinen.length) return;
+
+      sira = sira.then(function () { return hazir; }).then(function () {
+        var T = TABLO[k], isler = [];
+        if (rol === "personel") {
+          var hepsi = eklenen.concat(degisen.map(function (p) { return p[1]; }));
+          if (hepsi.length) isler.push(sb.from(T).upsert(hepsi.map(function (x) { return satir(k, x); }), { onConflict: "isletme_id,id" }));
+          if (silinen.length && k !== "menu") isler.push(sb.from(T).delete().eq("isletme_id", isletmeId).in("id", silinen));
+        } else if (k === "menu") {
+          // Müşteri menüye yazamaz. Stok, sipariş kaydında sunucuda düşer; puan ayrı fonksiyonla gider.
+          degisen.forEach(function (p) {
+            var o = p[0], x = p[1];
+            if (x.rc === o.rc + 1) {
+              var puan = Math.max(1, Math.min(5, Math.round(x.r * x.rc - o.r * o.rc)));
+              isler.push(sb.rpc("puan_ver", { p_isletme: isletmeId, p_urun: +x.id, p_puan: puan }));
+            }
+          });
+        } else {
+          if (eklenen.length) isler.push(sb.from(T).insert(eklenen.map(function (x) { return satir(k, x); })));
+          // Müşteri siparişte yalnızca "ödendi" işaretlerini ve hesabın kapanmasını değiştirebilir
+          if (k === "orders") degisen.forEach(function (p) {
+            var o = p[0], x = p[1], odenen = [];
+            (x.items || []).forEach(function (it, i) { if (it.paid && !(o.items[i] && o.items[i].paid)) odenen.push(i); });
+            var kapat = !!x.closed && !o.closed;
+            if (odenen.length || kapat)
+              isler.push(sb.rpc("musteri_odeme", { p_isletme: isletmeId, p_siparis: String(x.id), p_kalemler: odenen, p_kapat: kapat }));
+          });
+        }
+        return Promise.all(isler).then(function (sonuclar) {
+          var hata = sonuclar.map(function (r) { return r && r.error; }).filter(Boolean)[0];
+          if (hata) {
+            console.warn("Supabase yazma hatası", hata);
+            var m = String(hata.message || "");
+            durumYaz(m.indexOf("stok_yetersiz") >= 0 ? "Bir ürün az önce tükendi, sipariş alınamadı. Lütfen sepeti kontrol edin."
+              : m.indexOf("adisyon_kapali") >= 0 ? "Bu masanın hesabı kapanmış."
+              : "Değişiklik kaydedilemedi, ekran yenileniyor.");
+            setTimeout(function () { durumYaz(""); }, 6000);
+            return yenile();
+          }
+        });
+      }).catch(function (e) { console.error(e); });
+    }
+
+    function yenile() {
+      var gun = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      return Promise.all([
+        sb.from(TABLO.menu).select("veri").eq("isletme_id", isletmeId).order("id"),
+        sb.from(TABLO.orders).select("veri").eq("isletme_id", isletmeId).or("kapali.eq.false,olusturma.gte." + gun).order("olusturma"),
+        sb.from(TABLO.events).select("veri").eq("isletme_id", isletmeId).order("zaman", { ascending: false }).limit(OLAY_SINIRI)
+      ]).then(function (r) {
+        var hata = r.map(function (x) { return x.error; }).filter(Boolean)[0];
+        if (hata) throw hata;
+        bellek.menu = r[0].data.map(function (x) { return x.veri; });
+        bellek.orders = r[1].data.map(function (x) { return x.veri; });
+        bellek.events = r[2].data.map(function (x) { return x.veri; }).reverse();
+        ["menu", "orders", "events"].forEach(bildir);
+      });
+    }
+
+    function canliDinle() {
+      kanal = sb.channel("isletme-" + isletmeId);
+      Object.keys(TABLO).forEach(function (k) {
+        kanal.on("postgres_changes", { event: "*", schema: "public", table: TABLO[k], filter: "isletme_id=eq." + isletmeId }, function (p) {
+          if (p.eventType === "DELETE") {
+            var id = p.old && String(p.old.id);
+            bellek[k] = bellek[k].filter(function (x) { return String(x.id) !== id; });
+          } else {
+            var x = p.new.veri, i = bellek[k].findIndex(function (y) { return String(y.id) === String(x.id); });
+            if (i >= 0) { if (ayni(bellek[k][i], x)) return; bellek[k][i] = x; } else bellek[k].push(x);
+            sirala(k);
+          }
+          bildir(k);
+        });
+      });
+      var ilk = true;
+      kanal.subscribe(function (s) {
+        if (s === "SUBSCRIBED") {
+          C.durum = "canli"; durumYaz("");
+          if (!ilk) yenile(); // bağlantı koptuysa arada kaçanları al
+          ilk = false;
+        } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") {
+          C.durum = "hata"; durumYaz("Bağlantı koptu, yeniden bağlanılıyor…");
+        }
+      });
+      document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") yenile(); });
+    }
+
+    // ---------- başlat ----------
+    C.durum = "baglaniyor";
+    if (rol === "personel") hazirDom(function () {
+      // Canlı modda gerçek veriye zarar verecek demo düğmeleri gizlenir
+      ["simBtn", "rstBtn"].forEach(function (id) { var b = document.getElementById(id); if (b) b.hidden = true; });
+      var alt = document.querySelector(".ven span"); if (alt) alt.textContent = "PaceQR · Mutfak ekranı";
+    });
+
+    betikYukle(SUPABASE_JS).then(function () {
+      // Müşteri ve personel oturumları ayrı saklanır; aynı cihazda iki ekran birbirini bozmasın
+      sb = window.supabase.createClient(AYAR.supabaseUrl, AYAR.anahtar, { auth: { storageKey: "akillimasa-" + rol } });
+      C.sb = sb;
+      return sb.auth.getSession();
+    }).then(function (r) {
+      var oturum = r.data && r.data.session;
+      if (rol === "personel") {
+        var dene = function (mesaj) {
+          return (oturum ? Promise.resolve() : girisFormu(sb, mesaj)).then(function () {
+            return sb.rpc("benim_isletmem");
+          }).then(function (x) {
+            if (x.error || !x.data || !x.data.length) {
+              oturum = null;
+              return sb.auth.signOut().then(function () { return dene("Bu hesap bir işletmeye tanımlı değil. Yöneticinize danışın."); });
+            }
+            isletmeId = x.data[0].id;
+            AM.VENUE = x.data[0].ad;
+          });
+        };
+        return dene();
+      }
+      // Müşteri: görünmez (anonim) oturum + QR'daki masa anahtarıyla masaya otur
+      if (!C.masa || !C.masaAnahtari) throw new Error("qr_eksik");
+      return (oturum ? Promise.resolve({}) : sb.auth.signInAnonymously()).then(function (a) {
+        if (a.error) throw a.error;
+        return sb.rpc("masaya_otur", { p_isletme: C.isletmeSlug, p_masa: C.masa, p_anahtar: C.masaAnahtari });
+      }).then(function (x) {
+        if (x.error) throw x.error;
+        isletmeId = x.data;
+        // İşletme adı ve Google yorum ayarı (Place ID)
+        return sb.from("isletmeler").select("*").eq("id", isletmeId).maybeSingle();
+      }).then(function (i) {
+        if (i && i.data) { C.isletme = i.data; if (i.data.ad) AM.VENUE = i.data.ad; }
+      });
+    }).then(function () {
+      return yenile();
+    }).then(function () {
+      bildir("ilk");
+      hazirBekle();
+      canliDinle();
+    }).catch(function (e) {
+      console.error("Canlı bağlantı kurulamadı:", e);
+      C.durum = "hata";
+      var m = String((e && e.message) || e);
+      // Sonundaki kısa kod (QR-1, QR-2, S-1) personelin sorunu ayırt etmesi için
+      durumYaz(m.indexOf("qr_eksik") >= 0
+        ? "Bu QR kod geçersiz. Lütfen masadaki QR'ı yeniden okutun ya da garsondan yardım isteyin. (QR-1: bağlantıda masa ya da anahtar yok)"
+        : m.indexOf("masa_anahtari_gecersiz") >= 0
+        ? "Bu QR kod geçersiz. Lütfen masadaki QR'ı yeniden okutun ya da garsondan yardım isteyin. (QR-2: masa anahtarı eşleşmedi)"
+        : "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip sayfayı yenileyin. (S-1: " + m.slice(0, 80) + ")");
+    });
+  };
+})();
