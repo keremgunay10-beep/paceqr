@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /paceqr/mutfak.html
+Sitemap: https://keremgunay10-beep.github.io/paceqr/sitemap.xml

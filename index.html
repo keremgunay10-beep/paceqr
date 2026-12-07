@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaceQR · Masadan QR sipariş, hesap bölme ve mutfak ekranı</title>
+<meta name="description" content="PaceQR ile misafir garson beklemeden QR kodla sipariş verir, hesabı telefondan böler; sipariş anında mutfak ekranına düşer. Bursa'daki kafe ve restoranlar için.">
+<meta name="claude:search" content="PaceQR'ın Türkçe tanıtım sitesi: kafe ve restoranlar için QR ile masadan sipariş, hesap bölme ve mutfak ekranı. Üstte bir siparişin masadan mutfağa ve hesaba yolculuğunu canlı oynatan telefon ve mutfak tableti sahnesi, ardından özellikler, karşılaştırma, ek ciro hesaplayıcı, fiyatlandırma, yol haritası, sık sorulanlar ve WhatsApp'a giden görüşme formu var. Koyu espresso bantlar, nar kırmızısı vurgu ve yumuşak serif başlıklarla bir ürün açılış sayfası.">
+<link rel="canonical" href="https://keremgunay10-beep.github.io/paceqr/">
+<meta name="theme-color" content="#1d1512">
+<meta name="robots" content="index,follow">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="PaceQR">
+<meta property="og:title" content="PaceQR · Garson beklemeden sipariş, tartışmasız hesap">
+<meta property="og:description" content="QR ile masadan sipariş, telefondan hesap bölme ve canlı mutfak ekranı. Kafe ve restoranlar için.">
+<meta property="og:url" content="https://keremgunay10-beep.github.io/paceqr/">
+<meta property="og:image" content="https://keremgunay10-beep.github.io/paceqr/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PaceQR: masadan sipariş, hesap bölme ve mutfak ekranı">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PaceQR · Garson beklemeden sipariş, tartışmasız hesap">
+<meta name="twitter:description" content="QR ile masadan sipariş, telefondan hesap bölme ve canlı mutfak ekranı.">
+<meta name="twitter:image" content="https://keremgunay10-beep.github.io/paceqr/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" href="assets/fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/site.css?v=2">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"Organization","name":"PaceQR","url":"https://keremgunay10-beep.github.io/paceqr/","logo":"https://keremgunay10-beep.github.io/paceqr/assets/apple-touch-icon.png","areaServed":"Bursa, Türkiye","contactPoint":[{"@type":"ContactPoint","telephone":"+90-543-606-07-98","contactType":"sales","availableLanguage":"Turkish"},{"@type":"ContactPoint","telephone":"+90-531-662-65-99","contactType":"sales","availableLanguage":"Turkish"}]},
+{"@type":"SoftwareApplication","name":"PaceQR","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Kafe ve restoranlar için QR ile masadan sipariş, hesap bölme, garson çağırma ve canlı mutfak ekranı.","inLanguage":"tr"}
+]}
+</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Misafirin uygulama indirmesi ya da üye olması gerekir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Hayır. Telefonun kamerasıyla QR kod okutulur, menü tarayıcıda açılır. Misafir yalnızca bir takma ad yazar; iPhone ve Android fark etmez."}}, {"@type": "Question", "name": "Ödeme nasıl alınıyor?", "acceptedAnswer": {"@type": "Answer", "text": "Misafir hesabı telefonda görür ve böler, sonra \"Hesabı iste\" der. Garson seçilen tutarla masaya gelir; ödeme nakit, kart ya da yemek kartıyla bugün kullandığınız terminalden alınır. Telefondan kartla ödeme, lisanslı bir ödeme kuruluşuyla yol haritamızda."}}, {"@type": "Question", "name": "Para PaceQR'a mı geçiyor?", "acceptedAnswer": {"@type": "Answer", "text": "Hayır. PaceQR parayı hiçbir zaman tutmaz ve kart bilgisi saklamaz. Ödeme bugün olduğu gibi doğrudan işletmenize yapılır."}}, {"@type": "Question", "name": "Fiş ve e-Arşiv ne olacak?", "acceptedAnswer": {"@type": "Answer", "text": "PaceQR mali belge düzenlemez. Fişiniz ya da e-Arşiv faturanız bugün olduğu gibi kendi kasanızdan kesilir."}}, {"@type": "Question", "name": "Yemek kartı geçiyor mu?", "acceptedAnswer": {"@type": "Answer", "text": "Evet. Misafir hesabı istediğinde garson, yemek kartını işletmenin mevcut cihazından çeker. Yemek kartıyla telefondan ödeme sonraki adımımız."}}, {"@type": "Question", "name": "Garsonlarıma gerek kalmıyor mu?", "acceptedAnswer": {"@type": "Answer", "text": "Kalıyor. PaceQR sipariş almak ve hesap getirmek için yapılan gidip gelmeleri azaltır; garson servise, karşılamaya ve misafirle ilgilenmeye daha çok zaman ayırır."}}, {"@type": "Question", "name": "Birisi evden sahte sipariş verebilir mi?", "acceptedAnswer": {"@type": "Answer", "text": "Her masanın tahmin edilemez, gizli bir bağlantısı vardır ve fiyatlar sunucuda hesaplanır. Ödendi işaretini yalnızca personel koyabilir. Kuşkulu bir sipariş mutfak ekranından iptal edilir."}}, {"@type": "Question", "name": "Mutfak ekranı için ne gerekiyor?", "acceptedAnswer": {"@type": "Answer", "text": "İnternete bağlı bir tablet ya da bilgisayar. Mutfak ekranı tarayıcıda açılır, personel kendi şifresiyle girer. Ayrı yazıcı ya da özel cihaz gerekmez."}}, {"@type": "Question", "name": "İnternet kesilirse ne olur?", "acceptedAnswer": {"@type": "Answer", "text": "Misafir ve mutfak ekranı internetle çalışır. Kesinti olursa siparişleri her zamanki gibi garsonla almaya devam edersiniz; bağlantı gelince ekranlar kaldığı yerden güncellenir."}}, {"@type": "Question", "name": "Mevcut POS ya da adisyon programımla çalışır mı?", "acceptedAnswer": {"@type": "Answer", "text": "PaceQR kendi başına çalışır, mevcut kasanızı değiştirmenizi istemez. Kullandığınız programla bağlantıyı görüşmede birlikte değerlendiriyoruz."}}, {"@type": "Question", "name": "Menüyü kim giriyor, nasıl güncelleniyor?", "acceptedAnswer": {"@type": "Answer", "text": "İlk kurulumda menünüzü birlikte giriyoruz. Stok, Tükendi ve ürün fotoğraflarını mutfak ekranından kendiniz değiştirirsiniz; menü anında güncellenir, yeniden baskı gerekmez."}}, {"@type": "Question", "name": "Ücreti ne kadar?", "acceptedAnswer": {"@type": "Answer", "text": "Misafir için ücretsiz. İşletme, masa sayısına göre aylık abonelik öder. Rakamı kafenizi gördükten sonra birlikte konuşuyoruz; önce pilot programla kendi kafenizde denemenizi öneriyoruz."}}, {"@type": "Question", "name": "Kişisel veriler ne oluyor?", "acceptedAnswer": {"@type": "Answer", "text": "Misafirden ad soyad, telefon ya da e-posta istenmez; yalnızca bir takma ad yeter. Ayrıntılar gizlilik sayfamızda."}}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">İçeriğe geç</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="PaceQR, sayfa başı">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#bf3a2b"/><rect x="8" y="8" width="6" height="6" rx="1.2" fill="#fff"/><rect x="18" y="8" width="6" height="6" rx="1.2" fill="#fff"/><rect x="8" y="18" width="6" height="6" rx="1.2" fill="#fff"/><path d="M18 21h6M21 18v6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+      PaceQR
+    </a>
+    <nav class="nav" aria-label="Ana menü">
+      <a href="#nasil">Nasıl çalışır</a><a href="#ozellikler">Özellikler</a><a href="#kazanc">Kazanç</a><a href="#fiyat">Fiyatlandırma</a><a href="#sss">Sorular</a>
+    </nav>
+    <div class="acts">
+      <a class="login" href="mutfak.html">İşletme girişi</a>
+      <a class="btn pri sm" href="#iletisim">Demo iste</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero band" id="top" aria-labelledby="h-hero">
+  <div class="wrap">
+    <div class="hgrid">
+      <h1 id="h-hero">Garson beklemeden sipariş. Tartışmasız hesap.</h1>
+      <div>
+        <p class="lead">PaceQR'da misafir masadaki QR kodu okutur, siparişini verir, hesabını telefondan böler. Sipariş aynı anda mutfak ekranına düşer; masa sıradaki misafire daha erken açılır.</p>
+        <div class="cta">
+          <a class="btn pri" href="#iletisim">Ücretsiz demo iste</a>
+          <a class="btn" href="musteri-menu.html">Menüyü telefonda dene</a>
+        </div>
+      </div>
+    </div>
+    <div class="chips" aria-label="Öne çıkanlar">
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Uygulama indirmek yok</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Mutfakta tek tablet yeter</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Nakit, kart ve yemek kartı</span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>Bursa'da yerinde kurulum</span>
+    </div>
+
+    <div class="stage" id="canli" aria-label="Bir siparişin yolculuğu, canlı canlandırma">
+      <div class="phone" aria-hidden="true"><div class="scr" id="ph"></div></div>
+      <div class="kit" aria-hidden="true" id="kt"></div>
+      <div class="story">
+        <p class="small" style="color:var(--cmut)">Bir siparişin yolculuğu · Masa 12</p>
+        <ol id="steps"></ol>
+        <div class="ctrl">
+          <button type="button" id="prev" aria-label="Önceki adım">‹</button>
+          <button type="button" id="play" aria-label="Duraklat">Duraklat</button>
+          <button type="button" id="next" aria-label="Sonraki adım">›</button>
+          <div class="prog" aria-hidden="true"><i id="bar"></i></div>
+        </div>
+        <p class="sr" aria-live="polite" id="live"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="trust" aria-label="Güven">
+  <div class="wrap">
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><span><b>Üyelik yok.</b> Misafir yalnızca bir takma ad yazar.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span><b>Kart bilgisi tutulmaz.</b> PaceQR parayı hiçbir zaman tutmaz.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Her masaya gizli bağlantı.</b> Uzaktan sahte sipariş verilemez.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg><span><b>Fiyat sunucuda hesaplanır.</b> Adisyon tutarıyla oynanamaz.</span></div>
+    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span><b>Yerli ve yakın.</b> Türkçe, Bursa'da birebir destek.</span></div>
+  </div>
+</section>
+
+<section class="band" id="sorun" aria-labelledby="h-sorun">
+  <div class="wrap">
+    <h2 id="h-sorun">Yoğun saatte kaybolan dakikaları geri kazanın</h2>
+    <p class="lead mut">Masadaki zamanın önemli bir kısmı yemekte değil, beklemekte geçer: menü için, sipariş için, hesap için. PaceQR bu beklemeleri kısaltır.</p>
+    <div class="prob">
+      <div class="pl">
+        <div><span class="q">1</span><b>"Garson bir türlü gelmedi."</b><span class="mut">Misafir oturduğu anda menüyü açar, siparişini kendisi verir.</span></div>
+        <div><span class="q">2</span><b>"Maalesef o kalmadı."</b><span class="mut">Biten ürün menüde anında Tükendi olur; olmayan şey sipariş edilemez.</span></div>
+        <div><span class="q">3</span><b>"Kim neyi yedi?"</b><span class="mut">Herkes kendi adıyla sipariş verir, hesabı kendi ürünlerini seçerek böler.</span></div>
+        <div><span class="q">4</span><b>"Bunda fıstık var mı?"</b><span class="mut">Her üründe 14 alerjen simge ve yazıyla; misafir kendi alerjisini seçer, uyarıyı görür.</span></div>
+      </div>
+      <figure class="lanes" style="margin:0">
+        <div id="lanes"></div>
+        <div class="scale" aria-hidden="true"><span>0 dk</span><span>15</span><span>30</span><span>45</span><span>60 dk</span></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Misafirin keyfi</span><span><i style="background:#e3d3c1"></i>Bekleme</span><span><i style="border:1.5px dashed var(--nar)"></i>Sıradaki misafire açılan süre</span></div>
+        <figcaption class="small mut" style="margin-top:12px">Örnek bir yoğun saat ziyareti. Dakikalar tahminidir ve aşağıdaki hesaplayıcının orta senaryosuyla (8 dk) aynıdır.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="nasil" style="padding-top:0" aria-labelledby="h-nasil">
+  <div class="wrap">
+    <h2 id="h-nasil">Üç adımda masadan hesaba</h2>
+    <p class="lead mut">Misafir için yeni bir alışkanlık yok, telefon zaten elinde. İşletme için yeni bir donanım yok, mutfakta bir tablet yeter.</p>
+    <div class="steps">
+      <div class="step">
+        <svg viewBox="0 0 300 150" aria-hidden="true"><ellipse cx="150" cy="132" rx="120" ry="10" fill="var(--soft)"/><rect x="40" y="92" width="220" height="12" rx="4" fill="#d8c3ad"/><rect x="70" y="104" width="8" height="30" fill="#c4ab91"/><rect x="222" y="104" width="8" height="30" fill="#c4ab91"/><path d="M128 92l6-58h32l6 58z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><g fill="var(--ink)"><rect x="139" y="44" width="9" height="9"/><rect x="153" y="44" width="9" height="9"/><rect x="139" y="62" width="9" height="9"/><rect x="153" y="60" width="4" height="4"/><rect x="158" y="66" width="5" height="6"/></g><text x="150" y="84" text-anchor="middle" font-size="10" fill="var(--mut)" font-family="Manrope">Masa 12</text><circle cx="214" cy="78" r="11" fill="#bf3a2b"/><path d="M209 78l4 4 7-8" stroke="#fff" stroke-width="2" fill="none"/></svg>
+        <h3>Okut</h3>
+        <p class="mut">Misafir kamerayı QR koda tutar. Menü fotoğraflı, puanlı, alerjen ve stok bilgisiyle açılır; masa numarası kendiliğinden gelir.</p>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="30" y="18" width="66" height="114" rx="12" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><rect x="41" y="36" width="44" height="7" rx="3" fill="#e3d3c1"/><rect x="41" y="50" width="32" height="7" rx="3" fill="#e3d3c1"/><rect x="41" y="64" width="38" height="7" rx="3" fill="#e3d3c1"/><rect x="41" y="106" width="44" height="14" rx="6" fill="#bf3a2b"/><path d="M106 76h76" stroke="#bf3a2b" stroke-dasharray="5 6" stroke-width="2"/><path d="M176 69l9 7-9 7" fill="none" stroke="#bf3a2b" stroke-width="2"/><rect x="194" y="30" width="92" height="70" rx="8" fill="#121212"/><rect x="202" y="40" width="36" height="50" rx="2" fill="#241615" stroke="#e2604c"/><rect x="242" y="40" width="36" height="50" rx="2" fill="#1a1a1a" stroke="#333"/><rect x="206" y="78" width="18" height="6" fill="#bf3a2b"/><rect x="232" y="100" width="16" height="22" fill="#c4ab91"/></svg>
+        <h3>Sipariş ver</h3>
+        <p class="mut">Masadaki herkes aynı adisyona kendi adıyla ekler, isterse not yazar. Sipariş garsona değil doğrudan mutfak ekranına düşer; hazır olunca misafirin telefonuna haber gider.</p>
+      </div>
+      <div class="step">
+        <svg viewBox="0 0 300 150" aria-hidden="true"><rect x="86" y="14" width="112" height="122" rx="4" fill="var(--card)" stroke="var(--ink)" stroke-width="1.5"/><text x="142" y="34" text-anchor="middle" font-size="11" fill="var(--mut)" font-family="Manrope">Adisyon</text><g stroke="var(--line)" stroke-width="1.5"><path d="M98 50h88M98 66h88M98 82h88"/></g><path d="M98 100h88" stroke="var(--ink)" stroke-width="1.5"/><rect x="102" y="110" width="80" height="16" rx="6" fill="var(--ink)"/><circle cx="234" cy="52" r="22" fill="none" stroke="var(--sage)" stroke-width="2"/><path d="M224 52l7 7 13-14" fill="none" stroke="var(--sage)" stroke-width="2.5"/><text x="234" y="96" text-anchor="middle" font-size="18" fill="#c9962f">★★★★★</text></svg>
+        <h3>Hesabı iste</h3>
+        <p class="mut">Misafir kendi ürünlerini seçer, eşit böler ya da tamamını üstlenir. Garson doğru tutarla gelir; nakit, kart ya da yemek kartıyla ödenir. Sonra yemekler puanlanır.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="ozellikler" style="background:var(--soft)" aria-labelledby="h-oz">
+  <div class="wrap">
+    <h2 id="h-oz">Masada, mutfakta ve kasada tek sistem</h2>
+    <p class="lead mut">Bugün kullanılabilen özellikler, misafir, mutfak ve işletme sahibi için ayrı ayrı.</p>
+    <div class="tabs" role="tablist" aria-label="Kimin için">
+      <button type="button" role="tab" id="tb-0" aria-selected="true" aria-controls="fg">Misafir</button>
+      <button type="button" role="tab" id="tb-1" aria-selected="false" aria-controls="fg" tabindex="-1">Mutfak ve garson</button>
+      <button type="button" role="tab" id="tb-2" aria-selected="false" aria-controls="fg" tabindex="-1">İşletme sahibi</button>
+    </div>
+    <div class="fg" id="fg" role="tabpanel" aria-labelledby="tb-0"></div>
+  </div>
+</section>
+
+<section class="band dark" id="fark" aria-labelledby="h-fark">
+  <div class="wrap">
+    <h2 id="h-fark">Türkiye'deki QR sipariş sistemlerinde görmediğimiz üç şey</h2>
+    <p class="lead mut">Masadan sipariş ve ödeme sunan yerli sistemlerin sitelerini tek tek inceledik. Bu üçünü hiçbirinde bulamadık.</p>
+    <div class="dif">
+      <div>
+        <div class="mock" aria-hidden="true">
+          <div class="row"><div><b>San Sebastian</b><div class="stars" style="font-size:15px">★★★★★ <span style="color:#7b6f66;font-size:12px;letter-spacing:0">4,8 · 112 puan</span></div></div><b>180 ₺</b></div>
+          <div class="alg"><span>Süt</span><span>Yumurta</span><span>Gluten</span></div>
+          <p class="warn">Size uygun değil: gluten içerir</p>
+          <div class="row out" style="margin-top:16px;padding-top:12px;border-top:1px solid #ece4da"><div><b>Fıstıklı katmer</b><div class="stars" style="font-size:15px">★★★★☆</div></div><span>Tükendi</span></div>
+        </div>
+        <h3>Her yemeğin gerçek puanı menüde</h3>
+        <p class="mut">Misafir yediğine 1–5 yıldız verir, ortalama ürünün hemen üstünde görünür. Memnun misafir tek dokunuşla Google'da da yorum bırakabilir.</p>
+      </div>
+      <div>
+        <div class="mock" aria-hidden="true">
+          <p class="q1">Glutensiz bir tatlı var mı? Kahveyle gidecek.</p>
+          <p class="a1">Bugün stokta olan glutensiz tatlımız <b>sütlaç</b> (4,6 ★). Filtre kahveyle iyi gider. Çok hassas bir alerjiniz varsa personelimize de danışın.</p>
+          <span class="pill">Sepete ekle · 120 ₺</span>
+        </div>
+        <h3>Alerjiyi ve stoğu bilen menü asistanı <span class="soon">Pilotla</span></h3>
+        <p class="mut">Yalnızca menünüzdeki ve o an stokta olan ürünleri önerir, seçilen alerjileri dikkate alır. Yemek ve içecek uyumu, tatlı önerisi verir.</p>
+      </div>
+      <div>
+        <div class="mock" aria-hidden="true">
+          <b>Garson çağır · Masa 12</b>
+          <div class="why"><span>Su / peçete</span><span class="on">Hesap yardımı</span><span>Sipariş sorusu</span><span>Masayı toplama</span><span>Diğer</span></div>
+          <p style="font-size:12.5px;color:#6a5f58">Not: Çocuk sandalyesi rica ediyoruz</p>
+          <p style="color:#3f6a4f;font-weight:650;margin-top:10px">✓ Garson geliyor</p>
+        </div>
+        <h3>Sebebini söyleyen garson çağrısı</h3>
+        <p class="mut">Misafir neden çağırdığını seçer, not ekler. Çağrı sesli uyarıyla personelin ekranına düşer; garson masaya doğru şeyle gider.</p>
+      </div>
+    </div>
+    <p class="small mut" style="margin-top:28px">İnceleme Aralık 2026'da şirketlerin kendi sitelerinden yapıldı. Bir sitede yazmayan özellik yine de var olabilir.</p>
+  </div>
+</section>
+
+<section class="band" id="karsilastir" aria-labelledby="h-cmp">
+  <div class="wrap">
+    <h2 id="h-cmp">Neden sadece bir QR menü değil?</h2>
+    <p class="lead mut">Menüyü telefonda göstermek işin başı. Asıl kazanç sipariş, mutfak ve hesap aynı akışta birleştiğinde gelir.</p>
+    <div class="cmp" tabindex="0" role="region" aria-label="Karşılaştırma tablosu, yatay kaydırılabilir">
+      <table>
+        <thead><tr><th scope="col"><span class="sr">Konu</span></th><th scope="col">Klasik servis</th><th scope="col">Sadece QR menü</th><th scope="col" class="us">PaceQR</th></tr></thead>
+        <tbody id="cmpb"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="band dark" id="kazanc" aria-labelledby="h-kz">
+  <div class="wrap">
+    <h2 id="h-kz">Kazandığınız dakikalar ay sonunda ek ciroya döner</h2>
+    <p class="lead mut">Masa daha erken boşalırsa yoğun saatte aynı masaya daha çok misafir oturur. Kendi rakamlarınızı girin, hesap anında güncellensin.</p>
+    <div class="calc">
+      <div>
+        <div class="pre" role="group" aria-label="Senaryo seçin">
+          <button type="button" data-p="0" aria-pressed="false">Temkinli</button><button type="button" data-p="1" aria-pressed="true">Orta</button><button type="button" data-p="2" aria-pressed="false">İyimser</button>
+        </div>
+        <div class="fields" id="fields"></div>
+        <p class="small mut" style="margin-top:26px">Varsayımlar nereden geliyor? ABD'de yapılan bir çalışmada masadan sipariş ve ödeme birlikte kullanıldığında yemek süresi %31 kısaldı (Susskind ve Curry, Cornell Hospitality Quarterly, 2019). Cornell'in 2016 araştırmasında yalnızca ödeme aşaması ortalama 8 dk 24 sn sürdü. Türkiye için ölçülmüş bir değer bulamadık; bu yüzden pilotta sizin kafenizde birlikte ölçüyoruz.</p>
+      </div>
+      <div class="rcpt" aria-live="polite">
+        <h3>Aylık tahmini kazanç</h3>
+        <p class="sub" id="rsub">Orta senaryo</p>
+        <div id="rl"></div>
+        <div class="tot"><span>Ek brüt katkı / ay</span><b id="rt">0 ₺</b></div>
+        <p class="note">Brüt katkı, KDV ve ürün maliyeti düşüldükten sonra kalan tutardır. Tahmindir, garanti değildir; PaceQR ücreti dahil değildir.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="kurulum" aria-labelledby="h-kur">
+  <div class="wrap kur">
+    <div>
+      <h2 id="h-kur">Aynı hafta içinde masalarınızda</h2>
+      <p class="lead mut">Donanım almanız, kablo çekmeniz ya da personelinize uzun bir eğitim vermeniz gerekmez. Bir masadan da başlayabilirsiniz, tüm salondan da.</p>
+      <div class="who" aria-label="Kimler için"><span>Kafe</span><span>Restoran</span><span>Pastane</span><span>Kahvaltı salonu</span><span>Meyhane ve bar</span><span>Otel kafesi</span><span>Bahçe ve teras</span></div>
+      <div class="reg">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h3"/></svg>
+        <p>Gıda etiketleme yönetmeliğine göre menüde bileşen bilgisi 31 Aralık 2026'dan itibaren tüm toplu tüketim yerlerinde zorunlu ve QR menüyle verilebiliyor. PaceQR menüsünde alerjen bilgisi hazır; bileşenleri de birlikte giriyoruz.</p>
+      </div>
+    </div>
+    <ol class="kl">
+      <li><b>Menünüzü birlikte gireriz.</b><span class="mut">Fotoğraflar, fiyatlar, alerjen ve içerik bilgisi, günlük porsiyon sayıları.</span></li>
+      <li><b>Masalara QR'ları koyarız.</b><span class="mut">Her masanın kendine özel, tahmin edilemez bir kodu olur; sipariş masa numarasıyla gelir.</span></li>
+      <li><b>Mutfakta tableti açarız.</b><span class="mut">Mutfak ekranı tarayıcıda çalışır. Bar için içecekler ayrı görünür, garson çağrıları sesli gelir.</span></li>
+      <li><b>İlk yoğun saati birlikte geçiririz.</b><span class="mut">Ekibinizin yanında oluruz; bekleme sürelerini öncesi ve sonrası diye ölçeriz.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band" id="fiyat" style="background:var(--soft)" aria-labelledby="h-fy">
+  <div class="wrap">
+    <h2 id="h-fy">Sade fiyatlandırma</h2>
+    <p class="lead mut">Misafir hiçbir şey ödemez. İşletme, masa sayısına ve kullanımına göre aylık abonelik öder. Rakamı, sizin kafenizi gördükten sonra birlikte konuşuyoruz.</p>
+    <div class="price">
+      <div class="pc">
+        <h3>Misafir</h3>
+        <p class="pv">Ücretsiz</p>
+        <p class="mut">Uygulama yok, üyelik yok.</p>
+        <ul><li>QR ile menü ve sipariş</li><li>Hesabı bölme</li><li>Garson çağırma</li><li>Alerjen uyarısı ve puanlama</li></ul>
+      </div>
+      <div class="pc hl">
+        <h3>Bursa pilot programı</h3>
+        <p class="pv">Kendi kafenizde deneyin</p>
+        <p class="mut">Sınırlı sayıda işletmeyle, yerinde kurulumla başlıyoruz.</p>
+        <ul><li>Menünüzün kurulumu bizden</li><li>Masa QR'larınız hazır</li><li>Mutfak ekranı ve garson çağrısı</li><li>Öncesi ve sonrası ölçüm raporu</li><li>Telefonla ve yerinde destek</li></ul>
+        <a class="btn pri" href="#iletisim">Pilota başvur</a>
+      </div>
+      <div class="pc">
+        <h3>İşletme</h3>
+        <p class="pv">Aylık abonelik</p>
+        <p class="mut">Masa sayınıza göre teklif.</p>
+        <ul><li>Mutfak ekranı ve garson çağrısı</li><li>Stok ve Tükendi takibi</li><li>Puanlar ve kapanan adisyonlar</li><li>Telefonla destek</li></ul>
+        <a class="btn" href="#iletisim">Teklif iste</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="yol" aria-labelledby="h-yol">
+  <div class="wrap">
+    <h2 id="h-yol">Neyin hazır, neyin sırada olduğunu açıkça yazıyoruz</h2>
+    <p class="lead mut">PaceQR Bursa'da ilk işletmeleriyle sahaya çıkıyor ve pilot işletmelerin ihtiyacına göre gelişiyor.</p>
+    <div class="road">
+      <div class="rc"><h3><i></i>Bugün</h3><ul><li>Fotoğraflı QR menü, alerjen ve Tükendi</li><li>Ortak masa adisyonu, isim ve not</li><li>Canlı mutfak ekranı, bar ayrımı</li><li>Sebepli, sesli garson çağrısı</li><li>Hesap bölme, garsonla masada ödeme</li><li>Ürün puanı ve Google yorumu daveti</li><li>Günlük porsiyon stoğu</li></ul></div>
+      <div class="rc"><h3><i></i>Pilotla birlikte</h3><ul><li>İşletme paneli: menü, masa ve QR yönetimi</li><li>Menü asistanı</li><li>Puan ve satış raporları</li><li>Bileşen bilgisi alanı</li></ul></div>
+      <div class="rc"><h3><i></i>Sonra</h3><ul><li>Telefondan kartla ödeme, lisanslı ödeme kuruluşuyla</li><li>Yemek kartlarıyla telefondan ödeme</li><li>Kasa ve POS entegrasyonları</li><li>Çok şube yönetimi</li><li>Ortak sadakat ve mekân keşfi</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="demo" style="padding-top:0" aria-labelledby="h-dm">
+  <div class="wrap">
+    <h2 id="h-dm">Kendiniz deneyin</h2>
+    <p class="lead mut">İki ekran gerçek ve birbirine bağlı: telefondan verilen sipariş birkaç saniye içinde mutfak ekranında görünür.</p>
+    <div class="demo">
+      <div class="dc"><h3>Misafir menüsü</h3><p class="mut">Masa 12 olarak menüyü gezin, sepete ekleyin, garson çağırın, hesabı bölün.</p><a class="btn pri" href="musteri-menu.html">Menüyü aç</a></div>
+      <div class="dc"><h3>Mutfak ekranı</h3><p class="mut">Gelen siparişleri, garson çağrılarını ve açık adisyonları görün. Personel girişi gerekir; görmek için demo isteyin.</p><a class="btn" href="mutfak.html">Mutfak ekranını aç</a></div>
+      <div class="qr"><img src="assets/masa-12-qr.png" width="170" height="170" alt="Masa 12 menüsüne giden QR kod" decoding="async"><p class="small">Telefonunuzla okutun, Masa 12 açılır.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sss" style="background:var(--soft)" aria-labelledby="h-sss">
+  <div class="wrap faq">
+    <div><h2 id="h-sss">Sık sorulanlar</h2><p class="mut" style="margin-top:14px">Sorunuz burada yoksa bize WhatsApp'tan yazın ya da arayın.</p></div>
+    <div id="qa"><details open><summary>Misafirin uygulama indirmesi ya da üye olması gerekir mi?</summary><p>Hayır. Telefonun kamerasıyla QR kod okutulur, menü tarayıcıda açılır. Misafir yalnızca bir takma ad yazar; iPhone ve Android fark etmez.</p></details><details><summary>Ödeme nasıl alınıyor?</summary><p>Misafir hesabı telefonda görür ve böler, sonra &quot;Hesabı iste&quot; der. Garson seçilen tutarla masaya gelir; ödeme nakit, kart ya da yemek kartıyla bugün kullandığınız terminalden alınır. Telefondan kartla ödeme, lisanslı bir ödeme kuruluşuyla yol haritamızda.</p></details><details><summary>Para PaceQR&#x27;a mı geçiyor?</summary><p>Hayır. PaceQR parayı hiçbir zaman tutmaz ve kart bilgisi saklamaz. Ödeme bugün olduğu gibi doğrudan işletmenize yapılır.</p></details><details><summary>Fiş ve e-Arşiv ne olacak?</summary><p>PaceQR mali belge düzenlemez. Fişiniz ya da e-Arşiv faturanız bugün olduğu gibi kendi kasanızdan kesilir.</p></details><details><summary>Yemek kartı geçiyor mu?</summary><p>Evet. Misafir hesabı istediğinde garson, yemek kartını işletmenin mevcut cihazından çeker. Yemek kartıyla telefondan ödeme sonraki adımımız.</p></details><details><summary>Garsonlarıma gerek kalmıyor mu?</summary><p>Kalıyor. PaceQR sipariş almak ve hesap getirmek için yapılan gidip gelmeleri azaltır; garson servise, karşılamaya ve misafirle ilgilenmeye daha çok zaman ayırır.</p></details><details><summary>Birisi evden sahte sipariş verebilir mi?</summary><p>Her masanın tahmin edilemez, gizli bir bağlantısı vardır ve fiyatlar sunucuda hesaplanır. Ödendi işaretini yalnızca personel koyabilir. Kuşkulu bir sipariş mutfak ekranından iptal edilir.</p></details><details><summary>Mutfak ekranı için ne gerekiyor?</summary><p>İnternete bağlı bir tablet ya da bilgisayar. Mutfak ekranı tarayıcıda açılır, personel kendi şifresiyle girer. Ayrı yazıcı ya da özel cihaz gerekmez.</p></details><details><summary>İnternet kesilirse ne olur?</summary><p>Misafir ve mutfak ekranı internetle çalışır. Kesinti olursa siparişleri her zamanki gibi garsonla almaya devam edersiniz; bağlantı gelince ekranlar kaldığı yerden güncellenir.</p></details><details><summary>Mevcut POS ya da adisyon programımla çalışır mı?</summary><p>PaceQR kendi başına çalışır, mevcut kasanızı değiştirmenizi istemez. Kullandığınız programla bağlantıyı görüşmede birlikte değerlendiriyoruz.</p></details><details><summary>Menüyü kim giriyor, nasıl güncelleniyor?</summary><p>İlk kurulumda menünüzü birlikte giriyoruz. Stok, Tükendi ve ürün fotoğraflarını mutfak ekranından kendiniz değiştirirsiniz; menü anında güncellenir, yeniden baskı gerekmez.</p></details><details><summary>Ücreti ne kadar?</summary><p>Misafir için ücretsiz. İşletme, masa sayısına göre aylık abonelik öder. Rakamı kafenizi gördükten sonra birlikte konuşuyoruz; önce pilot programla kendi kafenizde denemenizi öneriyoruz.</p></details><details><summary>Kişisel veriler ne oluyor?</summary><p>Misafirden ad soyad, telefon ya da e-posta istenmez; yalnızca bir takma ad yeter. Ayrıntılar <a href="gizlilik.html">gizlilik sayfamızda</a>.</p></details></div>
+  </div>
+</section>
+
+<section class="band dark" id="iletisim" aria-labelledby="h-il">
+  <div class="wrap close">
+    <div>
+      <h2 id="h-il">Kafenizde 15 dakikalık bir deneme yapalım</h2>
+      <p class="lead mut">Bursa'da işletmenize geliyoruz. Menünüzün bir bölümünü birlikte giriyor, bir masaya QR koyup mutfak ekranını yanınızda açıyoruz.</p>
+      <div class="contact">
+        <span>Telefon ve WhatsApp</span>
+        <a href="tel:+905436060798"><b>0543 606 07 98</b></a>
+        <a href="tel:+905316626599"><b>0531 662 65 99</b></a>
+        <a class="btn pri" style="margin-top:10px;justify-self:start" href="https://wa.me/905436060798?text=Merhaba%2C%20PaceQR%20hakk%C4%B1nda%20bilgi%20almak%20istiyorum." rel="noopener" target="_blank">WhatsApp'tan yaz</a>
+      </div>
+    </div>
+    <form id="form" novalidate aria-describedby="fmsg">
+      <div class="two">
+        <label for="f-isl">İşletme adı<input type="text" id="f-isl" name="isletme" autocomplete="organization" required></label>
+        <label for="f-ad">Adınız<input type="text" id="f-ad" name="ad" autocomplete="name" required></label>
+      </div>
+      <div class="two">
+        <label for="f-tel">Telefon<input type="tel" id="f-tel" name="tel" autocomplete="tel" inputmode="tel" placeholder="05xx xxx xx xx" required></label>
+        <label for="f-ilce">İlçe<select id="f-ilce" name="ilce"><option>Nilüfer</option><option>Osmangazi</option><option>Yıldırım</option><option>Mudanya</option><option>Gemlik</option><option>İnegöl</option><option>Diğer</option></select></label>
+      </div>
+      <label for="f-masa">Masa sayısı<select id="f-masa" name="masa"><option>1–10</option><option selected>11–20</option><option>21–40</option><option>40'tan fazla</option></select></label>
+      <label for="f-not">Notunuz (isteğe bağlı)<textarea id="f-not" name="not" placeholder="Örn. hafta içi öğleden sonra uygunum"></textarea></label>
+      <label class="chk" for="f-kvkk"><input type="checkbox" id="f-kvkk" required><span><a href="gizlilik.html">Gizlilik ve KVKK bilgilendirmesini</a> okudum; bu bilgilerle benimle iletişime geçilmesini kabul ediyorum.</span></label>
+      <button class="btn pri" type="submit">WhatsApp ile gönder</button>
+      <p class="msg" id="fmsg" role="status"></p>
+      <p class="small mut">Gönder'e bastığınızda bilgileriniz hazır bir mesaj olarak WhatsApp'ta açılır; siz gönderdiğinizde bize ulaşır. Sitede hiçbir bilgi saklanmaz.</p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="logo" href="#top" style="color:var(--cream)"><svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="9" fill="#bf3a2b"/><rect x="8" y="8" width="6" height="6" rx="1.2" fill="#fff"/><rect x="18" y="8" width="6" height="6" rx="1.2" fill="#fff"/><rect x="8" y="18" width="6" height="6" rx="1.2" fill="#fff"/><path d="M18 21h6M21 18v6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>PaceQR</a>
+      <p style="margin-top:12px;max-width:34ch">Kafe ve restoranlar için QR ile masadan sipariş, hesap bölme ve mutfak ekranı. Bursa.</p>
+    </div>
+    <div><h4>Ürün</h4><ul><li><a href="#nasil">Nasıl çalışır</a></li><li><a href="#ozellikler">Özellikler</a></li><li><a href="#fiyat">Fiyatlandırma</a></li><li><a href="#yol">Yol haritası</a></li></ul></div>
+    <div><h4>Dene</h4><ul><li><a href="musteri-menu.html">Misafir menüsü</a></li><li><a href="mutfak.html">İşletme girişi</a></li><li><a href="#kazanc">Kazanç hesabı</a></li><li><a href="#sss">Sık sorulanlar</a></li></ul></div>
+    <div><h4>İletişim</h4><ul><li><a href="tel:+905436060798">0543 606 07 98</a></li><li><a href="tel:+905316626599">0531 662 65 99</a></li><li><a href="https://wa.me/905436060798" rel="noopener" target="_blank">WhatsApp</a></li><li><a href="gizlilik.html">Gizlilik ve KVKK</a></li></ul></div>
+    <div class="bot"><span>© 2026 PaceQR</span><span>Mekân, menü ve rakamlar sitede örnek olarak kullanılmıştır.</span></div>
+  </div>
+</footer>
+
+<script src="assets/site.js?v=2" defer></script>
+</body>
+</html>
