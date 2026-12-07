@@ -262,6 +262,8 @@ applyTheme();
 let S={menu:[],orders:[],events:[]},station="all",view="orders",known=new Set(),flashUntil={};
 function load(){S.menu=AM.get("menu",[]);S.orders=AM.get("orders",[]);S.events=AM.get("events",[])}
 const P=id=>S.menu.find(x=>x.id===id)||{id,n:"Ürün #"+id,c:1,st:0};
+// Fiyat: siparişteki (sunucunun yazdığı) fiyat; yoksa menü fiyatı
+const fp=it=>(it&&it.p!=null?+it.p:(+P(it.id).p||0));
 const stOf=it=>AM.station(P(it.id).c);
 const live=it=>!it.x;
 const vis=o=>o.items.filter(it=>live(it)&&(station==="all"||stOf(it)===station));
@@ -293,7 +295,7 @@ function card(o){
  return `<article class="card ${tcls(o)}${fl?" flash":""}" data-oid="${o.id}" data-at="${o.at}">${ai?`<span class="dotA" title="Alerji uyarısı" aria-label="Alerji uyarısı"></span>`:""}<div class="cc">
   <div class="top" data-table="${o.table}"><div class="tno">MASA ${esc(o.table)}</div><div class="tm">${mmss(Date.now()-o.at)}</div></div>
   <div class="sub" data-table="${o.table}"><b>${esc(o.who)}</b><span>${hm(o.at)}</span>${k>1?`<span class="tag">Masanın ${k}. siparişi</span>`:""}${payInfo(o)}</div>${ai}
-  <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${o.status==="prep"?" tap":""}" ${o.status==="prep"?`data-tick="${o.id}:${i}"`:`data-table="${o.table}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(P(it.id).p*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
+  <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${o.status==="prep"?" tap":""}" ${o.status==="prep"?`data-tick="${o.id}:${i}"`:`data-table="${o.table}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
   ${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}
   ${others?`<div class="xs">${station==="mutfak"?"Barda":"Mutfakta"} da kalem var</div>`:""}
   <div class="acts">${o.status==="ready"?`<span></span>`:`<button class="big b-x" data-act="cancel:${o.id}">İptal</button>`}${btn}</div>
@@ -312,7 +314,7 @@ function arrows(){["new","prep","ready"].forEach(s=>{const c=$("c-"+s),b=documen
 function tableBill(t){
  const os=S.orders.filter(o=>String(o.table)===String(t)&&o.status!=="cancelled"&&!o.closed);
  const its=[];os.forEach(o=>o.items.forEach(it=>{if(live(it))its.push({o,it})}));
- const total=its.reduce((s,x)=>s+P(x.it.id).p*x.it.q,0);
+ const total=its.reduce((s,x)=>s+fp(x.it)*x.it.q,0);
  const since=os.length?Math.min(...os.map(o=>o.at)):0;
  const paid=S.events.filter(e=>e.type==="payment"&&String(e.table)===String(t)&&e.at>=since).reduce((s,e)=>s+(+e.amount||0),0);
  return {os,its,total,paid:Math.min(paid,total),rest:Math.max(0,total-paid),since};
@@ -323,7 +325,7 @@ const calls=()=>S.events.filter(e=>e.type==="waiter"&&!e.done&&Date.now()-e.at<3
 const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} garson çağırıyor<span>${hm(e.at)}</span></h3><p>${esc(e.reason||String(e.text||"").replace(/^.*?:\s*/,""))}${e.note&&e.reason?` · ${esc(e.note)}`:""}${e.who?` <span class="muted">(${esc(e.who)})</span>`:""}</p><button data-call-done="${esc(e.id)}">Gidildi</button></div>`;
 function renderBills(){const bs=openBills(),cs=calls(),bt=new Set(bs.map(b=>String(b.t)));$("n-bill").textContent=bs.length;
  const lone=cs.filter(e=>!bt.has(String(e.table))).map(callHtml).join("");
- $("c-bill").innerHTML=lone+(bs.length?bs.map(b=>`<div class="bl"><h3>Masa ${esc(b.t)}<span>açılış ${hm(b.since)}</span></h3>${cs.filter(e=>String(e.table)===String(b.t)).map(callHtml).join("")}<ul>${b.its.map(x=>`<li class="${x.it.paid?"pd2":""}"><span>${x.it.q} × ${esc(P(x.it.id).n)}</span><span>${tl(P(x.it.id).p*x.it.q)}</span></li>`).join("")}</ul>
+ $("c-bill").innerHTML=lone+(bs.length?bs.map(b=>`<div class="bl"><h3>Masa ${esc(b.t)}<span>açılış ${hm(b.since)}</span></h3>${cs.filter(e=>String(e.table)===String(b.t)).map(callHtml).join("")}<ul>${b.its.map(x=>`<li class="${x.it.paid?"pd2":""}"><span>${x.it.q} × ${esc(P(x.it.id).n)}</span><span>${tl(fp(x.it)*x.it.q)}</span></li>`).join("")}</ul>
  <div class="tt"><span>Toplam</span><b>${tl(b.total)}</b></div>${b.paid?`<div class="tt" style="border:0"><span>Ödenen</span><span>${tl(b.paid)}</span></div>`:""}<div class="tt" style="border:0"><span>Kalan</span><b>${tl(b.rest)}</b></div>
  <button data-close-bill="${esc(b.t)}">Kasada ödendi</button></div>`).join(""):(lone?"":`<div class="empty" style="min-height:120px">Ödenmemiş adisyon yok</div>`))}
 function closeBill(t){load();const b=tableBill(t);if(!b.os.length)return;
@@ -440,7 +442,7 @@ function doCancel(){const {id,sel,r}=cx;load();const o=byO(id);if(!o||!sel.size|
 // ---- masa detayı ----
 const SLBL={new:"Yeni",prep:"Hazırlanıyor",ready:"Hazır"};
 function openTable(t){load();const os=S.orders.filter(o=>String(o.table)===String(t)&&OPEN.includes(o.status)).sort((a,b)=>a.at-b.at);
- $("modal").innerHTML=`<h2>Masa ${esc(t)} · açık kalemler</h2>${os.map((o,k)=>`<div class="ord"><div class="sub" style="margin-top:0"><b>${k+1}. sipariş · ${esc(o.who)}</b><span>${hm(o.at)}</span><span class="tag">${SLBL[o.status]}</span></div><ul class="its">${o.items.filter(live).map(it=>`<li class="it${it.done?" done":""}"><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}<span class="stn">${STN[stOf(it)]}</span></span><span class="pr">${tl(P(it.id).p*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}</div>`).join("")||`<p class="muted">Bu masanın açık siparişi yok.</p>`}<div class="row"><button class="big b-sv" data-close>Kapat</button></div>`;openModal()}
+ $("modal").innerHTML=`<h2>Masa ${esc(t)} · açık kalemler</h2>${os.map((o,k)=>`<div class="ord"><div class="sub" style="margin-top:0"><b>${k+1}. sipariş · ${esc(o.who)}</b><span>${hm(o.at)}</span><span class="tag">${SLBL[o.status]}</span></div><ul class="its">${o.items.filter(live).map(it=>`<li class="it${it.done?" done":""}"><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}<span class="stn">${STN[stOf(it)]}</span></span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}</div>`).join("")||`<p class="muted">Bu masanın açık siparişi yok.</p>`}<div class="row"><button class="big b-sv" data-close>Kapat</button></div>`;openModal()}
 // ---- ayarlar / sıfırla ----
 function openSettings(){$("modal").innerHTML=`<h2>Ayarlar</h2><div class="lbl">Süre renkleri (dakika)</div>
  <div class="num"><button class="big b-soft" data-cf="warn:-1">−</button><b>${cfg.warn}</b><button class="big b-soft" data-cf="warn:1">+</button><span>dk sonra <span style="color:var(--yel)">sarı</span></span></div>

@@ -40,6 +40,14 @@
   });
 
   if (!C.aktif) return; // DEMO modu
+  if (AYAR.ortam === "test") (function (fn) {
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn();
+  })(function () {
+    var r = document.createElement("div");
+    r.textContent = "TEST ORTAMI";
+    r.style.cssText = "position:fixed;top:0;right:0;z-index:9998;padding:2px 8px;font:600 11px/1.6 sans-serif;background:#f59e0b;color:#000;pointer-events:none";
+    document.body.appendChild(r);
+  });
 
   // ---------- küçük yardımcılar ----------
   var kopya = function (x) { return JSON.parse(JSON.stringify(x)); };
@@ -123,6 +131,31 @@
     AM.onChange = function (fn) { dinleyiciler.push(fn); };
     AM.init = function () { /* canlı modda örnek veri yazılmaz; menü Supabase'ten gelir */ };
     C.yenile = yenile;
+    // Yedek (yalnızca personel): işletmenin tüm verisini tek bir dosya olarak indirir
+    C.yedekIndir = function () {
+      function hepsi(T, sira) {
+        var sonuc = [];
+        function sayfa(i) {
+          return sb.from(T).select("*").eq("isletme_id", isletmeId).order(sira).range(i, i + 999).then(function (r) {
+            if (r.error) throw r.error;
+            sonuc = sonuc.concat(r.data);
+            return r.data.length === 1000 ? sayfa(i + 1000) : sonuc;
+          });
+        }
+        return sayfa(0);
+      }
+      return hazir.then(function () {
+        return Promise.all([hepsi("menu_urunleri", "id"), hepsi("masalar", "no"), hepsi("siparisler", "id"), hepsi("olaylar", "id")]);
+      }).then(function (r) {
+        var veri = { uygulama: "PaceQR", tarih: new Date().toISOString(), isletme_id: isletmeId, isletme: AM.VENUE,
+          menu_urunleri: r[0], masalar: r[1], siparisler: r[2], olaylar: r[3] };
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(veri, null, 1)], { type: "application/json" }));
+        a.download = "paceqr-yedek-" + new Date().toISOString().slice(0, 10) + ".json";
+        document.body.appendChild(a); a.click(); a.remove();
+        return { menu: r[0].length, masa: r[1].length, siparis: r[2].length, olay: r[3].length };
+      });
+    };
     // Yemek resmi yükleme (yalnızca personel): Supabase Storage "menu-resimleri" kovası
     C.resimYukle = function (blob, urunId) {
       return hazir.then(function () {
@@ -162,15 +195,9 @@
             }
           });
         } else {
+          // Müşteri yalnızca yeni kayıt ekler (sipariş, garson çağrısı, puan bildirimi).
+          // Fiyat, "ödendi" ve hesap kapatma sunucuda / personelde; müşteri bunları değiştiremez.
           if (eklenen.length) isler.push(sb.from(T).insert(eklenen.map(function (x) { return satir(k, x); })));
-          // Müşteri siparişte yalnızca "ödendi" işaretlerini ve hesabın kapanmasını değiştirebilir
-          if (k === "orders") degisen.forEach(function (p) {
-            var o = p[0], x = p[1], odenen = [];
-            (x.items || []).forEach(function (it, i) { if (it.paid && !(o.items[i] && o.items[i].paid)) odenen.push(i); });
-            var kapat = !!x.closed && !o.closed;
-            if (odenen.length || kapat)
-              isler.push(sb.rpc("musteri_odeme", { p_isletme: isletmeId, p_siparis: String(x.id), p_kalemler: odenen, p_kapat: kapat }));
-          });
         }
         return Promise.all(isler).then(function (sonuclar) {
           var hata = sonuclar.map(function (r) { return r && r.error; }).filter(Boolean)[0];
@@ -179,6 +206,8 @@
             var m = String(hata.message || "");
             durumYaz(m.indexOf("stok_yetersiz") >= 0 ? "Bir ürün az önce tükendi, sipariş alınamadı. Lütfen sepeti kontrol edin."
               : m.indexOf("adisyon_kapali") >= 0 ? "Bu masanın hesabı kapanmış."
+              : m.indexOf("cok_hizli") >= 0 ? "Çok kısa sürede çok fazla istek gönderildi. Lütfen bir dakika sonra tekrar deneyin."
+              : m.indexOf("adet_gecersiz") >= 0 || m.indexOf("cok_fazla_kalem") >= 0 ? "Sepetteki adetleri kontrol edin."
               : "Değişiklik kaydedilemedi, ekran yenileniyor.");
             setTimeout(function () { durumYaz(""); }, 6000);
             return yenile();
@@ -236,12 +265,29 @@
     if (rol === "personel") hazirDom(function () {
       // Canlı modda gerçek veriye zarar verecek demo düğmeleri gizlenir
       ["simBtn", "rstBtn"].forEach(function (id) { var b = document.getElementById(id); if (b) b.hidden = true; });
-      var alt = document.querySelector(".ven span"); if (alt) alt.textContent = "PaceQR · Mutfak ekranı";
+      var alt = document.querySelector(".ven span"); if (alt) alt.textContent = "PaceQR · Mutfak ekranı" + (AYAR.ortam === "test" ? " · TEST" : "");
+      // "Yedek indir" düğmesi (Ayarlar'ın yanına)
+      var yer = document.getElementById("setBtn");
+      if (yer) {
+        var yb = document.createElement("button");
+        yb.className = "tbtn dim"; yb.id = "yedekBtn"; yb.textContent = "Yedek indir";
+        yb.onclick = function () {
+          yb.disabled = true; yb.textContent = "Hazırlanıyor…";
+          C.yedekIndir().then(function (n) {
+            durumYaz("Yedek indirildi: " + n.siparis + " sipariş, " + n.menu + " ürün, " + n.masa + " masa.");
+          }).catch(function (e) {
+            console.error(e); durumYaz("Yedek alınamadı, internet bağlantısını kontrol edin.");
+          }).then(function () {
+            yb.disabled = false; yb.textContent = "Yedek indir"; setTimeout(function () { durumYaz(""); }, 6000);
+          });
+        };
+        yer.parentNode.insertBefore(yb, yer.nextSibling);
+      }
     });
 
     betikYukle(SUPABASE_JS).then(function () {
       // Müşteri ve personel oturumları ayrı saklanır; aynı cihazda iki ekran birbirini bozmasın
-      sb = window.supabase.createClient(AYAR.supabaseUrl, AYAR.anahtar, { auth: { storageKey: "akillimasa-" + rol } });
+      sb = window.supabase.createClient(AYAR.supabaseUrl, AYAR.anahtar, { auth: { storageKey: "akillimasa-" + rol + (AYAR.ortam === "test" ? "-test" : "") } });
       C.sb = sb;
       return sb.auth.getSession();
     }).then(function (r) {
