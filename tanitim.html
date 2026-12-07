@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaceQR tanıtım sitesi</title>
+<meta name="claude:search" content="Kafe ve restoranlar için QR ile masadan sipariş, masada ödeme ve mutfak ekranı sunan PaceQR'ın Türkçe tanıtım sitesi prototipi. Bir masanın ziyaretini klasik servisle karşılaştıran zaman çizgisi, adisyon fişi görünümlü ek ciro hesaplayıcısı, özellikler, canlı demo bağlantıları, sık sorulanlar ve görüşme formu içerir. Sade, klasik, ince yazılı bir açılış sayfası.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Public+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  occasion, hushed: a Bursa kafe sahibine sakin, güven veren bir tanıtım
+   IDEA   restoran adisyonu ve masa saati: sayfa bir masanın bir ziyaretini anlatır, hesap fişiyle kapanır
+   PICTURE iki şerit halinde bir masanın 60 dakikası, klasik servis ve PaceQR; boşalan dakikalar sıradaki misafire gider, yanında telefonda ödeme ekranı
+   COLOUR kâğıt beyazı zemin, gece laciverdi mürekkep ve bantlar, kahve/pirinç vurgu
+   TYPE   EB Garamond 400 başlık + Public Sans 300/400 metin
+   LAYOUT başlık üstte enlemesine, resim altında tam genişlik (şeritler + telefon); telefonda başlık, şeritler, telefon alt alta */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#12161d);--ink:light-dark(#1b2433,#ece7df);--mut:light-dark(#5d6673,#a5abb4);--line:light-dark(#e3ded4,#2a313c);--card:light-dark(#ffffff,#181d26);--navy:light-dark(#1f2d40,#0c1017);--navyInk:#f1ece3;--acc:light-dark(#8f5f33,#d4a373);--acc2:light-dark(#efe6da,#2a241d);--wait:light-dark(#c9b9a5,#5b5045);--ok:light-dark(#2f6b4f,#7cc3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:300 16.5px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"EB Garamond",Georgia,serif;font-weight:400;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,54px)}
+h2{font-size:clamp(28px,3.4vw,40px)}
+h3{font-size:23px}
+p{margin:0}
+a{color:inherit}
+b,strong{font-weight:500}
+.wrap{max-width:1180px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,88px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 22px;border-radius:999px;border:1px solid var(--ink);text-decoration:none;font:400 15px "Public Sans",sans-serif;color:var(--ink);background:transparent;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn:hover{border-color:var(--acc)}
+.btn.pri:hover{background:var(--acc);border-color:var(--acc)}
+.btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;padding:12px max(5vw,16px);max-width:none}
+.logo{display:flex;align-items:center;gap:10px;font:500 22px "EB Garamond",serif;text-decoration:none}
+.links{display:flex;gap:22px;margin-left:auto;font-size:15px;flex-wrap:wrap}
+.links a{text-decoration:none;color:var(--mut)}
+.links a:hover{color:var(--ink)}
+nav .btn{min-height:40px;padding:0 16px}
+.hero h1{max-width:17ch}
+.herotop{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px 56px;align-items:end}
+.lead{font-size:18.5px;max-width:52ch;margin-top:18px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.herofacts{display:grid;gap:14px;border-left:1px solid var(--line);padding-left:28px}
+.herofacts div{display:flex;gap:12px;align-items:baseline}
+.herofacts span{font:400 26px "EB Garamond",serif;color:var(--acc);min-width:2.2em}
+.pic{margin-top:44px;display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3vw,40px)}
+.lane{margin-bottom:26px}
+.lane:last-of-type{margin-bottom:0}
+.lanehead{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px;font-size:15px}
+.lanehead b{font-weight:500}
+.lanehead .t{font:400 22px "EB Garamond",serif;white-space:nowrap}
+.bar{display:flex;height:52px;border-radius:8px;overflow:hidden;background:var(--acc2)}
+.seg{position:relative;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:400;white-space:nowrap;overflow:hidden;border-right:2px solid var(--card);transform-origin:left;animation:grow .9s ease-out both}
+.seg.w{background:var(--wait);color:var(--ink)}
+.seg.e{background:var(--navy);color:var(--navyInk)}
+.seg.f{background:repeating-linear-gradient(135deg,var(--acc) 0 2px,transparent 2px 9px);color:var(--acc);border:1px dashed var(--acc);font-weight:500;background-color:var(--card)}
+.seg.f em{font-style:normal;background:var(--card);padding:2px 8px;border-radius:4px}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13.5px;color:var(--mut);margin-top:22px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:6px}
+.phone{justify-self:center;width:230px;border:9px solid var(--ink);border-radius:34px;background:var(--bg);padding:16px 14px 18px;font-size:13.5px;box-shadow:0 18px 30px -22px rgba(0,0,0,.5)}
+.phone .notch{width:70px;height:6px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.phone h4{font:500 19px "EB Garamond",serif;margin:0}
+.ln{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dotted var(--line)}
+.ln span:last-child{white-space:nowrap}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:12px 0;font-size:12px;text-align:center}
+.seg3 span{border:1px solid var(--line);border-radius:6px;padding:6px 2px}
+.seg3 .on{border-color:var(--ink);font-weight:500}
+.paybtn{background:var(--ink);color:var(--bg);border-radius:10px;text-align:center;padding:10px;font-weight:500}
+.ok{color:var(--ok);font-size:12.5px;margin-top:8px;text-align:center}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:40px}
+.step{border-top:1px solid var(--ink);padding-top:20px}
+.step svg{width:100%;height:120px;display:block;margin-bottom:16px}
+.step h3{margin-bottom:8px}
+.navyband{background:var(--navy);color:var(--navyInk)}
+.navyband .mut{color:#b9c0cb}
+.calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:48px;margin-top:36px;align-items:start}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.presets button{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid #6e7a8c;background:transparent;color:inherit;font:400 14.5px "Public Sans",sans-serif;cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--navyInk);color:#1f2d40;border-color:var(--navyInk)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 28px}
+.f label{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;margin-bottom:6px}
+.f output{font-weight:500;white-space:nowrap}
+input[type=range]{width:100%;height:28px;accent-color:#d4a373;background:transparent}
+.receipt{background:#fffdf8;color:#1b2433;border-radius:4px;padding:28px 26px 30px;font-size:14.5px;position:relative;box-shadow:0 20px 40px -24px rgba(0,0,0,.7)}
+.receipt::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:radial-gradient(circle at 7px 0,#fffdf8 7px,transparent 7.5px) 0 0/14px 10px repeat-x}
+.receipt h3{text-align:center;font-size:24px}
+.receipt .sub{text-align:center;color:#6b6f76;font-size:13px;margin:4px 0 16px}
+.receipt .ln{border-color:#d9d2c5}
+.receipt .tot{margin-top:14px;padding-top:12px;border-top:1px solid #1b2433;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.receipt .tot b{font:500 clamp(30px,4vw,40px) "EB Garamond",serif;white-space:nowrap;color:#8f5f33}
+.receipt .note{font-size:13px;color:#6b6f76;margin-top:14px}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px;margin-top:40px;align-items:start}
+.list{display:grid;gap:0}
+.item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+.item svg{width:24px;height:24px;stroke:var(--acc);fill:none;stroke-width:1.4;margin-top:4px}
+.item h3{font-size:21px;margin-bottom:4px}
+.kds{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.kds .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px}
+.tix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tk{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13.5px;background:var(--bg)}
+.tk .h{display:flex;justify-content:space-between;font-weight:500;margin-bottom:6px}
+.tk .st{display:inline-block;margin-top:8px;font-size:12.5px;padding:2px 8px;border-radius:99px;border:1px solid currentColor}
+.tk.new .st{color:var(--acc)}
+.tk.cook .st{color:var(--mut)}
+.tk.done .st{color:var(--ok)}
+.reg{margin-top:20px;border-left:2px solid var(--acc);padding:4px 0 4px 16px;font-size:15px}
+.tabs{display:flex;gap:8px;margin-top:22px}
+.tabs button{min-height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:400 15px "Public Sans",sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fark{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:36px}
+.fk h3{margin:20px 0 6px}
+.mcard,.chat,.call{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;font-size:14px;min-height:250px}
+.mrow{display:flex;justify-content:space-between;gap:10px}
+.mrow b{font-weight:500}
+.mrow.off{opacity:.5;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.pr{white-space:nowrap}
+.stars{color:var(--acc);font-size:13px;letter-spacing:1px}
+.stars span{color:var(--mut);letter-spacing:0}
+.alg{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.alg span{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:2px 9px}
+.warn{margin-top:10px;font-size:13px;color:#b0413e}
+.chat .q{margin-left:auto;max-width:85%;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:12px 12px 2px 12px;width:fit-content}
+.chat .a{margin-top:10px;max-width:92%;background:var(--acc2);padding:8px 12px;border-radius:12px 12px 12px 2px}
+.chat .add{display:inline-block;margin-top:10px;font-size:13px;border:1px solid var(--ink);border-radius:99px;padding:4px 12px}
+.why{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.why span{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.why .on{border-color:var(--ink);font-weight:500}
+.kur{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:48px;align-items:start}
+.kl{margin:0;padding:0;list-style:none;counter-reset:k}
+.kl li{counter-increment:k;display:grid;grid-template-columns:48px minmax(0,1fr);row-gap:2px;padding:18px 0;border-bottom:1px solid var(--line)}
+.kl li::before{content:counter(k);grid-row:span 2;font:400 30px/1 "EB Garamond",serif;color:var(--acc)}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:36px}
+.road>div{border-top:1px solid #6e7a8c;padding-top:16px}
+.road ul{margin:10px 0 0;padding-left:18px;display:grid;gap:6px}
+.road>div:first-child{border-top-color:var(--navyInk)}
+.demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 220px;gap:24px;margin-top:36px;align-items:stretch}
+.dcard{border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.dcard .btn{margin-top:auto;align-self:flex-start}
+.qr{border:1px solid var(--line);border-radius:16px;padding:18px;text-align:center;background:#fff;color:#1b2433}
+.qr img{width:100%;max-width:170px;display:block;margin:0 auto 8px}
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px}
+details{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;list-style:none;padding:18px 32px 18px 0;font:400 21px "EB Garamond",serif;position:relative}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:14px;font:300 26px "Public Sans",sans-serif;color:var(--acc)}
+details[open] summary::after{content:"–"}
+details p{padding:0 0 18px;max-width:62ch}
+.close{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:48px;align-items:start}
+form{display:grid;gap:14px}
+form label{font-size:14.5px;display:grid;gap:6px}
+input[type=text],input[type=tel],select{font:16px "Public Sans",sans-serif;min-height:46px;padding:0 14px;border-radius:10px;border:1px solid #6e7a8c;background:transparent;color:inherit}
+select option{color:#1b2433}
+.msg{font-size:14.5px;min-height:1.5em}
+footer{border-top:1px solid var(--line);font-size:14px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;justify-content:space-between}
+@media(max-width:900px){.links{display:none}.herotop,.calc,.feat,.faq,.close{grid-template-columns:minmax(0,1fr)}.herofacts{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:18px}.pic{grid-template-columns:minmax(0,1fr)}.demo{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.qr{grid-column:1/-1;display:flex;gap:16px;align-items:center;text-align:left}.qr img{margin:0;max-width:120px}}
+@media(max-width:900px){.fark,.road{grid-template-columns:minmax(0,1fr)}.kur{grid-template-columns:minmax(0,1fr)}.mcard,.chat,.call{min-height:0}}
+@media(max-width:600px){.steps,.fields,.demo{grid-template-columns:minmax(0,1fr)}.tix{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tk.done{display:none}.seg{font-size:11.5px}.seg.w span{display:none}.bar{height:44px}nav .btn{display:none}}
+@media(prefers-reduced-motion:reduce){.seg{animation:none}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="logo" href="#top" aria-label="PaceQR ana sayfa"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="6" y="6" width="5" height="5" fill="currentColor"/><rect x="15" y="6" width="5" height="5" fill="currentColor"/><rect x="6" y="15" width="5" height="5" fill="currentColor"/><path d="M15 17.5h5M17.5 15v5" stroke="currentColor" stroke-width="1.6"/></svg>PaceQR</a>
+  <div class="links"><a href="#nasil">Nasıl çalışır</a><a href="#hesap">Kazanç hesabı</a><a href="#ozellik">Özellikler</a><a href="#demo">Canlı demo</a><a href="#sss">Sorular</a></div>
+  <a class="btn pri" href="#gorusme">Görüşme ayarla</a>
+</div></nav>
+
+<header class="band hero" id="top"><div class="wrap">
+  <div class="herotop">
+    <div>
+      <h1>Misafir garsonu beklemeden sipariş versin, hesabı masada ödesin.</h1>
+      <p class="lead">PaceQR, kafe ve restoranlar için QR ile masadan sipariş, masada ödeme ve mutfak ekranını tek sistemde toplar. Bekleme dakikaları azalır, masa sıradaki misafire daha erken açılır.</p>
+      <div class="cta"><a class="btn pri" href="https://keremgunay10-beep.github.io/paceqr/musteri-menu.html">Menüyü telefonda dene</a><a class="btn" href="#hesap">Kazancını hesapla</a></div>
+    </div>
+    <div class="herofacts">
+      <div><span>0</span><p>Uygulama indirme yok. Kamera açılır, menü gelir.</p></div>
+      <div><span>3</span><p>Ödeme yolu: kendi ürünlerim, eşit böl, tamamı.</p></div>
+      <div><span>1</span><p>Sipariş anında mutfak ekranına düşer, kâğıt fiş gerekmez.</p></div>
+    </div>
+  </div>
+
+  <div class="pic" aria-label="Bir masanın 60 dakikası: klasik servis ve PaceQR karşılaştırması">
+    <div>
+      <div id="lanes"></div>
+      <div class="scale"><span>0 dk</span><span>15</span><span>30</span><span>45</span><span>60 dk</span></div>
+      <div class="legend"><span><i style="background:var(--navy)"></i>Misafirin keyfi</span><span><i style="background:var(--wait)"></i>Bekleme</span><span><i style="border:1px dashed var(--acc)"></i>Sıradaki misafire açılan süre</span></div>
+      <p class="small mut" style="margin-top:10px">Örnek bir yoğun saat ziyareti. Dakikalar tahminidir; hesaplayıcıdaki orta senaryoya (8 dk) göre çizildi.</p>
+    </div>
+    <div class="phone" aria-label="Telefonda ödeme ekranı örneği">
+      <div class="notch"></div>
+      <h4>Masa 12 · Hesap</h4>
+      <p class="mut" style="font-size:12px;margin:2px 0 8px">Ayşe, Can, Elif</p>
+      <div class="ln"><span>Filtre kahve</span><span>95 ₺</span></div>
+      <div class="ln"><span>San Sebastian</span><span>180 ₺</span></div>
+      <div class="ln"><span>Bursa usulü tost</span><span>165 ₺</span></div>
+      <div class="ln"><span>Limonata</span><span>110 ₺</span></div>
+      <div class="seg3"><span class="on">Benim</span><span>Eşit böl</span><span>Tamamı</span></div>
+      <div class="ln" style="border:0"><span>Sizin payınız</span><b>275 ₺</b></div>
+      <div class="paybtn">Kartla öde</div>
+      <p class="ok">Garson çağırmaya gerek yok</p>
+    </div>
+  </div>
+</div></header>
+
+<section class="band" id="nasil" style="padding-top:0"><div class="wrap">
+  <h2>Üç adımda masadan ödemeye</h2>
+  <p class="lead mut">Misafir için yeni bir alışkanlık yok: telefon zaten elinde. İşletme için yeni bir donanım yok: mutfakta bir tablet yeterli.</p>
+  <div class="steps">
+    <div class="step">
+      <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="40" y="70" width="220" height="10" rx="3" fill="var(--wait)"/><rect x="70" y="80" width="6" height="36" fill="var(--wait)"/><rect x="224" y="80" width="6" height="36" fill="var(--wait)"/><rect x="128" y="26" width="44" height="44" rx="4" fill="var(--card)" stroke="var(--ink)"/><g fill="var(--ink)"><rect x="134" y="32" width="10" height="10"/><rect x="156" y="32" width="10" height="10"/><rect x="134" y="54" width="10" height="10"/><rect x="152" y="50" width="5" height="5"/><rect x="160" y="57" width="6" height="7"/></g><path d="M118 70 128 64M182 70 172 64" stroke="var(--ink)"/><text x="150" y="16" text-anchor="middle" font-size="13" fill="var(--mut)" font-family="Public Sans">Masa 12</text></svg>
+      <h3>Okut</h3><p>Masadaki QR koda kamerayı tutar. Menü fotoğraflı, alerjen ve içerik bilgisiyle açılır; masa numarası kendiliğinden gelir.</p>
+    </div>
+    <div class="step">
+      <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="30" y="20" width="60" height="96" rx="10" fill="var(--card)" stroke="var(--ink)"/><rect x="40" y="36" width="40" height="6" rx="2" fill="var(--wait)"/><rect x="40" y="50" width="30" height="6" rx="2" fill="var(--wait)"/><rect x="40" y="92" width="40" height="12" rx="4" fill="var(--ink)"/><path d="M100 68h88" stroke="var(--acc)" stroke-dasharray="4 5" stroke-width="1.5"/><path d="M182 62l8 6-8 6" fill="none" stroke="var(--acc)" stroke-width="1.5"/><rect x="198" y="28" width="84" height="62" rx="6" fill="var(--navy)"/><rect x="206" y="36" width="32" height="46" rx="3" fill="var(--card)"/><rect x="242" y="36" width="32" height="46" rx="3" fill="var(--card)" opacity=".6"/><rect x="232" y="90" width="16" height="16" fill="var(--wait)"/></svg>
+      <h3>Sipariş ver</h3><p>Masadaki herkes aynı adisyona kendi adıyla ekler. Sipariş garsona değil doğrudan mutfak ekranına düşer; hazır olunca durum güncellenir.</p>
+    </div>
+    <div class="step">
+      <svg viewBox="0 0 300 120" aria-hidden="true"><rect x="96" y="14" width="108" height="100" rx="4" fill="var(--card)" stroke="var(--ink)"/><g stroke="var(--line)"><path d="M108 38h84M108 54h84M108 70h84"/></g><path d="M108 86h84" stroke="var(--ink)"/><rect x="112" y="94" width="76" height="12" rx="4" fill="var(--ink)"/><circle cx="236" cy="40" r="18" fill="none" stroke="var(--ok)" stroke-width="1.5"/><path d="M228 40l6 6 11-12" fill="none" stroke="var(--ok)" stroke-width="2"/><text x="150" y="30" text-anchor="middle" font-size="12" fill="var(--mut)" font-family="Public Sans">Adisyon</text></svg>
+      <h3>Masada öde</h3><p>Hesabı istemek için el kaldırmak yok. Herkes kendi ürününü öder, eşit böler ya da biri tamamını kapatır. Ödeme sonrası misafir puan bırakabilir.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band navyband" id="hesap"><div class="wrap">
+  <h2>Kazandığınız dakikalar, ay sonunda ek ciroya döner</h2>
+  <p class="lead mut">Masa daha kısa sürede boşalırsa yoğun saatte aynı masaya daha çok misafir oturur. Kendi kafenizin rakamlarını girin; hesap anında güncellenir.</p>
+  <div class="calc">
+    <div>
+      <div class="presets" role="group" aria-label="Senaryo">
+        <button type="button" data-p="0">Temkinli</button><button type="button" data-p="1" aria-pressed="true">Orta</button><button type="button" data-p="2">İyimser</button>
+      </div>
+      <div class="fields" id="fields"></div>
+      <p class="small mut" style="margin-top:22px">Neden bu varsayımlar? ABD'de yapılan bir çalışmada masadan sipariş ve ödeme birlikte kullanıldığında yemek süresi %31 kısaldı (Susskind ve Curry, 2019). Cornell'in 2016 araştırmasında yalnızca ödeme aşaması ortalama 8 dk 24 sn sürdü. Türkiye için ölçülmüş bir değer bulamadık; bu yüzden temkinli senaryodan başlamanızı öneririz.</p>
+    </div>
+    <div class="receipt" aria-live="polite">
+      <h3>Aylık tahmini kazanç</h3>
+      <p class="sub" id="rsub">Orta senaryo</p>
+      <div id="rlines"></div>
+      <div class="tot"><span>Ek brüt katkı / ay</span><b id="rtot">0 ₺</b></div>
+      <p class="note">Brüt katkı: KDV ve ürün maliyeti düşüldükten sonra kalan. Tahmindir, garanti değildir. Ödeme komisyonu ve PaceQR ücreti dahil değildir.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="ozellik"><div class="wrap">
+  <h2>Masada, mutfakta ve kasada aynı sistem</h2>
+  <div class="tabs" role="tablist" aria-label="Kimin için">
+    <button type="button" role="tab" id="t-mis" aria-selected="true">Misafir için</button><button type="button" role="tab" id="t-isl" aria-selected="false">İşletme için</button>
+  </div>
+  <div class="feat">
+    <div class="list" id="feats"></div>
+    <div>
+      <div class="kds" aria-label="Mutfak ekranı örneği">
+        <div class="top"><h3>Mutfak ekranı</h3><span class="small mut">Canlı · 14:32</span></div>
+        <div class="tix">
+          <div class="tk new"><div class="h"><span>Masa 12</span><span>1 dk</span></div>2 × Filtre kahve<br>1 × San Sebastian<br><span class="mut">Not: şekersiz</span><br><span class="st">Yeni</span></div>
+          <div class="tk cook"><div class="h"><span>Masa 4</span><span>6 dk</span></div>1 × Menemen<br>2 × Çay<br><span class="st">Hazırlanıyor</span></div>
+          <div class="tk done"><div class="h"><span>Masa 9</span><span>11 dk</span></div>1 × Bursa usulü tost<br>1 × Limonata<br><span class="st">Hazır</span></div>
+        </div>
+      </div>
+      <p class="reg">Gıda etiketleme yönetmeliğine göre menüde bileşen bilgisi 31 Aralık 2026'dan itibaren tüm toplu tüketim yerlerinde gerekiyor ve QR menüyle verilebiliyor. PaceQR menüsünde alerjen bilgisi hazır, bileşen alanı da menüye eklenir.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="fark" style="background:var(--acc2)"><div class="wrap">
+  <h2>Türkiye'deki QR sipariş sistemlerinde görmediğimiz üç şey</h2>
+  <p class="lead mut">On beş yerli sistemin sitelerini tek tek inceledik. Aşağıdakilerin hiçbirini onlarda bulamadık.</p>
+  <div class="fark">
+    <div class="fk">
+      <div class="mcard" aria-label="Menü kartı örneği">
+        <div class="mrow"><div><b>San Sebastian</b><div class="stars">★★★★★ <span>4,8 · 112 puan</span></div></div><span class="pr">180 ₺</span></div>
+        <div class="alg"><span title="Süt">Süt</span><span title="Yumurta">Yumurta</span><span title="Gluten">Gluten</span></div>
+        <p class="warn">Size uygun değil: gluten içerir</p>
+        <div class="mrow off"><div><b>Fıstıklı katmer</b><div class="stars">★★★★☆ <span>4,3</span></div></div><span class="pr">Tükendi</span></div>
+      </div>
+      <h3>Her yemeğin gerçek puanı menüde</h3>
+      <p class="mut">Misafir ödemeden sonra yediğine 1–5 yıldız verir. Ortalama, ürünün hemen üstünde görünür; düşük puanı siz de ilk elden görürsünüz.</p>
+    </div>
+    <div class="fk">
+      <div class="chat" aria-label="Menü asistanı sohbet örneği">
+        <p class="q">Glutensiz bir tatlı var mı? Kahveyle gidecek.</p>
+        <p class="a">Bugün stokta olan glutensiz tatlımız <b>sütlaç</b> (4,6 ★). Filtre kahveyle iyi gider. Çok hassas bir alerjiniz varsa lütfen personelimize de danışın.</p>
+        <span class="add">Sepete ekle · 120 ₺</span>
+      </div>
+      <h3>Alerjiyi ve stoğu bilen menü asistanı</h3>
+      <p class="mut">Yalnızca menünüzdeki ve o an stokta olan ürünleri önerir; seçilen alerjileri dikkate alır, tükeneni asla önermez.</p>
+    </div>
+    <div class="fk">
+      <div class="call" aria-label="Garson çağırma ekranı örneği">
+        <p><b>Garson çağır · Masa 12</b></p>
+        <div class="why"><span>Su / peçete</span><span class="on">Hesap yardımı</span><span>Sipariş sorusu</span><span>Masayı toplama</span><span>Diğer</span></div>
+        <p class="ok" style="text-align:left">✓ Garson geliyor, neden çağrıldığını biliyor</p>
+      </div>
+      <h3>Sebebini söyleyen garson çağrısı</h3>
+      <p class="mut">Misafir neden çağırdığını seçer, isterse not yazar. Garson masaya doğru şeyle gider; tekrar tekrar basmayı 60 saniyelik sınır önler.</p>
+    </div>
+  </div>
+  <p class="small mut" style="margin-top:22px">İnceleme Aralık 2026'da şirketlerin kendi sitelerinden yapıldı; sitede yazmayan bir özellik yine de var olabilir.</p>
+</div></section>
+
+<section class="band" id="kurulum"><div class="wrap kur">
+  <div>
+    <h2>Aynı hafta içinde masada</h2>
+    <p class="lead mut">Donanım almanız, kablo çekmeniz ya da personelinize uzun bir eğitim vermeniz gerekmez.</p>
+    <p class="mut" style="margin-top:18px">Kafeler, restoranlar, pastaneler, meyhaneler ve otel kafeleri için. Bir masadan da başlayabilirsiniz, tüm salondan da.</p>
+  </div>
+  <ol class="kl">
+    <li><b>Menünüzü birlikte gireriz.</b><span class="mut">Fotoğraflar, fiyatlar, alerjen ve içerik bilgisi, günlük porsiyon sayıları.</span></li>
+    <li><b>Masalara QR'ları koyarız.</b><span class="mut">Her masanın kendi kodu olur; sipariş masa numarasıyla gelir.</span></li>
+    <li><b>Mutfakta tableti açarız.</b><span class="mut">Mutfak, bar ve kasadaki ekip ilk siparişi birlikte izler; on beş dakikada alışılır.</span></li>
+  </ol>
+</div></section>
+
+<section class="band navyband" id="yol"><div class="wrap">
+  <h2>Pilot işletmelerimizle birlikte büyüyoruz</h2>
+  <p class="lead mut">PaceQR Bursa'da ilk işletmeleriyle sahaya çıkıyor. Neyin bugün hazır, neyin sırada olduğunu açıkça yazıyoruz.</p>
+  <div class="road">
+    <div><h3>Bugün</h3><ul><li>QR menü, alerjen ve Tükendi bilgisi</li><li>Ortak masa adisyonu ve ürün notları</li><li>Canlı mutfak ekranı, Hazırlanıyor / Hazır</li><li>Sebepli garson çağırma</li><li>Hesabı bölme ve ürün puanları</li></ul></div>
+    <div><h3>Pilotla birlikte</h3><ul><li>İşletme paneli: menü, masa ve QR yönetimi</li><li>Günlük porsiyon stoğu, siparişle otomatik düşüş</li><li>Güvenli masa oturumu, uzaktan sipariş engeli</li><li>Hesabın kasaya devri</li><li>Menü asistanı ve puan raporları</li></ul></div>
+    <div><h3>Sonra</h3><ul><li>Telefondan kartla ödeme, lisanslı ödeme kuruluşuyla</li><li>Yemek kartları</li><li>Kasa ve POS entegrasyonları</li><li>Çok şube yönetimi</li><li>Ortak sadakat ve keşif uygulaması</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band" id="demo"><div class="wrap">
+  <h2>Kendiniz deneyin</h2>
+  <p class="lead mut">İki ekran canlı ve birbirine bağlı: telefondan verilen sipariş birkaç saniye içinde mutfak ekranında görünür.</p>
+  <div class="demo">
+    <div class="dcard"><h3>Misafir menüsü</h3><p>Masa 12 olarak menüyü gezin, sepete ekleyin, garson çağırın ve hesabı bölerek ödeyin.</p><a class="btn pri" href="https://keremgunay10-beep.github.io/paceqr/musteri-menu.html">Menüyü aç</a></div>
+    <div class="dcard"><h3>Mutfak ekranı</h3><p>Gelen siparişleri sırasıyla görün, hazırlanıyor ve hazır olarak işaretleyin. Bir tablette ya da bilgisayarda açılır.</p><a class="btn" href="https://keremgunay10-beep.github.io/paceqr/mutfak.html">Mutfak ekranını aç</a></div>
+    <div class="qr"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAhIAAAISAQAAAACxRhsSAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOjhjYmIyY2M0LWNiZjQtNGZjYi05MDEzLTc5MzY4Mjc4YjNkNwAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNo5DqnIw8jRo1GZW2kEoKl0AAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6NDU4NDc4NmEtMTIzOC00ZWZmLTlhYmUtMjQ1NDhkOTEwYjE3bHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaJtmBghvYSnMmKkmFHSM6KoAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIM5n7Eo4lv3r8UiwktnkaTQgey8zANxOHWMXSC3SP4bypGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2hKIMiGOUxmJTrXA4vf1SpiAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFggCKIeSinY/bGisUP6eO2kPWU7y9hJbH+R0lGh0HALWdpkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYTo4Y2JiMmNjNC1jYmY0LTRmY2ItOTAxMy03OTM2ODI3OGIzZDcvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDo3MTFkYzZlMy0zYTE2LTQwNTctODNjMS1mMWIzMjQzNTRkZTByY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggzmfsSjiW/evxSLCS2eRpNCB7LzMA3E4dYxdILdI/hvKiY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIF8wIRu9tgvLSHK22KVmzqKvcB691Jr1nMMKT12q2PiSomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYIAvtKa6wWUNz1NuYAk+Ewn2ECu9Zcm3HNexZTIjsbIOadGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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" alt="Masa 12 menüsüne giden QR kod"><p class="small">Telefonunuzla okutun, Masa 12 açılır.</p></div>
+  </div>
+  <p class="small mut" style="margin-top:14px">Demo örnek bir menü kullanır; ödeme adımı gerçek tahsilat yapmaz.</p>
+</div></section>
+
+<section class="band" id="sss" style="background:var(--acc2)"><div class="wrap faq">
+  <div><h2>Sık sorulanlar</h2><p class="mut" style="margin-top:12px">Sorunuz burada yoksa görüşmede konuşalım.</p></div>
+  <div id="qa"></div>
+</div></section>
+
+<section class="band navyband" id="gorusme"><div class="wrap close">
+  <div>
+    <h2>Kafenizde 15 dakikalık bir deneme yapalım</h2>
+    <p class="lead mut">Bursa'da işletmenize geliyoruz. Menünüzün bir bölümünü sisteme birlikte giriyor, bir masaya QR koyup mutfak ekranını yanınızda açıyoruz. Yoğun saatinizi de birlikte ölçüyoruz.</p>
+  </div>
+  <form id="form" novalidate>
+    <label for="fi-ad">İşletme adı<input type="text" id="fi-ad" autocomplete="organization" required></label>
+    <label for="fi-kisi">Adınız<input type="text" id="fi-kisi" autocomplete="name"></label>
+    <label for="fi-tel">Telefon<input type="tel" id="fi-tel" autocomplete="tel" required></label>
+    <label for="fi-masa">Masa sayısı<select id="fi-masa"><option>1–10</option><option selected>11–20</option><option>21–40</option><option>40'tan fazla</option></select></label>
+    <button class="btn pri" type="submit" style="background:var(--navyInk);color:#1f2d40;border-color:var(--navyInk)">Görüşme iste</button>
+    <p class="msg" id="msg" role="status"></p>
+  </form>
+</div></section>
+
+<footer class="band" style="padding-block:28px"><div class="wrap">
+  <span><b>PaceQR</b> · QR ile sipariş, masada ödeme, mutfak ekranı</span>
+  <span class="mut">Bursa · Prototip sayfa, 2026</span>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const tl=n=>Math.round(n).toLocaleString('tr-TR')+' ₺';
+
+/* Zaman şeritleri */
+const lanes=[
+  {n:'Klasik servis',t:'60 dk',s:[['w','Menü & garson',10,'Menü & garson bekleme'],['e','Yemek ve sohbet',40],['w','Hesap',10,'Hesap bekleme ve ödeme']]},
+  {n:'PaceQR ile',t:'52 dk',s:[['w','Menü',6,'Menü ve sipariş'],['e','Yemek ve sohbet',40],['w','',6,'Masada ödeme'],['f','+8 dk',8,'sıradaki misafire açılır']]}
+];
+$('#lanes').innerHTML=lanes.map(l=>`<div class="lane"><div class="lanehead"><b>${l.n}</b><span class="t">${l.t}</span></div><div class="bar">${l.s.map((g,i)=>`<div class="seg ${g[0]}" style="width:${g[2]/60*100}%;animation-delay:${i*.15}s" title="${g[3]||g[1]}">${g[0]==='f'?`<em>${g[1]}</em>`:`<span>${g[1]}</span>`}</div>`).join('')}</div></div>`).join('');
+
+/* Hesaplayıcı: kafe sunumuyla aynı model */
+const F=[
+  ['masa','Masa sayısı',5,40,1,15,''],
+  ['kisi','Masa başı kişi',1,6,.5,2.5,''],
+  ['harc','Kişi başı harcama',100,1000,25,300,' ₺'],
+  ['saat','Günlük yoğun saat',1,8,.5,3,' sa'],
+  ['sure','Yoğun saatte masa süresi',30,120,5,60,' dk'],
+  ['kaz','Kazanılan süre',2,20,1,8,' dk'],
+  ['dol','Boşalan masanın dolma oranı',10,100,5,50,'%'],
+  ['gun','Ayda açık gün',20,31,1,30,''],
+  ['mal','Ürün maliyeti',20,60,1,35,'%']
+];
+const P=[{kaz:5,dol:30},{kaz:8,dol:50},{kaz:12,dol:70}];
+const PN=['Temkinli senaryo','Orta senaryo','İyimser senaryo'];
+const v={};F.forEach(f=>v[f[0]]=f[5]);
+const fmt=(f,x)=>f[6]==='%'?'%'+x:(String(x).replace('.',','))+f[6];
+$('#fields').innerHTML=F.map(f=>`<div class="f"><label for="r-${f[0]}"><span>${f[1]}</span><output id="o-${f[0]}"></output></label><input type="range" id="r-${f[0]}" min="${f[2]}" max="${f[3]}" step="${f[4]}" value="${f[5]}"></div>`).join('');
+const calc=()=>{
+  const dk=v.saat*60, T=v.sure, s=Math.min(v.kaz,T-5);
+  const ekOturum=v.masa*dk*(1/(T-s)-1/T)*(v.dol/100);
+  const gunCiro=ekOturum*v.kisi*v.harc, ayCiro=gunCiro*v.gun;
+  const katki=ayCiro/1.10*(1-v.mal/100);
+  F.forEach(f=>$('#o-'+f[0]).textContent=fmt(f,v[f[0]]));
+  $('#rlines').innerHTML=[
+    ['Masa başına kazanılan süre',s+' dk'],
+    ['Günlük ek oturum',ekOturum.toLocaleString('tr-TR',{maximumFractionDigits:1})],
+    ['Günlük ek ciro',tl(gunCiro)],
+    ['Aylık ek ciro (KDV dahil)',tl(ayCiro)],
+    ['KDV %10 ve maliyet %'+v.mal+' düşülür','−'+tl(ayCiro-katki)]
+  ].map(r=>`<div class="ln"><span>${r[0]}</span><span>${r[1]}</span></div>`).join('');
+  $('#rtot').textContent=tl(katki);
+};
+const setPreset=i=>{
+  Object.assign(v,P[i]);
+  F.forEach(f=>$('#r-'+f[0]).value=v[f[0]]);
+  document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==i));
+  $('#rsub').textContent=PN[i];calc();
+};
+F.forEach(f=>$('#r-'+f[0]).addEventListener('input',e=>{v[f[0]]=+e.target.value;
+  const i=P.findIndex(p=>p.kaz===v.kaz&&p.dol===v.dol);
+  document.querySelectorAll('.presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==i));
+  $('#rsub').textContent=i<0?'Kendi senaryonuz':PN[i];calc();}));
+document.querySelectorAll('.presets button').forEach(b=>b.addEventListener('click',()=>setPreset(+b.dataset.p)));
+calc();
+
+/* Özellikler */
+const ic={
+  users:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="9" r="2.5"/><path d="M2 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14 14.5c3.5-.5 7 1.5 7 5.5"/>',
+  split:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  leaf:'<path d="M4 20C4 10 10 4 20 4c0 10-6 16-16 16z"/><path d="M4 20 14 10"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/>',
+  menu:'<path d="M5 4h14v16H5z"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+};
+const feats=[
+  ['users','Ortak masa adisyonu','Masadaki herkes kendi telefonundan aynı adisyona ekler; kimin neyi aldığı isimle görünür.'],
+  ['split','Hesabı bölerek ödeme','Kendi ürünlerini öde, eşit böl ya da tamamını kapat. Kasada hesap tartışması biter.'],
+  ['bell','Garson çağırma','Su, peçete, hesap ya da başka bir istek; sebebiyle birlikte personele gider, misafir "Garson geliyor" onayını görür.'],
+  ['leaf','Alerjen ve içerik bilgisi','14 alerjen simge ve yazıyla gösterilir. Misafir alerjilerini seçerse uygun olmayan ürünlerde uyarı görür.'],
+  ['menu','Anında güncellenen menü','Fiyat değişikliği ya da tükenen ürün saniyeler içinde menüye yansır, yeniden baskı gerekmez.'],
+  ['star','Ürün puanları','Ödeme sonrası misafir 1–5 yıldız verir; ortalamalar menüde ve işletme tarafında görünür.']
+];
+ic.box='<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>';
+ic.chef='<path d="M7 14a4 4 0 1 1 2-7.5 4 4 0 0 1 6 0A4 4 0 1 1 17 14v6H7z"/><path d="M7 17h10"/>';
+ic.chart='<path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/>';
+ic.lock='<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+ic.note='<path d="M5 3h10l4 4v14H5z"/><path d="M9 11h6M9 15h6"/>';
+ic.cash='<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>';
+const feats2=[
+  ['chef','Canlı mutfak ekranı','Siparişler masa numarası, not ve alerji uyarısıyla düşer; içecekler bara ayrılır. Hazırlanıyor ve Hazır tek dokunuşla işaretlenir, misafir telefonunda görür.'],
+  ['box','Stok ve Tükendi','Gün başında porsiyon sayısını girersiniz, her siparişte kendiliğinden düşer. Biten ürün menüde anında Tükendi olur; "maalesef kalmadı" demek zorunda kalmazsınız.'],
+  ['cash','Açık adisyonlar ve kasa','Servis edilmiş ama ödenmemiş masalar ayrı listede durur. Telefondan ödenen ya da "Kasada ödendi" ile kapanan adisyon geçmişe geçer.'],
+  ['note','Hatasız sipariş','Sipariş misafirin kendi elinden gelir; not ve alerji bilgisi kâğıtta kaybolmaz, yanlış masaya gitmez.'],
+  ['chart','Puan ve satış takibi','Hangi ürünün ne puan aldığını, düşük puanları ve en çok satanları görürsünüz.'],
+  ['lock','Güvenli masa oturumu','Her masanın tahmin edilemez kendi bağlantısı vardır; masada olmayan biri uzaktan sipariş veremez. Kart bilgisi işletmede tutulmaz.']
+];
+const renderF=l=>$('#feats').innerHTML=l.map(f=>`<div class="item"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[f[0]]}</svg><div><h3>${f[1]}</h3><p class="mut">${f[2]}</p></div></div>`).join('');
+renderF(feats);
+[['#t-mis',feats],['#t-isl',feats2]].forEach(([id,l])=>$(id).addEventListener('click',()=>{renderF(l);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b===$(id)));}));
+
+/* SSS */
+const qa=[
+  ['Misafirin uygulama indirmesi gerekir mi?','Hayır. Telefonun kamerasıyla QR okutulur, menü tarayıcıda açılır. iPhone ve Android fark etmez.'],
+  ['Garsonlarıma gerek kalmıyor mu?','Kalıyor. PaceQR sipariş almak ve hesap getirmek için harcanan yürüyüşleri azaltır; garson servise, karşılamaya ve misafirle ilgilenmeye daha çok zaman ayırır.'],
+  ['Masada ödeme nasıl çalışıyor?','Misafir kartıyla telefondan öder; ödeme lisanslı bir ödeme kuruluşu altyapısı üzerinden alınır ve kart bilgisi işletmede tutulmaz. Nakit ya da kasada ödemek isteyen misafir için klasik yol açık kalır.'],
+  ['Mevcut yazarkasa ve POS sistemimle çalışır mı?','Mutfak ekranı ve sipariş akışı kendi başına çalışır. Kullandığınız kasa sistemiyle bağlantıyı görüşmede birlikte değerlendiriyoruz.'],
+  ['Mutfak ekranı için ne gerekiyor?','İnternete bağlı bir tablet ya da bilgisayar. Tarayıcıda açılır; ayrı bir yazıcı ya da özel cihaz gerekmez.'],
+  ['Ücreti ne kadar?','Fiyatı masa sayınıza ve kullanımınıza göre görüşmede konuşuyoruz. Önce kendi kafenizde denemenizi öneriyoruz.'],
+  ['Menüyü kim giriyor?','İlk kurulumda menünüzü birlikte giriyoruz. Sonrasında fiyat, fotoğraf ve stok değişikliklerini kendiniz birkaç dokunuşla yaparsınız.']
+];
+$('#qa').innerHTML=qa.map((q,i)=>`<details${i===0?' open':''}><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('');
+
+/* Form */
+$('#form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const ad=$('#fi-ad').value.trim(),tel=$('#fi-tel').value.trim();
+  const m=$('#msg');
+  if(!ad||!tel){m.textContent='İşletme adı ve telefon gerekli.';return;}
+  m.textContent='Teşekkürler. Bu sayfa bir prototip olduğu için form henüz gönderilmiyor; bilgileriniz kaydedilmedi.';
+});
+}
+</script>
+</body>
+</html>
