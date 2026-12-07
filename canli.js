@@ -80,6 +80,34 @@
     });
   }
 
+  // ---------- sunucu hata kodlarını Türkçe mesaja çevir ----------
+  var HATALAR = [
+    ["stok_yetersiz", "Bir ürün az önce tükendi, sipariş alınamadı. Lütfen sepeti kontrol edin."],
+    ["masa_oturumu_kapali", "Bu masanın hesabı kapandı. Yeni sipariş için masadaki QR'ı tekrar okutun (ya da sayfayı yenileyin)."],
+    ["masa_siparise_kapali", "Bu masa şu an siparişe kapalı. Lütfen garsondan yardım isteyin."],
+    ["adisyon_kapali", "Bu masanın hesabı kapanmış."],
+    ["cok_hizli", "Çok kısa sürede çok fazla istek gönderildi. Lütfen bir dakika sonra tekrar deneyin."],
+    ["adet_gecersiz", "Sepetteki adetleri kontrol edin."],
+    ["cok_fazla_kalem", "Sepette çok fazla kalem var; siparişi ikiye bölün."],
+    ["yalnizca_yonetici", "Bu işlemi yalnızca yönetici yapabilir."],
+    ["yetki_yok", "Bu işlem için yetkiniz yok."],
+    ["kullanici_yok", "Bu e-postayla kayıtlı bir hesap yok. Kişi önce giriş ekranında \"Hesap oluştur\" ile kaydolmalı."],
+    ["baska_isletmede", "Bu hesap başka bir işletmeye bağlı."],
+    ["son_yonetici", "İşletmede en az bir yönetici kalmalı."],
+    ["acik_adisyon_var", "Bu masada kapanmamış adisyon var. Önce hesabı kapatın."],
+    ["kategori_gecersiz", "Kategori listesi geçersiz."],
+    ["rol_gecersiz", "Geçersiz rol."],
+    ["masa_yok", "Masa bulunamadı."],
+    ["row-level security", "Bu işlem için yetkiniz yok."],
+    ["duplicate key", "Bu numara zaten kullanılıyor."],
+    ["Failed to fetch", "İnternet bağlantısı yok gibi görünüyor."]
+  ];
+  C.hataMesaji = function (h) {
+    var m = String((h && (h.message || h.details)) || h || "");
+    for (var i = 0; i < HATALAR.length; i++) if (m.indexOf(HATALAR[i][0]) >= 0) return HATALAR[i][1];
+    return "İşlem kaydedilemedi. (" + m.slice(0, 80) + ")";
+  };
+
   // ---------- personel girişi (mutfak / panel) ----------
   function girisFormu(sb, mesaj) {
     return new Promise(function (bitti) {
@@ -95,14 +123,32 @@
           '<label style="font-size:13px">E-posta<input name="e" type="email" autocomplete="username" required style="' + alan + '"></label>' +
           '<label style="font-size:13px">Şifre<input name="s" type="password" autocomplete="current-password" required style="' + alan + '"></label>' +
           '<button style="width:100%;padding:12px;font:400 16px inherit;background:var(--ink,#fff);color:var(--bg,#000);border:0;border-radius:0">Giriş yap</button>' +
+          '<button type="button" class="kayit" style="width:100%;margin-top:8px;padding:10px;font:400 14px inherit;background:transparent;color:inherit;border:1px solid var(--line,#444);border-radius:0">Hesabım yok, hesap oluştur</button>' +
           '<p class="h" style="min-height:20px;margin:10px 0 0;font-size:13px;color:var(--red,#d33)"></p></form>';
         document.body.appendChild(d);
-        var f = d.querySelector("form");
+        var f = d.querySelector("form"), kayit = false;
+        var yaz = function (t) { f.querySelector(".h").textContent = t; };
+        f.querySelector(".kayit").onclick = function () {
+          kayit = !kayit; yaz("");
+          f.querySelector("h2").textContent = kayit ? "PaceQR · Personel hesabı oluştur" : "PaceQR · Personel girişi";
+          f.querySelector("button:not(.kayit)").textContent = kayit ? "Hesap oluştur" : "Giriş yap";
+          this.textContent = kayit ? "Hesabım var, giriş yap" : "Hesabım yok, hesap oluştur";
+          f.s.setAttribute("autocomplete", kayit ? "new-password" : "current-password");
+        };
         f.onsubmit = function (e) {
-          e.preventDefault();
-          f.querySelector(".h").textContent = "";
-          sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.s.value }).then(function (r) {
-            if (r.error) { f.querySelector(".h").textContent = "E-posta ya da şifre hatalı."; return; }
+          e.preventDefault(); yaz("");
+          var email = f.e.value.trim(), sifre = f.s.value;
+          if (kayit) {
+            if (sifre.length < 8) { yaz("Şifre en az 8 karakter olmalı."); return; }
+            sb.auth.signUp({ email: email, password: sifre }).then(function (r) {
+              if (r.error) { yaz("Hesap oluşturulamadı: " + r.error.message); return; }
+              if (!r.data.session) { yaz("Hesap oluşturuldu. E-postanıza gelen onay bağlantısına tıklayın, sonra yöneticinize e-postanızı iletin."); return; }
+              d.remove(); bitti();
+            });
+            return;
+          }
+          sb.auth.signInWithPassword({ email: email, password: sifre }).then(function (r) {
+            if (r.error) { yaz("E-posta ya da şifre hatalı."); return; }
             d.remove(); bitti();
           });
         };
@@ -167,6 +213,36 @@
       });
     };
 
+    // İşletme bilgisi: ad, alt başlık, kategoriler (istasyon: mutfak / bar)
+    function isletmeUygula(isl) {
+      if (!isl) return;
+      C.isletme = isl;
+      if (isl.ad) AM.VENUE = isl.ad;
+      if (isl.alt_baslik != null) AM.ALT = isl.alt_baslik;
+      var k = Array.isArray(isl.kategoriler) && isl.kategoriler.length ? isl.kategoriler : null;
+      if (k) {
+        AM.KAT = k.map(function (x) { return { id: +x.id, ad: String(x.ad || ""), istasyon: x.istasyon === "bar" ? "bar" : "mutfak" }; });
+        AM.station = function (c) {
+          for (var i = 0; i < AM.KAT.length; i++) if (AM.KAT[i].id === +c) return AM.KAT[i].istasyon;
+          return "mutfak";
+        };
+      }
+    }
+    C.isletmeYenile = function () {
+      return sb.from("isletmeler").select("*").eq("id", isletmeId).maybeSingle().then(function (i) {
+        if (i && i.data) isletmeUygula(i.data);
+        return C.isletme;
+      });
+    };
+    // Panel / garson ekranı için: sunucu fonksiyonu çağır, hatayı Türkçe mesajla fırlat
+    C.rpc = function (ad, arg) {
+      return hazir.then(function () { return sb.rpc(ad, arg || {}); }).then(function (r) {
+        if (r.error) { var e = new Error(C.hataMesaji(r.error)); e.kod = r.error.message; throw e; }
+        return r.data;
+      });
+    };
+    C.hazir = hazir;
+
     function satir(k, x) {
       return { isletme_id: isletmeId, id: k === "menu" ? +x.id : String(x.id), veri: x };
     }
@@ -181,10 +257,15 @@
 
       sira = sira.then(function () { return hazir; }).then(function () {
         var T = TABLO[k], isler = [];
-        if (rol === "personel") {
+        if (rol === "personel" && k === "menu") {
+          // Menü: var olan ürün güncellenir (stok, tükendi, resim; ad/fiyat yalnızca yönetici), yeni ürün eklenir
+          degisen.forEach(function (p) { isler.push(sb.from(T).update({ veri: p[1] }).eq("isletme_id", isletmeId).eq("id", +p[1].id)); });
+          if (eklenen.length) isler.push(sb.from(T).insert(eklenen.map(function (x) { return satir(k, x); })));
+          if (silinen.length) isler.push(sb.from(T).delete().eq("isletme_id", isletmeId).in("id", silinen.map(Number)));
+        } else if (rol === "personel") {
           var hepsi = eklenen.concat(degisen.map(function (p) { return p[1]; }));
           if (hepsi.length) isler.push(sb.from(T).upsert(hepsi.map(function (x) { return satir(k, x); }), { onConflict: "isletme_id,id" }));
-          if (silinen.length && k !== "menu") isler.push(sb.from(T).delete().eq("isletme_id", isletmeId).in("id", silinen));
+          // Sipariş ve bildirimler veritabanından silinmez (ekranlar yalnızca son 150 bildirimi tutar; eskiler kayıtta kalır)
         } else if (k === "menu") {
           // Müşteri menüye yazamaz. Stok, sipariş kaydında sunucuda düşer; puan ayrı fonksiyonla gider.
           degisen.forEach(function (p) {
@@ -204,12 +285,9 @@
           if (hata) {
             console.warn("Supabase yazma hatası", hata);
             var m = String(hata.message || "");
-            durumYaz(m.indexOf("stok_yetersiz") >= 0 ? "Bir ürün az önce tükendi, sipariş alınamadı. Lütfen sepeti kontrol edin."
-              : m.indexOf("adisyon_kapali") >= 0 ? "Bu masanın hesabı kapanmış."
-              : m.indexOf("cok_hizli") >= 0 ? "Çok kısa sürede çok fazla istek gönderildi. Lütfen bir dakika sonra tekrar deneyin."
-              : m.indexOf("adet_gecersiz") >= 0 || m.indexOf("cok_fazla_kalem") >= 0 ? "Sepetteki adetleri kontrol edin."
-              : "Değişiklik kaydedilemedi, ekran yenileniyor.");
-            setTimeout(function () { durumYaz(""); }, 6000);
+            durumYaz(C.hataMesaji(hata) + (m.indexOf("masa_oturumu_kapali") >= 0 ? "" : " Ekran yenileniyor."));
+            if (m.indexOf("masa_") >= 0 && C.masamYenile) C.masamYenile();
+            setTimeout(function () { durumYaz(""); }, 8000);
             return yenile();
           }
         });
@@ -302,7 +380,10 @@
               return sb.auth.signOut().then(function () { return dene("Bu hesap bir işletmeye tanımlı değil. Yöneticinize danışın."); });
             }
             isletmeId = x.data[0].id;
+            C.isletmeId = isletmeId;
+            C.rol = x.data[0].rol;
             AM.VENUE = x.data[0].ad;
+            return C.isletmeYenile();
           });
         };
         return dene();
@@ -315,10 +396,13 @@
       }).then(function (x) {
         if (x.error) throw x.error;
         isletmeId = x.data;
-        // İşletme adı ve Google yorum ayarı (Place ID)
-        return sb.from("isletmeler").select("*").eq("id", isletmeId).maybeSingle();
-      }).then(function (i) {
-        if (i && i.data) { C.isletme = i.data; if (i.data.ad) AM.VENUE = i.data.ad; }
+        C.isletmeId = isletmeId;
+        // Masa durumu (siparişe açık mı, oturum kapandı mı) — eski sunucuda yoksa sessizce geçer
+        C.masamYenile = function () {
+          return sb.rpc("masam", { p_isletme: isletmeId }).then(function (r) { if (!r.error) C.masam = r.data; bildir("masa"); });
+        };
+        // İşletme adı, alt başlık, kategoriler ve Google yorum ayarı (Place ID)
+        return Promise.all([C.isletmeYenile(), C.masamYenile()]);
       });
     }).then(function () {
       return yenile();

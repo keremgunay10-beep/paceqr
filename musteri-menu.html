@@ -284,6 +284,8 @@ if(window.AMCanli)AMCanli.bagla(AM);
 const ALG={gl:["Gluten","#8d6e3f"],yu:["Yumurta","#d99a00"],su:["Süt","#4a7fb5"],ft:["Yer fıstığı","#a0522d"],sk:["Sert kabuklu meyve","#7a5230"],su2:["Susam","#b08a3e"],ba:["Balık","#2f7f9b"],ka:["Kabuklular","#d0573a"],ym:["Yumuşakçalar","#7f5a9b"],so:["Soya","#6d8b3a"],ke:["Kereviz","#4f9a5a"],ha:["Hardal","#c9a400"],sl:["Sülfit","#8a3b5c"],ab:["Acı bakla","#5c6bc0"]};
 const ABBR={gl:"Gl",yu:"Yu",su:"Sü",ft:"Fı",sk:"Fk",su2:"Ss",ba:"Ba",ka:"Kb",ym:"Ym",so:"So",ke:"Ke",ha:"Ha",sl:"Sl",ab:"Ab"};
 const CATS=["Kahvaltı","Ana yemekler","Salatalar","Tatlılar","İçecekler"];
+// Kategoriler {id,ad}: demoda yukarıdaki sıra, canlıda işletme panelinden (veritabanı)
+let KAT=CATS.map((ad,i)=>({id:i,ad}));
 const M=[
  {id:1,c:0,n:"Serpme kahvaltı (2 kişilik)",d:"Peynir çeşitleri, zeytin, bal-kaymak, sucuklu yumurta, simit",p:640,r:4.7,rc:212,st:9,a:["gl","yu","su","su2"],t:["doyurucu"]},
  {id:2,c:0,n:"Menemen",d:"Domates, biber, yumurta; isteğe göre peynirli",p:190,r:4.5,rc:148,st:14,a:["yu"],t:["hafif","acı"]},
@@ -308,8 +310,16 @@ const REASONS=["Su / peçete","Sipariş hakkında soru","Hesap yardımı","Masay
 let my=new Set(),cart=[],nick="Kerem",note="",reason=0,waiterUntil=0;
 let lines=[],paidKeys=new Set(),dismissed=new Set();const TABLE=+new URLSearchParams(location.search).get("masa")||12,loadT=Date.now();
 // ortak veriyle eşitleme: stok/Tükendi/puan menüden, adisyon kalemleri masa 12 siparişlerinden gelir
-function syncMenu(){AM.get("menu",[]).forEach(s=>{const x=byId(s.id);if(x){x.st=s.st;x.off=!!s.off;x.r=s.r;x.rc=s.rc;x.img=s.img||""}})}
-function syncLines(){lines=[];AM.get("orders",[]).filter(o=>String(o.table)===String(TABLE)&&o.status!=="cancelled"&&!o.closed).sort((a,b)=>a.at-b.at).forEach(o=>o.items.forEach((it,i)=>{if(it.x)return;const key=o.id+":"+i;lines.push({who:o.who,id:it.id,q:it.q,p:it.p,nt:it.nt,paid:paidKeys.has(key),key,oid:o.id})}))}
+function syncMenu(){
+  const db=AM.get("menu",[]);
+  if(CANLI){ // canlı: ürünler, fiyatlar, kategoriler işletme panelinden (veritabanı)
+    if(AM.KAT&&AM.KAT.length)KAT=AM.KAT.map(k=>({id:+k.id,ad:k.ad}));
+    const ids=new Set(KAT.map(k=>k.id));M.length=0;
+    db.forEach(s=>M.push({id:+s.id,c:ids.has(+s.c)?+s.c:-1,n:s.n||"",d:s.d||"",p:+s.p||0,r:+s.r||0,rc:+s.rc||0,st:+s.st||0,off:!!s.off,a:(Array.isArray(s.a)?s.a:[]).filter(k=>ALG[k]),t:Array.isArray(s.t)?s.t:[],img:s.img||""}));
+    if(M.some(x=>x.c===-1)&&!KAT.some(k=>k.id===-1))KAT.push({id:-1,ad:"Diğer"});
+    return}
+  db.forEach(s=>{const x=byId(s.id);if(x){x.st=s.st;x.off=!!s.off;x.r=s.r;x.rc=s.rc;x.img=s.img||""}})}
+function syncLines(){lines=[];AM.get("orders",[]).filter(o=>String(o.table)===String(TABLE)&&o.status!=="cancelled"&&!o.closed).sort((a,b)=>a.at-b.at).forEach(o=>o.items.forEach((it,i)=>{if(it.x)return;const key=o.id+":"+i;lines.push({who:o.who,id:it.id,q:it.q,p:it.p,n:it.n,nt:it.nt,paid:!!it.paid||paidKeys.has(key),key,oid:o.id})}))}
 const SLBL={new:"Mutfağa iletildi",prep:"Hazırlanıyor",ready:"Hazır, masanıza geliyor"};
 function statusHtml(){return AM.get("orders",[]).filter(o=>String(o.table)===String(TABLE)&&o.who===nick&&SLBL[o.status]).map(o=>{const d=new Date(o.at);return `<div class="done${o.status==="ready"?" rdy":""}">Siparişiniz (${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}): ${SLBL[o.status]}</div>`}).join("")}
 function renderNotices(){
@@ -326,7 +336,7 @@ const unpaidTotal=()=>Math.max(0,lines.filter(l=>!l.paid).reduce((s,l)=>s+fiy(l)
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const tl=n=>n.toLocaleString("tr-TR")+" ₺";
-const byId=id=>M.find(x=>x.id===id);
+const byId=id=>M.find(x=>x.id===id)||{id,c:-1,n:"Ürün #"+id,d:"",p:0,r:0,rc:0,st:0,off:true,a:[],t:[],img:""};
 const ic=k=>`<span class="ic" style="background:${ALG[k][1]}">${ABBR[k]}</span>`;
 const bad=x=>x.a.filter(k=>my.has(k));
 const stars=r=>"★".repeat(Math.round(r))+"☆".repeat(5-Math.round(r));
@@ -345,8 +355,10 @@ function card(x){
    ${b.length?`<div class="warnbox">Size uygun değil: ${b.map(k=>ALG[k][0]).join(", ")} içerir</div>`:""}
   </article>`}
 function render(){
-  $("tabs").innerHTML=CATS.map((c,i)=>`<button data-cat="${i}" class="${i===0?"act":""}">${c}</button>`).join("");
-  $("menu").innerHTML=CATS.map((c,i)=>`<section id="cat${i}"><h2>${c}</h2>${M.filter(x=>x.c===i).map(card).join("")}</section>`).join("");
+  const KG=CANLI?KAT.filter(k=>M.some(x=>x.c===k.id)):KAT;
+  $("tabs").innerHTML=KG.map((k,i)=>`<button data-cat="${i}" class="${i===0?"act":""}">${esc(k.ad)}</button>`).join("");
+  $("menu").innerHTML=KG.length?KG.map((k,i)=>`<section id="cat${i}"><h2>${esc(k.ad)}</h2>${M.filter(x=>x.c===k.id).map(card).join("")}</section>`).join(""):`<p class="small" style="padding:24px 16px">${CANLI&&window.AMCanli&&AMCanli.durum!=="canli"?"Menü yükleniyor…":"Menüde henüz ürün yok."}</p>`;
+  {const h=document.querySelector(".top h1"),sp=document.querySelector(".top p");if(h)h.textContent=AM.VENUE;if(sp&&AM.ALT!=null)sp.textContent=AM.ALT;$("tableChip").textContent="Masa "+TABLE}
   $("algTxt").textContent=my.size?[...my].map(k=>ALG[k][0]).join(", "):"Yok";
   $("algBtn").classList.toggle("on",my.size>0);
   renderBar();
@@ -359,16 +371,17 @@ function close(){$("shade").classList.remove("open");document.querySelectorAll("
 function renderAlg(){$("algGrid").innerHTML=Object.keys(ALG).map(k=>`<button class="tog${my.has(k)?" on":""}" data-alg="${k}" aria-pressed="${my.has(k)}">${ic(k)}${ALG[k][0]}</button>`).join("")}
 function renderCart(){
   if(!cart.length){$("cartBody").innerHTML=`<p>Sepetiniz boş. Menüden + ile ürün ekleyin.</p>`;$("sendOrder").disabled=true;return}
-  $("sendOrder").disabled=false;
+  const kilit=CANLI&&window.AMCanli&&AMCanli.masam&&AMCanli.masam.siparise_acik===false;
+  $("sendOrder").disabled=!!kilit;
   const t=cart.reduce((s,l)=>s+l.q*byId(l.id).p,0);
   $("cartBody").innerHTML=cart.map((l,i)=>{const x=byId(l.id),b=bad(x);return `<div class="line"><div><b>${x.n}</b>${b.length?`<div class="warnbox">Size uygun değil: ${b.map(k=>ALG[k][0]).join(", ")} içerir</div>`:""}<input type="text" id="nt${i}" data-nt="${i}" placeholder="Not ekle (örn. soğansız)" value="${esc(l.nt)}" style="margin-top:6px"></div><div style="text-align:right"><div class="price">${tl(x.p*l.q)}</div><div class="qty"><button data-dec="${i}" aria-label="Azalt">−</button><b>${l.q}</b><button data-inc="${i}" aria-label="Artır">+</button></div></div></div>`}).join("")+
-  `<label class="t" for="genNote">Mutfağa genel not</label><textarea id="genNote" placeholder="Örn. çocuk için az tuzlu olsun">${esc(note)}</textarea><div class="tot"><span>Toplam</span><span>${tl(t)}</span></div><p class="small">Sipariş Masa 12'nin ortak adisyonuna "${esc(nick)}" adıyla eklenir. Ödeme ilk aşamada kasada yapılır.</p>`;
+  `<label class="t" for="genNote">Mutfağa genel not</label><textarea id="genNote" placeholder="Örn. çocuk için az tuzlu olsun">${esc(note)}</textarea><div class="tot"><span>Toplam</span><span>${tl(t)}</span></div><p class="small">Sipariş masanızın ortak adisyonuna "${esc(nick)}" adıyla eklenir. Ödeme kasada ya da masada garsona yapılır.</p>`+(kilit?`<div class="warnbox">Bu masa şu an siparişe kapalı. Menüyü inceleyebilirsiniz; sipariş için lütfen garsona danışın.</div>`:"");
 }
 function renderBill(){
   const whos=[...new Set(lines.map(l=>l.who))];let tot=0;
   const html=whos.map(w=>`<div class="who-row">${esc(w)}${w===nick?" (siz)":""}</div>`+lines.filter(l=>l.who===w).map(l=>{const x=byId(l.id);tot+=fiy(l)*l.q;return `<div class="line"><div>${l.q} × ${x.n}${l.paid?'<span class="paid">Ödendi</span>':""}${l.nt?`<div class="small" style="margin:2px 0 0">Not: ${esc(l.nt)}</div>`:""}</div><div class="price" style="font-size:16px">${tl(fiy(l)*l.q)}</div></div>`}).join("")).join("");
   const rem=unpaidTotal();
-  $("billBody").innerHTML=statusHtml()+html+`<div class="tot"><span>Masa toplamı</span><span>${tl(tot)}</span></div>`+(rem<tot?`<div class="tot" style="font-size:17px;padding-top:4px"><span>Kalan</span><span>${tl(rem)}</span></div>`:"")+(rem<=0?`<div class="done" style="margin-top:12px">Tüm hesap ödendi, adisyon kapandı. Afiyet olsun!</div>`:"");
+  $("billBody").innerHTML=statusHtml()+html+`<div class="tot"><span>Masa toplamı</span><span>${tl(tot)}</span></div>`+(rem<tot?`<div class="tot" style="font-size:17px;padding-top:4px"><span>Kalan</span><span>${tl(rem)}</span></div>`:"")+(rem<=0&&lines.length?`<div class="done" style="margin-top:12px">Tüm hesap ödendi. Afiyet olsun!</div>`:"")+(!lines.length?(AM.get("orders",[]).some(o=>String(o.table)===String(TABLE)&&o.closed)?`<div class="done" style="margin-top:12px">Hesabınız kapandı. Teşekkür ederiz, yine bekleriz!</div><p class="small">Yeniden sipariş vermek isterseniz masadaki QR'ı tekrar okutun.</p>`:`<p class="small">Henüz sipariş yok.</p>`):"");
   $("toPay").disabled=rem<=0;
 }
 function renderPay(){

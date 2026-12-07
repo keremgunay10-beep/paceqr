@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PaceQR · Garson ve kasa</title>
+<style>
+/* Garson / kasa ekranı: telefonda tek elle kullanılır. Sade, beyaz zemin, ince yazı, dik köşeler. */
+:root{--bg:#fff;--ink:#111;--mute:#6b6b6b;--line:#dcdcdc;--soft:#f4f4f4;--red:#c62f24;--grn:#2f7a3a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.4 Roboto,"Segoe UI",Helvetica,Arial,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:0;min-height:44px;padding:0 14px;touch-action:manipulation}
+button.ana{background:var(--ink);color:#fff;border-color:var(--ink)}
+button.kir{background:var(--red);color:#fff;border-color:var(--red)}
+button:disabled{opacity:.4;cursor:default}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:58px}
+header b{font-weight:500;font-size:17px}
+header small{display:block;color:var(--mute);font-size:12px}
+nav{display:flex;border-bottom:1px solid var(--line);position:sticky;top:58px;background:#fff;z-index:4}
+nav button{flex:1;border:0;border-bottom:2px solid transparent;min-height:46px}
+nav button.on{border-bottom-color:var(--ink);font-weight:500}
+nav .n{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;background:var(--red);color:#fff;font-size:12px;line-height:20px;border-radius:10px}
+main{padding:12px 14px 60px;max-width:760px;margin:0 auto}
+.kart{border:1px solid var(--line);padding:12px;margin-bottom:10px}
+.kart h3{margin:0 0 4px;font-size:16px;font-weight:500;display:flex;justify-content:space-between;gap:8px}
+.kart .alt{color:var(--mute);font-size:13px}
+.kart ul{margin:6px 0 0;padding-left:18px}
+.kart .eylem{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.kart.hesap{border-left:4px solid var(--red)}
+.izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.masa{border:1px solid var(--line);min-height:88px;padding:8px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;background:#fff}
+.masa b{font-size:20px;font-weight:500}
+.masa.acik{background:var(--soft);border-color:#aaa}
+.masa.hesap{border-color:var(--red);border-width:2px}
+.masa.kilit{border-style:dashed}
+.masa small{font-size:12px;color:var(--mute);display:block}
+.bos{color:var(--mute);padding:28px 0;text-align:center}
+.satir{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);width:100%;min-height:0;border-left:0;border-right:0;border-top:0;text-align:left}
+.satir.odendi{color:var(--mute);cursor:default}
+.satir .tik{width:22px;height:22px;border:1px solid #999;display:grid;place-items:center;font-size:14px}
+.satir.sec .tik{background:var(--ink);color:#fff;border-color:var(--ink)}
+.kisi{margin:14px 0 0;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.toplam{display:flex;justify-content:space-between;padding:6px 0;font-size:16px}
+.yontem{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.bas{font-size:13px;color:var(--mute);margin:14px 0 0}
+#sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#sheet>div{background:#fff;width:min(760px,100%);max-height:94vh;overflow:auto;padding:14px 16px 20px}
+.sh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sh h2{margin:0;font-size:20px;font-weight:500}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;font-size:14px;z-index:30;max-width:90vw}
+.etk{font-size:12px;padding:1px 6px;border:1px solid var(--line);color:var(--mute);margin-left:6px;font-weight:400;white-space:nowrap}
+.etk.kir{border-color:var(--red);color:var(--red)}
+</style>
+</head>
+<body>
+<header><div><b id="venue">PaceQR</b><small id="altBaslik">Garson ve kasa ekranı</small></div><button id="sesBtn" aria-pressed="true">Ses açık</button></header>
+<nav><button data-t="cagri" class="on">Çağrılar<span class="n" id="nCagri" hidden></span></button><button data-t="servis">Servise hazır<span class="n" id="nServis" hidden></span></button><button data-t="masalar">Masalar</button></nav>
+<main id="icerik"><p class="bos">Yükleniyor…</p></main>
+<div id="sheet" hidden><div id="sheetIc" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="ayarlar.js"></script>
+<script src="canli.js" data-rol="personel"></script>
+<script>
+{
+// ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
+// localStorage anahtarları: akillimasa.menu, akillimasa.orders, akillimasa.events
+const AM={
+ K:{menu:"akillimasa.menu",orders:"akillimasa.orders",events:"akillimasa.events"},
+ VENUE:"Çınaraltı Kafe",
+ CATS:["Kahvaltı","Ana yemekler","Salatalar","Tatlılar","İçecekler"],
+ ALG:{gl:"Gluten",yu:"Yumurta",su:"Süt",ft:"Yer fıstığı",sk:"Sert kabuklu meyve",su2:"Susam",ba:"Balık",ka:"Kabuklular",ym:"Yumuşakçalar",so:"Soya",ke:"Kereviz",ha:"Hardal",sl:"Sülfit",ab:"Acı bakla"},
+ MENU:[
+  {id:1,c:0,n:"Serpme kahvaltı (2 kişilik)",p:640,r:4.7,rc:212,st:9,a:["gl","yu","su","su2"]},
+  {id:2,c:0,n:"Menemen",p:190,r:4.5,rc:148,st:14,a:["yu"]},
+  {id:3,c:0,n:"Avokadolu tost",p:230,r:4.2,rc:61,st:7,a:["gl","yu"]},
+  {id:4,c:1,n:"Izgara köfte",p:360,r:4.8,rc:304,st:8,a:["gl","ha"]},
+  {id:5,c:1,n:"Tavuk şiş",p:320,r:4.4,rc:177,st:12,a:["su"]},
+  {id:6,c:1,n:"Levrek ızgara",p:450,r:4.6,rc:89,st:4,a:["ba"]},
+  {id:7,c:1,n:"Sebzeli mantı",p:280,r:4.1,rc:73,st:8,a:["gl","yu","su"]},
+  {id:8,c:2,n:"Çoban salata",p:140,r:4.3,rc:95,st:20,a:[]},
+  {id:9,c:2,n:"Ceviz soslu yeşil salata",p:210,r:4.0,rc:42,st:10,a:["sk","su","ha"]},
+  {id:10,c:3,n:"Fıstıklı katmer",p:260,r:4.9,rc:256,st:4,a:["gl","sk","su"]},
+  {id:11,c:3,n:"Sütlaç",p:130,r:4.5,rc:120,st:15,a:["su"]},
+  {id:12,c:3,n:"Ayva tatlısı",p:170,r:4.3,rc:58,st:0,a:["sk","su"]},
+  {id:18,c:3,n:"Mevsim meyve tabağı",p:150,r:4.4,rc:37,st:6,a:[]},
+  {id:13,c:4,n:"Ayran",p:50,r:4.6,rc:210,st:40,a:["su"]},
+  {id:14,c:4,n:"Şalgam",p:55,r:4.2,rc:66,st:25,a:[]},
+  {id:15,c:4,n:"Ev yapımı limonata",p:90,r:4.7,rc:143,st:18,a:[]},
+  {id:16,c:4,n:"Türk kahvesi",p:80,r:4.8,rc:330,st:50,a:[]},
+  {id:17,c:4,n:"Demlik çay (2 kişilik)",p:110,r:4.6,rc:188,st:30,a:[]}
+ ],
+ // İstasyon: İçecekler bar, geri kalan her şey mutfak
+ station:c=>c===4?"bar":"mutfak",
+ mem:{},
+ uid:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7),
+ get(k,d){try{const v=localStorage.getItem(AM.K[k]);if(v!=null)return JSON.parse(v)}catch(e){}return AM.mem[k]!==undefined?JSON.parse(JSON.stringify(AM.mem[k])):d},
+ set(k,v){AM.mem[k]=v;try{localStorage.setItem(AM.K[k],JSON.stringify(v))}catch(e){}try{AM.bc&&AM.bc.postMessage(k)}catch(e){}},
+ // Sipariş: {id,table,who,at,note,alg:[ad],status:new|prep|ready|served|cancelled,startAt,readyAt,servedAt,
+ //           items:[{id,q,nt,done,x:null|{reason,at}}]}   x = iptal kaydı
+ // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock",text}
+ event(to,table,type,text,extra){const ev=AM.get("events",[]);ev.push(Object.assign({id:AM.uid(),at:Date.now(),to,table,type,text},extra||{}));AM.set("events",ev.slice(-150))},
+ seed(){
+  const T=Date.now(),m=x=>T-x*60000,I=(id,q,nt)=>({id,q,nt:nt||"",done:false,x:null});
+  const done=(table,who,ago,prep,items,extra)=>Object.assign({id:AM.uid(),table,who,at:m(ago),note:"",alg:[],status:"served",startAt:m(ago-2),readyAt:m(ago-prep),servedAt:m(ago-prep-2),closed:true,items:items.map(i=>Object.assign(i,{done:true,paid:true}))},extra||{});
+  const orders=[
+   done(4,"Selin",190,11,[I(1,1),I(17,1)]),
+   done(9,"Burak",160,9,[I(2,2),I(16,2)]),
+   done(2,"Deniz",130,14,[I(4,2,"Biri az pişmiş"),I(13,2)]),
+   done(6,"Ece",95,8,[I(5,1),I(8,1),I(15,1)]),
+   done(11,"Okan",70,12,[I(4,1),I(7,1),I(14,2)],{closed:false}),
+   done(1,"Aslı",45,7,[I(10,2),I(16,2)],{closed:false}),
+   {id:AM.uid(),table:12,who:"Ayşe",at:m(14),note:"",alg:[],status:"prep",startAt:m(12),items:[I(16,2,"Az şekerli"),I(11,1)]},
+   {id:AM.uid(),table:5,who:"Can",at:m(17),note:"",alg:["Yer fıstığı"],status:"prep",startAt:m(15),items:[I(6,1,"Fıstık alerjim var, sos koymayın"),I(15,1)]},
+   {id:AM.uid(),table:12,who:"Mert",at:m(11),note:"",alg:[],status:"new",items:[I(4,1,"Pilavsız"),I(13,1)]},
+   {id:AM.uid(),table:3,who:"Zeynep",at:m(6),note:"Çocuk için az tuzlu olsun",alg:[],status:"new",items:[I(2,2,"Biri peynirsiz"),I(1,1),I(17,2)]},
+   {id:AM.uid(),table:8,who:"Elif",at:m(9),note:"",alg:[],status:"ready",startAt:m(8),readyAt:m(1),items:[I(10,1),I(16,1)].map(i=>Object.assign(i,{done:true}))},
+   {id:AM.uid(),table:7,who:"Berk",at:m(1),note:"",alg:[],status:"new",items:[I(5,1,"Soğansız"),I(14,1)]}
+  ];
+  [4,5].forEach(k=>orders[k].items.forEach(i=>i.paid=false));
+  orders[4].items.push({id:9,q:1,nt:"",done:false,x:{reason:"Malzeme bitti",at:m(66)}});
+  return {menu:AM.MENU.map(x=>({id:x.id,c:x.c,n:x.n,p:x.p,r:x.r,rc:x.rc,st:x.st,off:false,a:x.a})),orders,events:[]};
+ },
+ init(force){if(force||!Array.isArray(AM.get("menu",null))){const s=AM.seed();AM.set("events",s.events);AM.set("orders",s.orders);AM.set("menu",s.menu)}},
+ onChange(fn){addEventListener("storage",e=>{if(e.key&&e.key.indexOf("akillimasa.")===0)fn(e.key.slice(11))});try{AM.bc=new BroadcastChannel("akillimasa");AM.bc.onmessage=e=>fn(e.data)}catch(e){}}
+};
+// Canlı mod: ayarlar.js doluysa veri Supabase'ten gelir (canli.js), boşsa localStorage demo
+if(window.AMCanli)AMCanli.bagla(AM);
+// ===== /ORTAK DEMO VERİSİ =====
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tl=n=>Number(n||0).toLocaleString("tr-TR")+" ₺";
+const pad=n=>String(n).padStart(2,"0");
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+const once=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?"şimdi":m+" dk önce"};
+const CANLI=!!(window.AMCanli&&AMCanli.aktif);
+const YONTEM=["Nakit","Kart","Yemek kartı"];
+let S={menu:[],orders:[],events:[]},sekme="cagri",masalar=[],acikMasa=null,secili=new Set(),hazir=!CANLI,gorulen=null;
+let ses=localStorage.getItem("paceqr.garson.ses")!=="0";
+const P=id=>S.menu.find(x=>x.id===id)||{id,n:"Ürün #"+id,p:0};
+const fp=it=>(it&&it.p!=null?+it.p:(+P(it.id).p||0));
+const ad=it=>it.n||P(it.id).n;
+const canliKalem=it=>!it.x;
+function yukle(){S.menu=AM.get("menu",[]);S.orders=AM.get("orders",[]);S.events=AM.get("events",[])}
+function siparisDegistir(fn){const os=AM.get("orders",[]);fn(os);AM.set("orders",os);S.orders=AM.get("orders",[])}
+function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2600)}
+function bip(){if(!ses)return;try{const c=new(window.AudioContext||window.webkitAudioContext)();[0,.28].forEach(d=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.22,c.currentTime+d);o.start(c.currentTime+d);o.stop(c.currentTime+d+.16)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+
+// Çağrılar: garson çağrısı ve "Hesabı iste" (yapılmamış olanlar), Servis: mutfakta hazır olanlar
+const cagrilar=()=>S.events.filter(e=>e.to==="panel"&&e.type==="waiter"&&!e.done).sort((a,b)=>b.at-a.at);
+const servisler=()=>S.orders.filter(o=>o.status==="ready").sort((a,b)=>(a.readyAt||a.at)-(b.readyAt||b.at));
+function masaHesabi(no){
+  const os=S.orders.filter(o=>String(o.table)===String(no)&&!o.closed&&o.status!=="cancelled").sort((a,b)=>a.at-b.at);
+  const kal=[];os.forEach(o=>(o.items||[]).forEach((it,i)=>{if(canliKalem(it))kal.push({o,i,it,who:o.who||"Misafir",tutar:fp(it)*it.q,key:o.id+":"+i})}));
+  const toplam=kal.reduce((s,k)=>s+k.tutar,0),odenen=kal.filter(k=>k.it.paid).reduce((s,k)=>s+k.tutar,0);
+  return {os,kal,toplam,odenen,kalan:toplam-odenen,ilk:os.length?os[0].at:null};
+}
+const hesapIstedi=no=>cagrilar().some(e=>String(e.table)===String(no)&&e.bill);
+
+// ---------- işlemler ----------
+function cagriTamam(id){const ev=AM.get("events",[]),e=ev.find(x=>x.id===id);if(e){e.done=true;e.doneAt=Date.now();AM.set("events",ev);S.events=AM.get("events",[])}ciz()}
+function servisEt(id){
+  let x=null;siparisDegistir(os=>{x=os.find(o=>o.id===id);if(x){x.status="served";x.servedAt=Date.now()}});
+  if(!x)return;
+  AM.event("musteri",x.table,"served","Siparişiniz servis edildi. Afiyet olsun!",{who:x.who,order:x.id});
+  AM.event("panel",x.table,"served",`Masa ${x.table} servis edildi`,{order:x.id});
+  yukle();toast(`Masa ${x.table} servis edildi`);ciz();
+}
+function ode(no,yontem,hepsi){
+  const h=masaHesabi(no),sec=h.kal.filter(k=>!k.it.paid&&(hepsi||secili.has(k.key)));
+  if(!sec.length){toast("Ödenecek kalem seçin");return}
+  const tutar=sec.reduce((s,k)=>s+k.tutar,0),keys=new Set(sec.map(k=>k.key));
+  siparisDegistir(os=>os.forEach(o=>(o.items||[]).forEach((it,i)=>{if(keys.has(o.id+":"+i))it.paid=true})));
+  AM.event("panel",no,"payment",`Masa ${no}: ${tl(tutar)} kasada ödendi (${yontem})`,{amount:tutar,mode:yontem,who:"Kasa"});
+  secili.clear();yukle();
+  const h2=masaHesabi(no);
+  if(h2.kal.length&&h2.kal.every(k=>k.it.paid)){kapat(no,true);toast(`${tl(tutar)} ${yontem} · Masa ${no} hesabı kapandı`)}
+  else{toast(`${tl(tutar)} ${yontem} ile ödendi`);ciz()}
+}
+function kapat(no,sessiz){
+  const h=masaHesabi(no);if(!h.os.length)return;
+  if(h.kal.some(k=>!k.it.paid)){toast("Önce kalan tutarı ödendi işaretleyin");return}
+  const ids=new Set(h.os.map(o=>o.id)),now=Date.now();
+  siparisDegistir(os=>os.forEach(o=>{if(ids.has(o.id)){o.closed=true;o.closedAt=now}}));
+  AM.event("panel",no,"closed",`Masa ${no} hesabı ödendi, adisyon kapandı (${tl(h.toplam)})`,{amount:h.toplam});
+  // Bu masanın açık "hesap istiyor" çağrıları da kapanır
+  const ev=AM.get("events",[]);let d=false;ev.forEach(e=>{if(e.type==="waiter"&&!e.done&&String(e.table)===String(no)&&e.bill){e.done=true;e.doneAt=now;d=true}});if(d)AM.set("events",ev);
+  yukle();if(!sessiz)toast(`Masa ${no} hesabı kapandı`);sheetKapat();masaListesi();ciz();
+}
+function sunucu(ad,arg,basari){
+  if(!CANLI){toast("Bu işlem canlı modda çalışır");return}
+  AMCanli.rpc(ad,arg).then(()=>{if(basari)toast(basari);masaListesi()}).catch(e=>toast(e.message));
+}
+
+// ---------- masa listesi (sunucudan; demoda 1-20) ----------
+let mlZaman=0;
+function masaListesi(){
+  if(!CANLI){masalar=Array.from({length:20},(_,i)=>({no:i+1,siparise_acik:true,acilis_id:null,cihaz:0}));ciz();return}
+  mlZaman=Date.now();
+  AMCanli.rpc("masa_listesi").then(d=>{masalar=d||[];ciz()}).catch(e=>console.warn(e));
+}
+
+// ---------- çizim ----------
+function ciz(){
+  if(!hazir)return;
+  const c=cagrilar(),sv=servisler();
+  $("nCagri").hidden=!c.length;$("nCagri").textContent=c.length;
+  $("nServis").hidden=!sv.length;$("nServis").textContent=sv.length;
+  document.title=(c.length?`(${c.length}) `:"")+"Garson · PaceQR";
+  $("venue").textContent=AM.VENUE||"PaceQR";
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===sekme));
+  let h="";
+  if(sekme==="cagri"){
+    h=c.length?c.map(e=>{const hb=masaHesabi(e.table);return `<div class="kart${e.bill?" hesap":""}"><h3><span>Masa ${esc(e.table)} · ${esc(e.reason||"Garson çağırdı")}</span><span class="alt">${once(e.at)}</span></h3>
+      <div class="alt">${esc(e.who||"")}${e.note?" · "+esc(e.note):""}</div>${e.bill?`<div class="alt">Masanın kalan hesabı: <b>${tl(hb.kalan)}</b></div>`:""}
+      <div class="eylem">${e.bill?`<button class="ana" data-masa="${esc(e.table)}">Hesaba git</button>`:""}<button data-tamam="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button></div></div>`}).join(""):`<p class="bos">Bekleyen çağrı yok.</p>`;
+  }else if(sekme==="servis"){
+    h=sv.length?sv.map(o=>`<div class="kart"><h3><span>Masa ${esc(o.table)} · ${esc(o.who||"")}</span><span class="alt">hazır ${o.readyAt?once(o.readyAt):""}</span></h3>
+      <ul>${(o.items||[]).filter(canliKalem).map(it=>`<li>${it.q} × ${esc(ad(it))}${it.nt?` <span class="alt">(${esc(it.nt)})</span>`:""}</li>`).join("")}</ul>
+      <div class="eylem"><button class="ana" data-servis="${esc(o.id)}">Servis edildi</button></div></div>`).join(""):`<p class="bos">Servise hazır sipariş yok.</p>`;
+  }else{
+    const ml=masalar.length?masalar:[...new Set(S.orders.filter(o=>!o.closed).map(o=>+o.table))].sort((a,b)=>a-b).map(no=>({no,siparise_acik:true}));
+    h=`<div class="izgara">${ml.map(m=>{const hb=masaHesabi(m.no),acik=hb.os.length>0,hi=hesapIstedi(m.no);
+      const alt=acik?`${tl(hb.toplam)}${hb.odenen?` · kalan ${tl(hb.kalan)}`:""}`:m.acilis_id?`oturum açık${m.cihaz?` · ${m.cihaz} telefon`:""}`:"boş";
+      return `<button class="masa${acik||m.acilis_id?" acik":""}${hi?" hesap":""}${m.siparise_acik===false?" kilit":""}" data-masa="${m.no}"><b>${m.no}</b><span><small>${alt}</small>${hi?`<small style="color:var(--red)">hesap istiyor</small>`:""}${m.siparise_acik===false?`<small>siparişe kapalı</small>`:""}</span></button>`}).join("")}</div>`;
+  }
+  $("icerik").innerHTML=h;
+  if(acikMasa!=null)masaCiz();
+}
+function masaCiz(){
+  const no=acikMasa,h=masaHesabi(no),m=masalar.find(x=>String(x.no)===String(no))||{no,siparise_acik:true};
+  const kisiler=[...new Set(h.kal.map(k=>k.who))];
+  const secTutar=h.kal.filter(k=>!k.it.paid&&secili.has(k.key)).reduce((s,k)=>s+k.tutar,0);
+  $("sheetIc").innerHTML=`<div class="sh"><h2>Masa ${esc(no)}</h2><button data-kapat-sheet aria-label="Kapat">Kapat</button></div>
+   <p class="alt" style="margin:4px 0 0;color:var(--mute);font-size:13px">${h.ilk?`İlk sipariş ${hm(h.ilk)}`:"Açık adisyon yok"}${m.cihaz?` · ${m.cihaz} telefon bağlı`:""}${m.siparise_acik===false?" · siparişe kapalı":""}</p>
+   ${h.kal.length?kisiler.map(w=>`<p class="kisi">${esc(w)}</p>`+h.kal.filter(k=>k.who===w).map(k=>`<button class="satir${k.it.paid?" odendi":""}${secili.has(k.key)?" sec":""}" ${k.it.paid?"disabled":`data-sec="${esc(k.key)}"`}><span class="tik">${k.it.paid?"✓":secili.has(k.key)?"✓":""}</span><span>${k.it.q} × ${esc(ad(k.it))}${k.it.paid?`<span class="etk">ödendi</span>`:""}${k.o.status!=="served"?`<span class="etk">${k.o.status==="ready"?"hazır":k.o.status==="prep"?"hazırlanıyor":"mutfağa iletildi"}</span>`:""}</span><b>${tl(k.tutar)}</b></button>`).join("")).join("")+
+   `<div class="toplam" style="margin-top:8px"><span>Toplam</span><b>${tl(h.toplam)}</b></div>${h.odenen?`<div class="toplam"><span>Ödenen</span><span>${tl(h.odenen)}</span></div>`:""}<div class="toplam"><span>Kalan</span><b>${tl(h.kalan)}</b></div>
+   ${h.kalan>0?`<p class="bas">Seçilen kalemler${secTutar?`: <b>${tl(secTutar)}</b>`:" (yukarıdan işaretleyin)"}</p><div class="yontem">${YONTEM.map(y=>`<button ${secTutar?"":"disabled"} data-ode="${y}">${y}</button>`).join("")}</div>
+   <p class="bas">Kalanın tamamı: <b>${tl(h.kalan)}</b></p><div class="yontem">${YONTEM.map(y=>`<button class="ana" data-hepsi="${y}">${y}</button>`).join("")}</div>`:`<div class="eylem" style="margin-top:10px"><button class="ana" data-hesapkapat style="width:100%">Hesabı kapat</button></div>`}
+   <p class="bas">Ödeme restoranın kendi kasasında / POS cihazında alınır. PaceQR yalnızca ödendi bilgisini kaydeder; mali fiş kasadan kesilir.</p>`:`<p class="bos">Bu masada açık adisyon yok.</p>`}
+   ${CANLI?`<div class="eylem" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button data-kilit="${m.siparise_acik===false?1:0}">${m.siparise_acik===false?"Siparişe aç":"Siparişe kapat"}</button>${!h.os.length&&m.acilis_id?`<button data-bosalt>Masayı boşalt (telefonların bağlantısını kes)</button>`:""}</div>`:""}`;
+}
+function sheetAc(no){acikMasa=no;secili.clear();$("sheet").hidden=false;masaCiz()}
+function sheetKapat(){acikMasa=null;$("sheet").hidden=true}
+
+// ---------- olaylar ----------
+document.querySelector("nav").onclick=e=>{const b=e.target.closest("button");if(b){sekme=b.dataset.t;if(sekme==="masalar"&&Date.now()-mlZaman>5000)masaListesi();ciz()}};
+$("icerik").onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.tamam)cagriTamam(d.tamam);else if(d.servis)servisEt(d.servis);else if(d.masa)sheetAc(d.masa)};
+$("sheet").onclick=e=>{if(e.target===$("sheet")){sheetKapat();return}const b=e.target.closest("button");if(!b)return;const d=b.dataset,no=acikMasa;
+  if("kapatSheet" in d)sheetKapat();
+  else if(d.sec){secili.has(d.sec)?secili.delete(d.sec):secili.add(d.sec);masaCiz()}
+  else if(d.ode)ode(no,d.ode,false);
+  else if(d.hepsi)ode(no,d.hepsi,true);
+  else if("hesapkapat" in d)kapat(no);
+  else if(d.kilit!=null)sunucu("masa_siparis_durumu",{p_no:+no,p_acik:d.kilit==="1"},d.kilit==="1"?`Masa ${no} siparişe açıldı`:`Masa ${no} siparişe kapatıldı`);
+  else if("bosalt" in d)sunucu("masa_kapat",{p_no:+no},`Masa ${no} boşaltıldı`)};
+$("sesBtn").onclick=()=>{ses=!ses;localStorage.setItem("paceqr.garson.ses",ses?"1":"0");$("sesBtn").textContent=ses?"Ses açık":"Ses kapalı";$("sesBtn").setAttribute("aria-pressed",ses);if(ses)bip()};
+$("sesBtn").textContent=ses?"Ses açık":"Ses kapalı";
+
+AM.onChange(k=>{
+  if(k==="ilk")hazir=true;
+  yukle();
+  // Yeni çağrı: ses + titreşim (ilk yüklemedekiler sessiz)
+  const c=cagrilar();
+  if(gorulen===null&&hazir){gorulen=new Set(c.map(e=>e.id))}
+  else if(gorulen){c.forEach(e=>{if(!gorulen.has(e.id)){gorulen.add(e.id);bip();toast(`Masa ${e.table}: ${e.reason||"garson çağırdı"}`)}})}
+  if(k==="ilk")masaListesi();
+  ciz();
+});
+AM.init(false);yukle();
+if(!CANLI){hazir=true;gorulen=new Set(cagrilar().map(e=>e.id));$("altBaslik").textContent="Garson ve kasa ekranı · demo";masaListesi()}
+setInterval(()=>{if(CANLI&&hazir&&(sekme==="masalar"||acikMasa!=null))masaListesi();else ciz()},20000);
+}
+</script>
+</body>
+</html>
