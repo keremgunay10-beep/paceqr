@@ -263,8 +263,8 @@ label.t{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
 <div class="toast" id="toast"></div>
 <div class="notice" id="notice" aria-live="polite"></div>
 
-<script src="ayarlar.js?v=20261208j"></script>
-<script src="canli.js?v=20261208j" data-rol="musteri"></script>
+<script src="ayarlar.js?v=20261208k"></script>
+<script src="canli.js?v=20261208k" data-rol="musteri"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -378,7 +378,7 @@ function renderNotices(){
   ev.forEach(e=>{if(!renderNotices.seen.has(e.id)){renderNotices.seen.add(e.id);try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}}});
 }
 renderNotices.seen=new Set();
-let credit=0,pmode=0,psel=new Set(),ppl=3,rateIds=[],rates={},ordered=false,rateOids=[],venueRate=0,rated=false;
+let payWay="masa",lastWay="masa",onlineBek=null,credit=0,pmode=0,psel=new Set(),ppl=3,rateIds=[],rates={},ordered=false,rateOids=[],venueRate=0,rated=false;
 // Fiyat: siparişteki (sunucunun yazdığı) fiyat; yoksa menü fiyatı
 const CANLI=!!(window.AMCanli&&AMCanli.aktif);
 const ONIZLEME=CANLI&&!!AMCanli.onizleme;
@@ -516,8 +516,12 @@ function renderBill(){
   $("toPay").disabled=rem<=0;
 }
 function renderPay(){
-  const rem=unpaidTotal();
-  let body=`<div class="seg">${["Kendi ürünlerimi seç","Eşit böl","Tamamını öde"].map((t,i)=>`<button data-pmode="${i}" class="${i===pmode?"on":""}">${t}</button>`).join("")}</div>`,amt=0;
+  const rem=unpaidTotal(),ha=CANLI?hesapAlma():"masa";
+  if(CANLI&&payWay!=="online")payWay=ha;
+  const onl=CANLI&&payWay==="online",kasa=CANLI&&payWay==="kasa";if(onl&&pmode===1)pmode=0;
+  $("sh-pay").querySelector("h2").textContent=CANLI?"Hesabı öde":"Hesabı öde";
+  let body=(CANLI?`<div class="seg" style="margin-bottom:10px">${[[ha,ha==="kasa"?"Kasada öde":"Hesabı iste"],["online","Online öde"]].map(x=>`<button data-pway="${x[0]}" class="${payWay===x[0]?"on":""}">${x[1]}</button>`).join("")}</div>`:"")+
+    `<div class="seg">${["Kendi ürünlerimi seç","Eşit böl","Tamamını öde"].map((t,i)=>onl&&i===1?"":`<button data-pmode="${i}" class="${i===pmode?"on":""}">${t}</button>`).join("")}</div>`,amt=0;
   if(pmode===0){
     lines.forEach((l,i)=>{if(!l.paid&&psel.has(i))amt+=fiy(l)*l.q});
     body+=`<p class="small" style="margin-top:0">Ödemek istediğiniz ürünleri işaretleyin. Sizinkiler seçili geldi; arkadaşınızınkini de ekleyebilirsiniz.</p>`+lines.map((l,i)=>l.paid?"":`<button class="pick${psel.has(i)?" on":""}" data-pl="${i}"><span class="box">${psel.has(i)?"✓":""}</span><span>${l.q} × ${esc(byId(l.id).n)}<span class="small" style="display:block;margin:0">${esc(l.who)}</span></span><b class="price" style="font-size:16px">${tl(fiy(l)*l.q)}</b></button>`).join("");
@@ -525,18 +529,29 @@ function renderPay(){
     amt=Math.ceil(rem/ppl);
     body+=`<p class="small" style="margin-top:0">Kalan hesap kaç kişiye bölünsün?</p><div class="qty" style="justify-content:center;gap:16px"><button data-ppl="-1" aria-label="Azalt">−</button><b style="font-size:22px">${ppl} kişi</b><button data-ppl="1" aria-label="Artır">+</button></div><div class="big">${tl(amt)}</div><p class="small" style="text-align:center;margin:0">kişi başı · kalan ${tl(rem)}</p>`;
   }else{amt=rem;body+=`<p class="small" style="margin-top:0">Masanın kalan hesabının tamamını siz ödersiniz.</p><div class="big">${tl(amt)}</div>`}
-  body+=CANLI?`<div class="cardf"><b>Ödeme masada ya da kasada</b><p class="small" style="margin:4px 0 0">"Hesabı iste" deyin; garson seçtiğiniz tutarla masanıza gelir. Nakit, kart ya da yemek kartıyla ödeyebilirsiniz.</p></div>`
+  body+=onl?`<div class="cardf"><b>Online ödeme · deneme modu</b><p class="small" style="margin:4px 0 0">${esc(AM.VENUE||"İşletme")} henüz kart ödemesi için bir ödeme kuruluşuna bağlı değil: kart bilgisi istenmez, kartınızdan para çekilmez. Ödeme bildiriminiz kasaya gider; personel onaylayınca adisyonunuzda “ödendi” görünür.</p></div>`
+    :kasa?`<div class="cardf"><b>Kasada ödeme</b><p class="small" style="margin:4px 0 0">Kasaya gelip nakit, kart ya da yemek kartıyla ödeyebilirsiniz. "Kasada ödeyeceğim" derseniz kasa seçtiğiniz tutarı hazırlar.</p></div>`
+    :CANLI?`<div class="cardf"><b>Ödeme masada ya da kasada</b><p class="small" style="margin:4px 0 0">"Hesabı iste" deyin; garson seçtiğiniz tutarla masanıza gelir. Nakit, kart ya da yemek kartıyla ödeyebilirsiniz.</p></div>`
     :`<div class="cardf"><b>Kart bilgisi (demo)</b><p class="small" style="margin:4px 0 0">Bu bir prototip: kart istenmez, gerçek ödeme alınmaz. Gerçek sürümde lisanslı ödeme kuruluşunun güvenli ekranı açılır.</p></div>`;
-  $("payBody").innerHTML=body;$("payBtn").textContent=amt>0?(CANLI?`${tl(amt)} için hesabı iste`:`${tl(amt)} öde`):"Ürün seçin";$("payBtn").disabled=amt<=0;$("payBtn").dataset.amt=amt;
+  $("payBody").innerHTML=body;$("payBtn").textContent=amt>0?(onl?`${tl(amt)} online öde`:kasa?`${tl(amt)} kasada ödeyeceğim`:CANLI?`${tl(amt)} için hesabı iste`:`${tl(amt)} öde`):"Ürün seçin";$("payBtn").disabled=amt<=0;$("payBtn").dataset.amt=amt;
 }
 function startRate(ids){rateIds=[...new Set(ids)];rates={};venueRate=0;rated=false;renderRate();open("sh-rate")}
-// Google yorum bağlantısı: işletme ayarındaki Place ID'den (yoksa düğme gösterilmez)
-function googleLink(){const id=(window.AMCanli&&AMCanli.isletme&&AMCanli.isletme.google_place_id)||(window.AKILLIMASA_AYAR&&AKILLIMASA_AYAR.googlePlaceId)||"";return id?"https://search.google.com/local/writereview?placeid="+encodeURIComponent(id):""}
+// Google yorum bağlantısı: Place ID varsa doğrudan yorum penceresi, yoksa Google Haritalar'da ad + adres araması.
+// Panelde "Google yorum düğmesi" kapatılırsa hiç gösterilmez.
+function googleLink(){const a=(CANLI&&AM.AYAR)||{};if(a.google_yorum===false)return "";
+  const id=(window.AMCanli&&AMCanli.isletme&&AMCanli.isletme.google_place_id)||(window.AKILLIMASA_AYAR&&AKILLIMASA_AYAR.googlePlaceId)||"";
+  if(id)return "https://search.google.com/local/writereview?placeid="+encodeURIComponent(id);
+  const q=[AM.VENUE,a.adres].filter(Boolean).join(" ").trim();return q?"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q):""}
+const googleDugme=(yazi)=>{const g=googleLink();return g?`${yazi?`<p class="small" style="margin-top:0">${yazi}</p>`:""}<a class="gbtn" href="${esc(g)}" target="_blank" rel="noopener" data-google="1">Google'da yorum yazın ↗</a>`:""};
+// Hesap alma şekli (panel > Ayarlar > Hesap ve ödeme): "masa" = masadan ödeme (Hesabı iste ya da Online öde),
+// "kasa" = kasadan ödeme (Kasada öde ya da Online öde)
+let sonHa="masa";
+function hesapAlma(){const a=(CANLI&&AM.AYAR)||{};return a.hesap_alma==="kasa"?"kasa":"masa"}
 function renderRate(){
   if(rated){const g=googleLink();
-    $("rateBody").innerHTML=`<div class="done">Puanlarınız için teşekkürler!</div>`+(g?`<p class="small" style="margin-top:0">Deneyiminizi Google'da da paylaşmak isterseniz, aşağıdaki bağlantı ${esc(AM.VENUE)} için Google yorum sayfasını açar.</p><a class="gbtn" href="${g}" target="_blank" rel="noopener">Google'da da değerlendirin ↗</a>`:"");
+    $("rateBody").innerHTML=`<div class="done">Puanlarınız için teşekkürler!</div>`+(g?googleDugme(`Deneyiminizi Google'da da paylaşmak isterseniz, aşağıdaki düğme ${esc(AM.VENUE)} için Google sayfasını açar.`):"");
     $("rateBtn").textContent="Hesaba dön";return}
-  $("rateBody").innerHTML=`<div class="done">${CANLI?"Hesap isteğiniz garsona iletildi, birazdan masanızda. Teşekkürler!":"Ödeme alındı (demo). Teşekkürler!"}</div><div class="vrate"><b>${esc(AM.VENUE)} nasıldı?</b><div class="rstars">${[1,2,3,4,5].map(k=>`<button data-vrate="${k}" class="${venueRate>=k?"on":""}" aria-label="Restorana ${k} yıldız">★</button>`).join("")}</div></div><p class="small" style="margin-top:8px">Yemekleriniz nasıldı? Puanınız menüde yemeğin ortalamasına eklenir.</p>`+rateIds.map(id=>`<div class="rate"><b>${esc(byId(id).n)}</b><div class="rstars">${[1,2,3,4,5].map(k=>`<button data-rate="${id}:${k}" class="${(rates[id]||0)>=k?"on":""}" aria-label="${k} yıldız">★</button>`).join("")}</div></div>`).join("")+`<label class="t" for="rateNote">Yorum (isteğe bağlı)</label><textarea id="rateNote" placeholder="Örn. köfte çok iyiydi, pilav biraz soğuktu"></textarea>`;
+  $("rateBody").innerHTML=`<div class="done">${!CANLI?"Ödeme alındı (demo). Teşekkürler!":lastWay==="kasa"?"Kasaya haber verdik; kasaya gelip ödeyebilirsiniz. Teşekkürler!":lastWay==="online"?"Online ödeme bildiriminiz kasaya iletildi. Personel onaylayınca adisyonunuzda “ödendi” görünür. Teşekkürler!":"Hesap isteğiniz garsona iletildi, birazdan masanızda. Teşekkürler!"}</div>${googleDugme("")}<div class="vrate"><b>${esc(AM.VENUE)} nasıldı?</b><div class="rstars">${[1,2,3,4,5].map(k=>`<button data-vrate="${k}" class="${venueRate>=k?"on":""}" aria-label="Restorana ${k} yıldız">★</button>`).join("")}</div></div><p class="small" style="margin-top:8px">Yemekleriniz nasıldı? Puanınız menüde yemeğin ortalamasına eklenir.</p>`+rateIds.map(id=>`<div class="rate"><b>${esc(byId(id).n)}</b><div class="rstars">${[1,2,3,4,5].map(k=>`<button data-rate="${id}:${k}" class="${(rates[id]||0)>=k?"on":""}" aria-label="${k} yıldız">★</button>`).join("")}</div></div>`).join("")+`<label class="t" for="rateNote">Yorum (isteğe bağlı)</label><textarea id="rateNote" placeholder="Örn. köfte çok iyiydi, pilav biraz soğuktu"></textarea>`;
   $("rateBtn").textContent=(Object.keys(rates).length||venueRate)?"Puanları gönder":"Puanlamadan geç";
 }
 function renderWaiter(){
@@ -594,6 +609,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   else if(d.dec){const l=cart[+d.dec];l.q--;if(l.q<=0)cart.splice(+d.dec,1);renderCart();renderBar()}
   else if(d.reason){reason=+d.reason;renderWaiter()}
   else if(d.q){ask(d.q)}
+  else if(d.pway){payWay=d.pway==="online"?"online":hesapAlma();renderPay()}
   else if(d.pmode){pmode=+d.pmode;renderPay()}
   else if(d.pl){const i=+d.pl;psel.has(i)?psel.delete(i):psel.add(i);renderPay()}
   else if(d.ppl){ppl=Math.min(12,Math.max(2,ppl+ +d.ppl));renderPay()}
@@ -618,16 +634,25 @@ $("sendOrder").onclick=()=>{if(!cart.length)return;syncMenu();
   os.push({id:AM.uid(),table:TABLE,who:nick,at:Date.now(),note:note.trim(),alg:[...my].map(k=>ALG[k][0]),status:"new",items:cart.map(l=>({id:l.id,q:l.q,nt:l.nt.trim(),done:false,x:null}))});
   AM.set("menu",sm);AM.set("orders",os);
   cart=[];note="";syncMenu();syncLines();render();renderBill();open("sh-bill")};
-if(CANLI)$("toPay").textContent="Hesabı iste";
-$("toPay").onclick=()=>{psel=new Set(lines.map((l,i)=>(!l.paid&&l.who===nick)?i:-1).filter(i=>i>=0));pmode=psel.size?0:1;renderPay();open("sh-pay")};
+if(CANLI)$("toPay").textContent="Hesabı öde";
+$("toPay").onclick=()=>{payWay=hesapAlma();psel=new Set(lines.map((l,i)=>(!l.paid&&l.who===nick)?i:-1).filter(i=>i>=0));pmode=psel.size?0:1;renderPay();open("sh-pay")};
 $("payBtn").onclick=()=>{let ids;
   // Canlı modda müşteri ödeme işaretleyemez: hesap isteği garsona bildirim olarak gider, "ödendi"yi personel koyar
-  if(CANLI){const amt=+$("payBtn").dataset.amt,how=["kendi ürünleri","eşit bölüşüm","masanın tamamı"][pmode];
+  if(CANLI&&payWay==="online"){const amt=+$("payBtn").dataset.amt,how=["kendi ürünleri","eşit bölüşüm","masanın tamamı"][pmode];
+    const sec=(pmode===0?[...psel].map(i=>lines[i]):lines).filter(l=>l&&!l.paid);
+    if(!sec.length||amt<=0){toast("Ödenecek ürün seçin");return}
+    const kalem=sec.map(l=>{const j=l.key.lastIndexOf(":");return {s:l.key.slice(0,j),i:+l.key.slice(j+1)}});
+    AM.event("panel",TABLE,"waiter",`Masa ${TABLE}: ${nick} online ödeme bildirdi, ${tl(amt)} (${how})`,{who:nick,reason:"Online ödeme",note:`${tl(amt)} · ${how}: `+sec.map(l=>`${l.q}× ${byId(l.id).n}`).join(", ").slice(0,250),amount:amt,bill:true,online:true,mode:"Online",kalem});
+    onlineBek=new Set(sec.map(l=>l.key));lastWay="online";
+    ids=sec.filter(l=>l.who===nick).map(l=>l.id);if(!ids.length)ids=sec.map(l=>l.id);
+    psel.clear();rateOids=[...new Set(lines.map(l=>l.oid))];ordered=false;toast("Ödeme bildiriminiz kasaya iletildi");startRate(ids);return}
+  if(CANLI){lastWay=payWay==="kasa"?"kasa":"masa";const amt=+$("payBtn").dataset.amt,how=["kendi ürünleri","eşit bölüşüm","masanın tamamı"][pmode];
     const sec=pmode===0?[...psel].filter(i=>!lines[i].paid).map(i=>lines[i]):[];
     const det=sec.length?": "+sec.map(l=>`${l.q}× ${byId(l.id).n}`).join(", "):pmode===1?` (${ppl} kişiye bölünecek)`:"";
-    AM.event("panel",TABLE,"waiter",`Masa ${TABLE}: ${nick} hesap istiyor, ${tl(amt)} (${how})`,{who:nick,reason:"Hesap istiyor",note:`${tl(amt)} · ${how}${det}`.slice(0,300),amount:amt,bill:true});
+    const kas=payWay==="kasa";
+    AM.event("panel",TABLE,"waiter",`Masa ${TABLE}: ${nick} ${kas?"kasada ödeyecek":"hesap istiyor"}, ${tl(amt)} (${how})`,{who:nick,reason:kas?"Kasada ödeyecek":"Hesap istiyor",note:`${tl(amt)} · ${how}${det}`.slice(0,300),amount:amt,bill:true,...(kas?{kasa:true,mode:"Kasada"}:{})});
     ids=(sec.length?sec:lines.filter(l=>l.who===nick)).map(l=>l.id);if(!ids.length)ids=lines.map(l=>l.id);
-    psel.clear();rateOids=[...new Set(lines.map(l=>l.oid))];ordered=false;toast("Hesap isteğiniz iletildi");startRate(ids);return}
+    psel.clear();rateOids=[...new Set(lines.map(l=>l.oid))];ordered=false;toast(kas?"Kasaya haber verildi":"Hesap isteğiniz iletildi");startRate(ids);return}
   if(pmode===0){ids=[...psel].filter(i=>!lines[i].paid).map(i=>lines[i].id);psel.forEach(i=>lines[i].paid=true);psel.clear()}
   else if(pmode===1){credit+=+$("payBtn").dataset.amt;ids=lines.filter(l=>l.who===nick).map(l=>l.id)}
   else{ids=lines.filter(l=>l.who===nick).map(l=>l.id);lines.forEach(l=>l.paid=true);credit=0}
@@ -654,7 +679,10 @@ $("sendWaiter").onclick=()=>{const wn=($("wNote")&&$("wNote").value.trim())||"";
 $("aiBtn").onclick=()=>open("sh-ai");
 $("askForm").onsubmit=e=>{e.preventDefault();ask($("askIn").value);$("askIn").value=""};
 var io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const i=en.target.id.slice(3);document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("act",b.dataset.cat===i))}})},{rootMargin:"-60px 0px -70% 0px"});
-AM.onChange(()=>{syncMenu();const pc=lines.length;syncLines();render();renderNotices();if($("sh-bill").classList.contains("open"))renderBill();if($("sh-pay").classList.contains("open")&&lines.length!==pc)renderPay()});
+// Online ödeme bildirimi onaylanınca (kalemler ödendi ya da adisyon kapandı) misafire haber ver
+function onlineKontrol(){if(!onlineBek)return;const ac=new Map(lines.map(l=>[l.key,l]));
+  if([...onlineBek].every(k=>!ac.has(k)||ac.get(k).paid)){onlineBek=null;toast("Online ödemeniz onaylandı. Teşekkürler!")}}
+AM.onChange(()=>{syncMenu();const pc=lines.length;syncLines();onlineKontrol();render();renderNotices();if($("sh-bill").classList.contains("open"))renderBill();const ha=hesapAlma();if($("sh-pay").classList.contains("open")&&(lines.length!==pc||ha!==sonHa))renderPay();sonHa=ha});
 AM.init(false);syncMenu();syncLines();renderNotices();
 render();
 }
