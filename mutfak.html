@@ -181,8 +181,8 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208d"></script>
-<script src="canli.js?v=20261208d" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208e"></script>
+<script src="canli.js?v=20261208e" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -220,7 +220,7 @@ const AM={
  set(k,v){AM.mem[k]=v;try{localStorage.setItem(AM.K[k],JSON.stringify(v))}catch(e){}try{AM.bc&&AM.bc.postMessage(k)}catch(e){}},
  // Sipariş: {id,table,who,at,note,alg:[ad],status:new|prep|ready|served|cancelled,startAt,readyAt,servedAt,
  //           items:[{id,q,nt,done,x:null|{reason,at}}]}   x = iptal kaydı
- // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock",text}
+ // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock"|"claim",text}
  event(to,table,type,text,extra){const ev=AM.get("events",[]);ev.push(Object.assign({id:AM.uid(),at:Date.now(),to,table,type,text},extra||{}));AM.set("events",ev.slice(-150))},
  seed(){
   const T=Date.now(),m=x=>T-x*60000,I=(id,q,nt)=>({id,q,nt:nt||"",done:false,x:null});
@@ -332,7 +332,7 @@ function tableBill(t){
 function openBills(){const ts=[...new Set(S.orders.filter(o=>o.status==="served"&&!o.closed).map(o=>String(o.table)))];return ts.map(t=>Object.assign({t},tableBill(t))).filter(b=>b.its.length).sort((a,b)=>a.since-b.since)}
 // ---- garson çağrıları: müşteri "Garson çağır" deyince events'e type "waiter" düşer; "Gidildi" ile done:true olur ----
 const calls=()=>S.events.filter(e=>e.type==="waiter"&&!e.done&&Date.now()-e.at<3*3600000);
-const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} garson çağırıyor<span>${hm(e.at)}</span></h3><p>${esc(e.reason||String(e.text||"").replace(/^.*?:\s*/,""))}${e.note&&e.reason?` · ${esc(e.note)}`:""}${e.who?` <span class="muted">(${esc(e.who)})</span>`:""}</p><button data-call-done="${esc(e.id)}">Gidildi</button></div>`;
+const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} garson çağırıyor<span>${hm(e.at)}</span></h3><p>${esc(e.reason||String(e.text||"").replace(/^.*?:\s*/,""))}${e.note&&e.reason?` · ${esc(e.note)}`:""}${e.who?` <span class="muted">(${esc(e.who)})</span>`:""}${e.claimBy?` <span class="muted">· ${esc(e.claimBy)} gidiyor</span>`:""}</p><button data-call-done="${esc(e.id)}">Gidildi</button></div>`;
 const YONTEM=["Nakit","Kart","Yemek kartı"];
 function renderBills(){const bs=openBills(),cs=calls(),bt=new Set(bs.map(b=>String(b.t)));$("n-bill").textContent=bs.length;
  const lone=cs.filter(e=>!bt.has(String(e.table))).map(callHtml).join("");
@@ -427,13 +427,13 @@ $("undoBtn").onclick=()=>{if(!undoSnap)return;const {before}=undoSnap;load();
 const byO=id=>S.orders.find(o=>o.id===id);
 const itemsTxt=o=>o.items.filter(live).map(it=>`${it.q} × ${P(it.id).n}`).join(", ");
 function doStart(id){const o=byO(id);if(!o)return;act(`Masa ${o.table} hazırlanıyor`,[id],()=>{const x=byO(id);x.status="prep";x.startAt=Date.now()})}
-function doReady(id){const o=byO(id);if(!o)return;act(`Masa ${o.table} hazır`,[id],()=>{const x=byO(id);x.status="ready";x.readyAt=Date.now();x.items.forEach(it=>{if(live(it))it.done=true});
+function doReady(id){const o=byO(id);if(!o)return;act(`Masa ${o.table} hazır`,[id],()=>{const x=byO(id);x.status="ready";x.readyAt=Date.now();x.items.forEach(it=>{if(live(it)){if(!it.doneAt)it.doneAt=x.readyAt;it.done=true}});
  AM.event("musteri",x.table,"ready","Siparişiniz hazır, geliyor",{who:x.who,order:x.id,items:itemsTxt(x)});
  AM.event("panel",x.table,"ready",`Masa ${x.table} servise hazır (${x.who}: ${itemsTxt(x)})`,{order:x.id});S.events=AM.get("events",[])})}
 function doServed(id){const o=byO(id);if(!o)return;act(`Masa ${o.table} servis edildi`,[id],()=>{const x=byO(id);x.status="served";x.servedAt=Date.now();
  AM.event("musteri",x.table,"served","Siparişiniz servis edildi. Afiyet olsun!",{who:x.who,order:x.id});
  AM.event("panel",x.table,"served",`Masa ${x.table} servis edildi`,{order:x.id});S.events=AM.get("events",[])})}
-function tick(oid,i){load();const o=byO(oid);if(!o||!o.items[i])return;const it=o.items[i];const nm=P(it.id).n;act(`${nm} ${it.done?"işareti kaldırıldı":"hazır işaretlendi"}`,[oid],()=>{byO(oid).items[i].done=!it.done})}
+function tick(oid,i){load();const o=byO(oid);if(!o||!o.items[i])return;const it=o.items[i];const nm=P(it.id).n;act(`${nm} ${it.done?"işareti kaldırıldı":"hazır işaretlendi"}`,[oid],()=>{const y=byO(oid).items[i];y.done=!it.done;if(y.done)y.doneAt=Date.now();else delete y.doneAt})}
 // ---- iptal ----
 const REAS=["Malzeme bitti","Müşteri vazgeçti","Hatalı sipariş"];
 let cx=null;
@@ -495,7 +495,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tic
  else if(d.table){openTable(d.table)}
  else if(d.sc){const [s,dir]=d.sc.split(":");const c=$("c-"+s);c.scrollBy({top:+dir*c.clientHeight*.8})}
  else if(d.sd){const [id,n]=d.sd.split(":").map(Number);load();const m=S.menu.find(x=>x.id===id);m.st=Math.max(0,m.st+n);AM.set("menu",S.menu);render()}
- else if(d.callDone){load();const e=S.events.find(x=>x.id===d.callDone);if(e){e.done=true;e.doneAt=Date.now();AM.set("events",S.events)}load();render()}
+ else if(d.callDone){if(window.AMCanli&&AMCanli.aktif){b.disabled=true;AMCanli.rpc("cagri_kapat",{p_id:String(d.callDone)}).then(()=>toast("Çağrı kapatıldı")).catch(er=>{b.disabled=false;toast(er.message)});return}
+  load();const e=S.events.find(x=>x.id===d.callDone);if(e){e.done=true;e.doneAt=Date.now();e.doneBy="Mutfak";AM.set("events",S.events)}load();render()}
  else if(d.imgdel){const id=+d.imgdel;load();const m=S.menu.find(x=>x.id===id);delete m.img;AM.set("menu",S.menu);load();renderStock();toast(`${m.n}: resim kaldırıldı`)}
  else if(d.off){const id=+d.off;load();const m=S.menu.find(x=>x.id===id);m.off=!m.off;AM.set("menu",S.menu);AM.event("panel",null,"stock",`${m.n} ${m.off?"tükendi olarak işaretlendi (mutfak)":"yeniden satışa açıldı (mutfak)"}`,{item:id});load();render();toast(m.off?`${m.n}: menüde Tükendi`:`${m.n}: yeniden satışta`)}
  else if(d.cxi){const i=+d.cxi;cx.sel.has(i)?cx.sel.delete(i):cx.sel.add(i);renderCancel()}

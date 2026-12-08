@@ -11,14 +11,14 @@
 <link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="stylesheet" href="panel.css?v=20261208d">
+<link rel="stylesheet" href="panel.css?v=20261208e">
 </head>
 <body>
 <div id="kok"><noscript><p style="padding:24px">PaceQR panelini kullanmak için tarayıcınızda JavaScript açık olmalı.</p></noscript></div>
 <div id="baski" aria-hidden="true"></div>
-<script src="ayarlar.js?v=20261208d"></script>
-<script src="canli.js?v=20261208d" data-rol="personel"></script>
-<script src="qrcode.js?v=20261208d"></script>
+<script src="ayarlar.js?v=20261208e"></script>
+<script src="canli.js?v=20261208e" data-rol="personel"></script>
+<script src="qrcode.js?v=20261208e"></script>
 <script>
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
 // localStorage anahtarları: akillimasa.menu, akillimasa.orders, akillimasa.events
@@ -55,7 +55,7 @@ const AM={
  set(k,v){AM.mem[k]=v;try{localStorage.setItem(AM.K[k],JSON.stringify(v))}catch(e){}try{AM.bc&&AM.bc.postMessage(k)}catch(e){}},
  // Sipariş: {id,table,who,at,note,alg:[ad],status:new|prep|ready|served|cancelled,startAt,readyAt,servedAt,
  //           items:[{id,q,nt,done,x:null|{reason,at}}]}   x = iptal kaydı
- // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock",text}
+ // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock"|"claim",text}
  event(to,table,type,text,extra){const ev=AM.get("events",[]);ev.push(Object.assign({id:AM.uid(),at:Date.now(),to,table,type,text},extra||{}));AM.set("events",ev.slice(-150))},
  seed(){
   const T=Date.now(),m=x=>T-x*60000,I=(id,q,nt)=>({id,q,nt:nt||"",done:false,x:null});
@@ -85,8 +85,8 @@ const AM={
 if(window.AMCanli)AMCanli.bagla(AM);
 // ===== /ORTAK DEMO VERİSİ =====
 </script>
-<script src="panel.js?v=20261208d"></script>
-<script src="panel-yonetim.js?v=20261208d"></script>
-<script src="panel-analiz.js?v=20261208d"></script>
+<script src="panel.js?v=20261208e"></script>
+<script src="panel-yonetim.js?v=20261208e"></script>
+<script src="panel-analiz.js?v=20261208e"></script>
 </body>
 </html>

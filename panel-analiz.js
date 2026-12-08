@@ -1,5 +1,5 @@
 // PaceQR · İşletme paneli · finans ve analiz sayfaları
-// Gelir-gider, satış raporları, doluluk analizi, çalışanlar ve maaşlar, hesap ve abonelik, platform yönetimi.
+// Gelir-gider, satış raporları, doluluk analizi, hizmet hızı, çalışanlar ve maaşlar, hesap ve abonelik, platform yönetimi.
 // panel.js ve panel-yonetim.js'ten sonra yüklenir.
 "use strict";
 
@@ -275,6 +275,94 @@ sayfa("doluluk",{baslik:"Doluluk analizi",ikon:"doluluk",roller:["yonetici"],
    <p class="not">Masa, ilk siparişle açılır; hesap kapanınca ya da son hareketten 30 dakika sonra boş sayılır. ${acik.size?`Ortalama doluluk Ayarlar'daki çalışma saatleri (${genelS.length} saat) üzerinden hesaplanır.`:`Ortalama doluluk ${saatler.length} saat üzerinden hesaplanır; Ayarlar'a çalışma saatlerinizi girerseniz yalnızca açık saatler sayılır.`}</p>`;
  }});
 EYLEM.dlAralik=el=>{P.dl.aralik=el.dataset.a;ciz(true);dolulukYukle().then(()=>ciz(true))};
+
+// =====================================================================
+// HİZMET HIZI
+// =====================================================================
+P.hz={aralik:"30",veri:null,tumUrun:false};
+async function hizmetYukle(){
+  const n=new Date(),g=+P.hz.aralik,b=ymd(gunEkle(n,-(g-1))),s=ymd(n),k=b+"/"+s;P.hz.veri={k,b,s};
+  try{const r=await rpc("rapor_hizmet",{p_bas:b,p_son:s});if(P.hz.veri.k===k)P.hz.veri={k,b,s,r:r||{}}}
+  catch(e){if(P.hz.veri.k===k)P.hz.veri={k,b,s,hata:e.message}}
+}
+const dkY=v=>v==null||v===""||isNaN(+v)?"—":say(+v,+v<10?1:0)+" dk";
+const ISTASYON={mutfak:"Mutfak",bar:"Bar"};
+const saatAralik=h=>pad(h)+":00–"+pad((h+1)%24)+":00";
+// Ortalama hedefe göre durum: renk tek başına değil, ikon ve yazıyla
+const hedefRozet=(v,h)=>v==null||v===""?"":+v>h?`<span class="rozet kritik">${ik("uyari")}Hedef üstü</span>`:`<span class="rozet ok">${ik("tik")}Hedefte</span>`;
+sayfa("hizmet",{baslik:"Hizmet hızı",ikon:"hiz",roller:["yonetici"],
+ yukle:hizmetYukle,
+ ciz:()=>{
+  const H=P.hz,v=H.veri;
+  const ust=`<div class="sayfa-bas"><div><h2>Hizmet hızı</h2><p>Sipariş mutfakta ne kadar bekledi, ne kadar sürede hazırlandı, misafir toplam ne kadar bekledi ve garson çağrılarına ne kadar sürede yanıt verildi.</p></div>
+   <div class="btn-grup"><button class="btn" data-e="hzHedef">${ik("ayar")}Hedefler</button><button class="btn" data-e="hzCsv" ${v&&v.r&&(v.r.urun||[]).length?"":"disabled"}>${ik("indir")}Ürün CSV</button></div></div>
+   <div class="araclar"><div class="cipler">${[["7","Son 7 gün"],["30","Son 30 gün"],["90","Son 90 gün"]].map(c=>`<button class="cip${H.aralik===c[0]?" on":""}" data-e="hzAralik" data-a="${c[0]}">${c[1]}</button>`).join("")}</div><span class="sag not">${v&&v.b?`${tarih(yerel(v.b))} – ${tarih(yerel(v.s))}`:""}</span></div>`;
+  if(!v||!v.r)return ust+(v&&v.hata?bosDurum("uyari","Yüklenemedi",esc(v.hata)):yukleniyor("Süreler hesaplanıyor…"));
+  const r=v.r,sp=r.siparis||{},cg=r.cagri||{},hd=r.hedef||{},hh=+hd.hazirlik||15,hy=+hd.yanit||3;
+  const olc=+sp.olculen||0,cOlc=+cg.olculen||0;
+  if(!(+sp.n)&&!(+cg.n))return ust+`<div class="kart">${bosDurum("hiz","Bu aralıkta ölçülecek veri yok","Mutfakta siparişler “Başla” ve “Hazır” ile ilerledikçe, garsonlar çağrıları “Üstlen” ile aldıkça süreler burada oluşur.")}</div>`;
+  // Üst sıra
+  const k1=`<div class="stat"><span class="et">${ik("mutfak")}Ortalama hazırlık</span><span class="deger">${dkY(sp.hazirlik)}</span><span class="alt">${olc?`Ortanca ${dkY(sp.hazirlik_medyan)} · 10 siparişten 9'u ${dkY(sp.hazirlik_p90)} içinde<br>${hedefRozet(sp.hazirlik,hh)} ${say(+sp.hedef_ustu||0)} sipariş ${hh} dk hedefini aştı`:"Mutfakta “Hazır” işaretlenen sipariş yok"}</span></div>`;
+  const k2=`<div class="stat"><span class="et">${ik("saat")}Mutfakta bekleme</span><span class="deger">${dkY(sp.bekleme)}</span><span class="alt">${sp.bekleme!=null?"Sipariş mutfağa düştü → hazırlığa başlandı":"Mutfakta “Başla” kullanılınca ölçülür"}</span></div>`;
+  const k3=`<div class="stat"><span class="et">${ik("kisi")}Misafirin beklediği</span><span class="deger">${dkY(sp.toplam)}</span><span class="alt">Sipariş verildi → masaya geldi${sp.toplam_medyan!=null?` · ortanca ${dkY(sp.toplam_medyan)}`:""}${sp.servis!=null||+sp.onay_n?"<br>":""}${sp.servis!=null?`Hazırdan masaya ${dkY(sp.servis)}`:""}${sp.servis!=null&&+sp.onay_n?" · ":""}${+sp.onay_n?`garson onayı ${dkY(sp.onay)}`:""}</span></div>`;
+  const k4=`<div class="stat"><span class="et">${ik("zil")}Çağrı yanıtı</span><span class="deger">${dkY(cg.yanit)}</span><span class="alt">${!(+cg.n)?"Bu aralıkta garson çağrısı yok":!cOlc?`${say(cg.n)} çağrı var; hiçbiri üstlenilmediği ya da kapatılmadığı için süre ölçülemedi`:`${say(cg.n)} çağrı${+cg.hesap?` (${say(cg.hesap)} hesap isteği)`:""} · ortanca ${dkY(cg.yanit_medyan)}<br>${hedefRozet(cg.yanit,hy)} ${say(+cg.hedef_ustu||0)} çağrı ${hy} dk hedefini aştı`}</span></div>`;
+  // Saatlere göre (tek eksen: ikisi de dakika)
+  const sv=(r.saat||[]).map(x=>Object.assign({},x,{saat:+x.saat}));
+  let saatHtml="";
+  if(sv.length){
+    const s0=Math.min(...sv.map(x=>x.saat)),s1=Math.max(...sv.map(x=>x.saat)),sat=[];
+    for(let h=s0;h<=s1;h++)sat.push(sv.find(x=>x.saat===h)||{saat:h,siparis:0,cagri:0,hazirlik:null,toplam:null,yanit:null});
+    const yavas=sat.filter(x=>x.hazirlik!=null&&+x.siparis>=2).sort((a,b)=>b.hazirlik-a.hazirlik)[0];
+    const yavasC=sat.filter(x=>x.yanit!=null&&+x.cagri>=2).sort((a,b)=>b.yanit-a.yanit)[0];
+    const yogun=sat.slice().sort((a,b)=>(+b.siparis)-(+a.siparis))[0];
+    saatHtml=`<div class="kart"><div class="kart-bas"><div><h3>Saatlere göre</h3><p>Her saatte ortalama hazırlık ve çağrıya yanıt süresi</p></div></div>
+     ${grafik({tur:"cubuk",yukseklik:230,sol:52,seriler:[{ad:"Hazırlık",renk:S1},{ad:"Çağrı yanıtı",renk:S2}],veri:sat.map(x=>({etiket:pad(x.saat),baslik:saatAralik(x.saat),d:[+x.hazirlik||0,+x.yanit||0],x})),
+       bicim:dkY,eksenBicim:d=>say(d,0)+" dk",etiketGenislik:28,aciklama:"Saatlere göre ortalama hazırlık ve çağrı yanıt süresi",
+       ipucu:d=>`Hazırlık: ${dkY(d.x.hazirlik)} · ${say(d.x.siparis)} sipariş\nÇağrı yanıtı: ${dkY(d.x.yanit)} · ${say(d.x.cagri)} çağrı\nMisafirin beklediği: ${dkY(d.x.toplam)}`,
+       tablo:{basliklar:["Saat","Sipariş","Hazırlık","Misafirin beklediği","Çağrı","Çağrı yanıtı"],satirlar:sat.map(x=>[saatAralik(x.saat),say(x.siparis),dkY(x.hazirlik),dkY(x.toplam),say(x.cagri),dkY(x.yanit)])}})}
+     <p class="not" style="margin-bottom:0">${yogun&&+yogun.siparis?`En yoğun saat <b>${saatAralik(yogun.saat)}</b> (${say(yogun.siparis)} sipariş).`:""}${yavas?` Mutfak en yavaş <b>${saatAralik(yavas.saat)}</b> arasında (ortalama ${dkY(yavas.hazirlik)}).`:""}${yavasC?` Çağrılara en geç yanıt <b>${saatAralik(yavasC.saat)}</b> arasında (${dkY(yavasC.yanit)}).`:""}${yavas&&+yavas.hazirlik>hh?" Bu saatlerde ek personel ya da hazırlığı önceden yapılan ürünler süreyi kısaltabilir.":""}</p></div><div class="bosluk"></div>`;
+  }
+  // İstasyonlar
+  const ist=r.istasyon||[];
+  const istHtml=`<div class="kart sifir"><div class="kart-bas"><div><h3>İstasyonlar</h3><p>Kalem bazında hazırlık (başladı → kalem hazır)</p></div></div>
+    ${ist.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>İstasyon</th><th class="s">Kalem</th><th class="s">Ortalama</th><th class="s">Ortanca</th><th class="s">10'da 9</th><th class="s">Hedef üstü</th></tr></thead><tbody>${ist.map(x=>`<tr><td><b>${esc(ISTASYON[x.istasyon]||x.istasyon)}</b>${+x.olculen<+x.kalem?`<span class="alt">${say(x.olculen)} kalemde ölçüldü</span>`:""}</td><td class="s">${say(x.kalem)}</td><td class="s sik">${dkY(x.ort)}</td><td class="s sik">${dkY(x.medyan)}</td><td class="s sik">${dkY(x.p90)}</td><td class="s">${+x.olculen?yuzde(+x.hedef_ustu||0,+x.olculen):"—"}</td></tr>`).join("")}</tbody></table></div>`:bosDurum("mutfak","Ölçülen kalem yok","")}</div>`;
+  // Çağrılar özeti
+  const cSat=[["Toplam çağrı",say(cg.n)],["Hesap isteği",say(cg.hesap)],["Üstlenilen",+cg.n?`${say(cg.ustlenilen)} (${yuzde(+cg.ustlenilen||0,+cg.n)})`:"—"],
+    [`${hy} dk içinde yanıt`,cOlc?`${say(cOlc-(+cg.hedef_ustu||0))} (${yuzde(cOlc-(+cg.hedef_ustu||0),cOlc)})`:"—"],["10 çağrıdan 9'u",cg.yanit_p90!=null?dkY(cg.yanit_p90)+" içinde":"—"],
+    ["Çağrı → gidildi",dkY(cg.kapanis)],["Kapanmamış",say(cg.acik)]];
+  const cagriHtml=`<div class="kart sifir"><div class="kart-bas"><div><h3>Çağrılar</h3><p>Garson çağrısı ve hesap isteği</p></div></div>
+    <div class="tablo-kap"><table class="tablo"><tbody>${cSat.map(x=>`<tr><td>${esc(x[0])}</td><td class="s sik"><b>${esc(x[1])}</b></td></tr>`).join("")}</tbody></table></div></div>`;
+  // Ekip
+  const pr=r.personel||[],onayVar=pr.some(p=>+p.onay||+p.ret);
+  const ekipHtml=`<div class="kart sifir"><div class="kart-bas"><div><h3>Ekip</h3><p>Kim kaç çağrıyı üstlendi ve ne kadar sürede yanıt verdi${onayVar?", kaç siparişi onayladı":""}</p></div></div>
+    ${pr.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>Kişi</th><th class="s">Üstlendiği çağrı</th><th class="s">Ort. yanıt</th><th class="s">Kapattığı çağrı</th>${onayVar?`<th class="s">Onayladığı sipariş</th><th class="s">Reddettiği</th>`:""}</tr></thead><tbody>${pr.map(p=>`<tr><td><b>${esc(p.ad)}</b></td><td class="s">${say(p.ustlenen)}</td><td class="s sik">${dkY(p.yanit)}</td><td class="s">${say(p.kapatan)}</td>${onayVar?`<td class="s">${say(p.onay)}</td><td class="s">${+p.ret?say(p.ret):"—"}</td>`:""}</tr>`).join("")}</tbody></table></div>`:bosDurum("garson","Henüz kişi bazında kayıt yok","Garsonlar çağrıları “Üstlen” ile aldıkça ve siparişleri onayladıkça burada görünür.")}</div>`;
+  // Ürünler (en yavaştan)
+  const ur=r.urun||[],gor=H.tumUrun?ur:ur.slice(0,12);
+  const urunHtml=`<div class="kart sifir"><div class="kart-bas"><div><h3>Ürünler</h3><p>En yavaş hazırlanandan başlayarak · ${say(ur.length)} ürün</p></div>${ur.length>12?`<button class="btn kucuk ince" data-e="hzTum">${H.tumUrun?"İlk 12'yi göster":"Tümünü göster"}</button>`:""}</div>
+    ${ur.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>#</th><th>Ürün</th><th class="s">Kalem</th><th class="s">Ortalama</th><th class="s">Ortanca</th><th class="s">10'da 9</th></tr></thead><tbody>${gor.map((u,i)=>`<tr><td class="not">${i+1}</td><td><b>${esc(u.ad||("#"+u.urun_id))}</b><span class="alt">${esc(ISTASYON[u.istasyon]||u.istasyon||"")}${+u.olculen<+u.kalem?` · ${say(u.olculen)}/${say(u.kalem)} kalemde ölçüldü`:""}</span></td><td class="s">${say(u.kalem)}</td><td class="s sik">${dkY(u.ort)}${u.ort!=null&&+u.ort>hh?` <span class="rozet kritik">${ik("uyari")}hedef üstü</span>`:""}</td><td class="s sik">${dkY(u.medyan)}</td><td class="s sik">${dkY(u.p90)}</td></tr>`).join("")}</tbody></table></div>`:bosDurum("menu","Ölçülen ürün yok","")}</div>`;
+  return ust+`<div class="izgara i4">${k1}${k2}${k3}${k4}</div><div class="bosluk"></div>${saatHtml}
+   <div class="izgara i2 hizala">${istHtml}${cagriHtml}</div><div class="bosluk"></div>${ekipHtml}<div class="bosluk"></div>${urunHtml}
+   <p class="not">Süreler mutfak ve garson ekranındaki işaretlerden hesaplanır. Bekleme: sipariş mutfağa düştü → “Başla”. Hazırlık: “Başla” → “Hazır” (ürünlerde, mutfağın kalemi işaretlediği an). Misafirin beklediği: sipariş verildi → “Servis edildi” (yoksa “Hazır”). Onaylı siparişlerde mutfak süresi garson onayından başlar. Çağrı yanıtı: çağrı geldi → biri “Üstlen”e bastı (üstlenilmeden kapatıldıysa kapanış anı). İptal edilen siparişler ve 4 saati aşan ölçümler sayılmaz. Hedefler: hazırlık ${hh} dk, çağrı yanıtı ${hy} dk.</p>`;
+ }});
+EYLEM.hzAralik=el=>{P.hz.aralik=el.dataset.a;ciz(true);hizmetYukle().then(()=>ciz(true))};
+EYLEM.hzTum=()=>{P.hz.tumUrun=!P.hz.tumUrun;ciz(true)};
+EYLEM.hzCsv=()=>{const v=P.hz.veri;if(!v||!v.r)return;const b=x=>x==null?"":x;
+  csv(`paceqr-hizmet-urunler-${v.b}_${v.s}.csv`,[["urun_id","urun","istasyon","kalem","olculen","ort_dk","ortanca_dk","p90_dk"]].concat((v.r.urun||[]).map(u=>[u.urun_id,u.ad||"",u.istasyon||"",u.kalem,u.olculen,b(u.ort),b(u.medyan),b(u.p90)])))};
+EYLEM.hzHedef=()=>{const a=ayar();
+  modal(`<h3>Hizmet hedefleri</h3><p class="alt-yazi">Hizmet hızı raporu ve garson ekranındaki “gecikti” uyarısı bu sürelere göre çalışır. Boş bırakırsanız varsayılan kullanılır.</p>
+   <div class="form2"><div class="alan"><label class="et" for="hzHH">Hazırlık hedefi (dakika)</label><input id="hzHH" type="number" min="1" max="240" step="1" inputmode="numeric" value="${esc(a.hedef_hazirlik==null?"":a.hedef_hazirlik)}" placeholder="15"></div>
+    <div class="alan"><label class="et" for="hzHY">Çağrı yanıt hedefi (dakika)</label><input id="hzHY" type="number" min="1" max="60" step="1" inputmode="numeric" value="${esc(a.hedef_yanit==null?"":a.hedef_yanit)}" placeholder="3"></div></div>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" data-e="hzHedefKaydet">Kaydet</button></div>`);
+};
+EYLEM.hzHedefKaydet=async el=>{
+  const hh=$("hzHH").value.trim(),hy=$("hzHY").value.trim();
+  if(hh!==""&&!(+hh>=1&&+hh<=240)){bildir("Hazırlık hedefi 1 ile 240 dakika arasında olmalı",true);return}
+  if(hy!==""&&!(+hy>=1&&+hy<=60)){bildir("Çağrı yanıt hedefi 1 ile 60 dakika arasında olmalı",true);return}
+  try{
+    await islem(el,()=>rpc("isletme_ayar_kaydet",{p_ayarlar:{hedef_hazirlik:hh===""?null:Math.round(+hh),hedef_yanit:hy===""?null:Math.round(+hy)}}),"Hedefler kaydedildi");
+    await isletmeTazele();modalKapat();P.hz.veri=null;ciz(true);await hizmetYukle();ciz(true);
+  }catch(e){}
+};
 
 // =====================================================================
 // ÇALIŞANLAR VE MAAŞLAR
