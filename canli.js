@@ -382,6 +382,17 @@
       });
     };
     C.hazir = hazir;
+    // Müşterinin online ödeme bildirimini onaylar: bildirimdeki kalemler odeme_al ile "Online" ödenir,
+    // adisyon kapanmadıysa bildirim (hesap çağrısı) ayrıca kapatılır. Kalem listesi yoksa ödeme alınmaz.
+    C.onlineOnayla = function (e) {
+      var k = e && Array.isArray(e.kalem) ? e.kalem.filter(function (x) { return x && x.s != null && x.i != null; }) : [];
+      if (!e || !e.online || !k.length) return Promise.reject(new Error("Bu bildirimde ürün listesi yok; ödemeyi adisyondan alın."));
+      return C.rpc("odeme_al", { p_masa: +e.table, p_kalemler: k.map(function (x) { return { s: String(x.s), i: +x.i }; }), p_yontem: "Online", p_kapat: true })
+        .then(function (r) {
+          if (r && r.kapandi) return r;
+          return C.rpc("cagri_kapat", { p_id: String(e.id) }).then(function () { return r; }, function () { return r; });
+        });
+    };
 
     function satir(k, x) {
       return { isletme_id: isletmeId, id: k === "menu" ? +x.id : String(x.id), veri: x };

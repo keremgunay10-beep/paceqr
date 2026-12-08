@@ -182,8 +182,8 @@ select.tbtn{border:0;color:inherit;font:inherit;font-size:15px;max-width:220px;c
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208j"></script>
-<script src="canli.js?v=20261208j" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208k"></script>
+<script src="canli.js?v=20261208k" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -337,7 +337,7 @@ function tableBill(t){
 function openBills(){const ts=[...new Set(S.orders.filter(o=>o.status==="served"&&!o.closed).map(o=>String(o.table)))];return ts.map(t=>Object.assign({t},tableBill(t))).filter(b=>b.its.length).sort((a,b)=>a.since-b.since)}
 // ---- garson çağrıları: müşteri "Garson çağır" deyince events'e type "waiter" düşer; "Gidildi" ile done:true olur ----
 const calls=()=>S.events.filter(e=>e.type==="waiter"&&!e.done&&Date.now()-e.at<3*3600000);
-const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} garson çağırıyor<span>${hm(e.at)}</span></h3><p>${esc(e.reason||String(e.text||"").replace(/^.*?:\s*/,""))}${e.note&&e.reason?` · ${esc(e.note)}`:""}${e.who?` <span class="muted">(${esc(e.who)})</span>`:""}${e.claimBy?` <span class="muted">· ${esc(e.claimBy)} gidiyor</span>`:""}</p>${yetki("cagri")||(e.bill&&yetki("odeme"))?`<button data-call-done="${esc(e.id)}">Gidildi</button>`:""}</div>`;
+const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} ${e.online?"online ödeme bildirdi"+(e.amount?" · "+tl(e.amount):""):e.kasa?"kasada ödeyecek"+(e.amount?" · "+tl(e.amount):""):"garson çağırıyor"}<span>${hm(e.at)}</span></h3><p>${esc(e.reason||String(e.text||"").replace(/^.*?:\s*/,""))}${e.note&&e.reason?` · ${esc(e.note)}`:""}${e.who?` <span class="muted">(${esc(e.who)})</span>`:""}${e.claimBy?` <span class="muted">· ${esc(e.claimBy)} gidiyor</span>`:""}</p>${e.online&&CANLI_M()&&yetki("odeme")?`<button data-online-ok="${esc(e.id)}">Ödemeyi onayla</button> `:""}${yetki("cagri")||(e.bill&&yetki("odeme"))?`<button data-call-done="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button>`:""}</div>`;
 const YONTEM=["Nakit","Kart","Yemek kartı"];
 function renderBills(){const bs=openBills(),cs=calls(),bt=new Set(bs.map(b=>String(b.t)));$("n-bill").textContent=bs.length;
  const lone=cs.filter(e=>!bt.has(String(e.table))).map(callHtml).join("");
@@ -515,6 +515,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tic
     .then(st=>{const m=AM.get("menu",[]).find(x=>x.id===id);if(m&&AMCanli.yereleYaz)AMCanli.yereleYaz("menu",Object.assign(m,{st}));load();render()})
     .catch(er=>toast(er.message,5000)).then(()=>{b.disabled=false});return}
   load();const m=S.menu.find(x=>x.id===id);m.st=Math.max(0,m.st+n);AM.set("menu",S.menu);render()}
+ else if(d.onlineOk){const e=S.events.find(x=>String(x.id)===String(d.onlineOk));if(!e)return;b.disabled=true;kendiOdeme.set(String(e.table),Date.now());
+  AMCanli.onlineOnayla(e).then(r=>toast(r&&r.kapandi?`Masa ${e.table}: ${tl(r.tutar)} online ödendi · adisyon kapandı`:`Masa ${e.table}: ${tl(r?r.tutar:0)} online ödendi`)).catch(er=>{kendiOdeme.delete(String(e.table));b.disabled=false;toast(er.message,5000)});return}
  else if(d.callDone){if(window.AMCanli&&AMCanli.aktif){b.disabled=true;AMCanli.rpc("cagri_kapat",{p_id:String(d.callDone)}).then(()=>toast("Çağrı kapatıldı")).catch(er=>{b.disabled=false;toast(er.message)});return}
   load();const e=S.events.find(x=>x.id===d.callDone);if(e){e.done=true;e.doneAt=Date.now();e.doneBy="Mutfak";AM.set("events",S.events)}load();render()}
  else if(d.imgdel){const id=+d.imgdel;load();const m=S.menu.find(x=>x.id===id);delete m.img;AM.set("menu",S.menu);load();renderStock();toast(`${m.n}: resim kaldırıldı`)}
