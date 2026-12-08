@@ -41,6 +41,42 @@
     bagla: function () {}
   });
 
+  // ---------- Yetki matrisi (sunucuda SQL 11; varsayılanlar ikisinde aynı olmalı) ----------
+  // [anahtar, grup, ad, açıklama, kasa, garson, mutfak]. Yönetici her şeyi yapar.
+  // Şubenin yöneticisi kasa / garson / mutfak için açıp kapatır (isletmeler.ayarlar.yetkiler).
+  C.YETKILER = [
+    ["hazirla", "Sipariş ve mutfak", "Siparişi hazırlama", "Mutfak ekranında Başla, Hazır ve kalem işaretleme", 1, 1, 1],
+    ["servis", "Sipariş ve mutfak", "Servis edildi", "Siparişi masaya teslim edildi olarak işaretleme", 1, 1, 1],
+    ["iptal", "Sipariş ve mutfak", "Kalem ve sipariş iptali", "İptal edilen kalem adisyondan düşer, stoğu geri eklenir", 1, 0, 1],
+    ["onay", "Sipariş ve mutfak", "Sipariş onayı", "Onay bekleyen siparişi kabul ya da ret, masayı onaylı açma", 1, 1, 0],
+    ["cagri", "Salon ve kasa", "Çağrılar", "Garson çağrısını ve hesap isteğini üstlenme, kapatma", 1, 1, 1],
+    ["masa", "Salon ve kasa", "Masa yönetimi", "Masayı siparişe kapatma ya da açma, masayı boşaltma", 1, 1, 0],
+    ["odeme", "Salon ve kasa", "Ödeme ve adisyon", "Ödeme alma (nakit, kart, yemek kartı) ve adisyonu kapatma", 1, 1, 0],
+    ["tukendi", "Stok", "Tükendi işareti", "Ürünü menüde tükendi yapma ya da yeniden satışa açma", 1, 1, 1],
+    ["stok", "Stok", "Stok girişi ve sayım", "Stok girişi, sayım, fire ve günü başlatma", 1, 0, 1],
+    ["rapor", "Raporlar", "Satış raporları", "Satış ve ürün raporları, doluluk ve hizmet hızı", 0, 0, 0]
+  ];
+  var YETKI_SUTUN = { kasa: 4, garson: 5, mutfak: 6 };
+  C.yetkiVarsayilan = function (r, k) {
+    if (r === "yonetici") return true;
+    for (var i = 0; i < C.YETKILER.length; i++) if (C.YETKILER[i][0] === k) return !!(YETKI_SUTUN[r] && C.YETKILER[i][YETKI_SUTUN[r]]);
+    return false;
+  };
+  C.yetkiAdi = function (k) {
+    for (var i = 0; i < C.YETKILER.length; i++) if (C.YETKILER[i][0] === k) return C.YETKILER[i][2];
+    return "";
+  };
+  // Bu ekrandaki kişinin, aktif şubedeki rolüne göre bu yetkisi var mı? Demo modunda her şey açık.
+  // Rol henüz bilinmiyorsa (giriş sürüyor) hayır; sunucu da aynı kuralı uygular.
+  C.yetki = function (k, r) {
+    if (!C.aktif) return true;
+    r = r || C.rol;
+    if (r === "yonetici") return true;
+    if (!YETKI_SUTUN[r]) return false;
+    var m = C.isletme && C.isletme.ayarlar && C.isletme.ayarlar.yetkiler, v = m && m[r] && m[r][k];
+    return typeof v === "boolean" ? v : C.yetkiVarsayilan(r, k);
+  };
+
   if (!C.aktif) return; // DEMO modu
   if (AYAR.ortam === "test") (function (fn) {
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn();
@@ -137,6 +173,9 @@
     ["cagri_kapali", "Bu çağrı kapanmış."],
     ["cagri_yok", "Çağrı bulunamadı."],
     ["hedef_gecersiz", "Hazırlık hedefi 1-240 dk, çağrı yanıtı hedefi 1-60 dk olmalı."],
+    ["kalem_degistirilemez", "Sipariş kalemlerini (ürün, adet, fiyat) ve masayı yalnızca yönetici düzeltebilir."],
+    ["durum_gecersiz", "Sipariş bu duruma getirilemez."],
+    ["yetki_gecersiz", "Yetki tablosu kaydedilemedi. Sayfayı yenileyip tekrar deneyin."],
     ["Invalid login credentials", "E-posta ya da şifre hatalı."],
     ["Email not confirmed", "E-posta adresiniz henüz onaylanmamış. Gelen kutunuzdaki bağlantıya tıklayın."],
     ["User already registered", "Bu e-postayla zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
@@ -162,6 +201,9 @@
 
   C.hataMesaji = function (h) {
     var m = String((h && (h.message || h.details)) || h || "");
+    var y = /yetki_yok:([a-z_]+)/.exec(m);
+    if (y) return "Bu işlem için yetkiniz yok" + (C.yetkiAdi(y[1]) ? " (" + C.yetkiAdi(y[1]) + ")" : "") +
+      ". Yönetici, panelde Kullanıcılar ve yetkiler sayfasından açabilir.";
     for (var i = 0; i < HATALAR.length; i++) if (m.indexOf(HATALAR[i][0]) >= 0) return HATALAR[i][1];
     return "İşlem kaydedilemedi. (" + m.slice(0, 80) + ")";
   };

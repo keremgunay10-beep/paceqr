@@ -274,7 +274,7 @@ function stokGovde(){
    <select data-d="stokHUrun" style="width:auto;max-width:240px" aria-label="Ürüne göre süz"><option value="">Tüm ürünler</option>${[...ad.entries()].sort((a,b)=>a[1].localeCompare(b[1],"tr")).map(([id,n])=>`<option value="${esc(id)}" ${S.hUrun===id?"selected":""}>${esc(n)}</option>`).join("")}</select>
    <span class="sag"></span><button class="btn" data-e="stokHareketCsv">${ik("indir")}CSV</button><button class="btn ince ikon" data-e="stokHYenile" aria-label="Yenile">${ik("yenile")}</button></div>${stokHareketTablo()}`;
 }
-sayfa("stok",{baslik:"Stok takibi",ikon:"stok",roller:["yonetici","kasa","mutfak"],
+sayfa("stok",{baslik:"Stok takibi",ikon:"stok",roller:["yonetici"],yetki:"stok",
  yukle:async()=>{await Promise.all([stokHareketYukle(),maliyetYukle()])},
  ciz:()=>`<div class="sayfa-bas"><div><h2>Stok takibi</h2><p>Siparişte stok kendiliğinden düşer; iptal edilen kalem geri eklenir. Mal kabulü, sayım ve fireyi buradan girin; her hareket kimin yaptığıyla kaydedilir.</p></div>
    <div class="btn-grup"><a class="btn" href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}Mutfak ekranı</a><button class="btn" data-e="stokToplu" data-n="sayim">${ik("tik")}Toplu sayım</button><button class="btn" data-e="stokToplu" data-n="gunluk">${ik("saat")}Günü başlat</button><button class="btn ana" data-e="stokModal" data-n="giris">${ik("arti")}Stok girişi</button></div></div>
@@ -548,20 +548,50 @@ EYLEM.masaEkle=()=>{
 // =====================================================================
 // KULLANICILAR VE YETKİLER (panele giriş yapan personel hesapları)
 // =====================================================================
-P.ku={liste:null,davet:null};
-const YETKILER=[
- ["Ana sayfa, siparişler ve canlı durum",1,1,1,1],["Salon: masalar, çağrılar, hesap istekleri",1,1,1,0],["Garson ekranı: servis, ödeme alma, masa kilidi",1,1,1,0],
- ["Mutfak ekranı: sipariş hazırlama, tükendi",1,1,1,1],["Stok girişi, sayım ve fire",1,1,0,1],["Ödemeler ve adisyon geçmişi",1,1,0,0],
- ["Menü, fiyat ve maliyet",1,0,0,0],["Gelir-gider, raporlar, doluluk",1,0,0,0],["Çalışanlar ve maaşlar",1,0,0,0],
- ["Masalar, QR kodları ve ayarlar",1,0,0,0],["Kullanıcılar ve denetim kaydı",1,0,0,0],["PaceQR aboneliği",1,0,0,0]];
-const yetkiTablo=vurgu=>`<div class="tablo-kap"><table class="tablo yetki"><thead><tr><th>Yetki</th>${["yonetici","kasa","garson","mutfak"].map(r=>`<th${vurgu===r?' style="color:var(--ink)"':""}>${ROLLER[r]}</th>`).join("")}</tr></thead><tbody>${YETKILER.map(y=>`<tr><td>${esc(y[0])}</td>${y.slice(1).map(v=>`<td class="${v?"var":"yok"}">${v?"✓":"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+P.ku={liste:null,davet:null,ytTaslak:null};
+// Rollere göre yetkiler (sunucuda SQL 11 aynı kuralları uygular). Liste ve varsayılanlar canli.js'te (C.YETKILER).
+// Kasa / garson / mutfak için şubenin yöneticisi açıp kapatır; yönetici her şeyi yapar.
+const YT_ROLLER=["kasa","garson","mutfak"];
+const YT_SABIT=["Menü, fiyat ve maliyet","Gelir-gider, çalışanlar ve maaşlar","Masalar, QR kodları ve ayarlar","Kullanıcılar, yetkiler ve denetim kaydı","Şubeler ve PaceQR aboneliği"];
+const ytKayitli=()=>(C.isletme&&C.isletme.ayarlar&&C.isletme.ayarlar.yetkiler)||{};
+function ytMatris(kaynak){const m={};YT_ROLLER.forEach(r=>{m[r]={};(C.YETKILER||[]).forEach(y=>{const v=kaynak&&kaynak[r]&&kaynak[r][y[0]];m[r][y[0]]=typeof v==="boolean"?v:C.yetkiVarsayilan(r,y[0])})});return m}
+const ytAyni=(a,b)=>YT_ROLLER.every(r=>(C.YETKILER||[]).every(y=>a[r][y[0]]===b[r][y[0]]));
+const ytVarsayilanMi=m=>ytAyni(m,ytMatris({}));
+function yetkiKart(){
+  if(!C.YETKILER)return "";
+  const m=P.ku.ytTaslak||ytMatris(ytKayitli()),kirli=!!P.ku.ytTaslak,sayi=r=>(P.ku.liste||[]).filter(p=>p.rol===r).length;
+  let grup="";
+  const satir=C.YETKILER.map(y=>{const g=y[1]!==grup?(grup=y[1],`<tr class="yt-grup"><th colspan="5" scope="colgroup">${esc(y[1])}</th></tr>`):"";
+    return g+`<tr><td><b>${esc(y[2])}</b><span class="alt">${esc(y[3])}</span></td><td class="var" title="Yönetici her şeyi yapar">✓</td>${YT_ROLLER.map(r=>{const on=m[r][y[0]],v=C.yetkiVarsayilan(r,y[0]);
+      return `<td class="${on!==v?"fark":""}" title="Varsayılan: ${v?"açık":"kapalı"}"><label class="anahtar"><input type="checkbox" data-d="ytHucre" data-r="${r}" data-k="${esc(y[0])}" ${on?"checked":""} aria-label="${esc(ROLLER[r])}: ${esc(y[2])}"><i></i></label></td>`}).join("")}</tr>`}).join("");
+  const sabit=`<tr class="yt-grup"><th colspan="5" scope="colgroup">Yalnızca yönetici</th></tr>`+YT_SABIT.map(a=>`<tr><td>${esc(a)}</td><td class="var">✓</td>${YT_ROLLER.map(()=>`<td class="yok">—</td>`).join("")}</tr>`).join("");
+  return `<div class="kart" id="yetkiKart"><div class="kart-bas"><div><h3>Rollere göre yetkiler</h3><p>Kasa, garson ve mutfak için yetkileri açıp kapatın${P.subeler.length>1?`; yalnızca <b>${esc(AM.VENUE||"")}</b> şubesinde geçerlidir, yeni açılan şube bu tabloyu kopyalar`:""}. Kaydettiğiniz anda açık ekranlardaki düğmeler güncellenir. Sunucu da aynı kuralları uygular; ekrandan gizlemek tek önlem değildir.</p></div>
+   <button class="btn kucuk ince" data-e="ytVarsayilan" ${ytVarsayilanMi(m)?"disabled":""}>Varsayılana dön</button></div>
+   <div class="tablo-kap"><table class="tablo yetki"><thead><tr><th scope="col">Yetki</th><th scope="col">Yönetici</th>${YT_ROLLER.map(r=>`<th scope="col">${esc(ROLLER[r])}<span class="alt">${sayi(r)} kişi</span></th>`).join("")}</tr></thead><tbody>${satir}${sabit}</tbody></table></div>
+   <p class="not yt-not">Noktalı hücreler varsayılandan farklı. Personel sipariş kalemlerini (ürün, adet, fiyat) değiştiremez; düzeltmeyi yönetici yapar. Her değişiklik denetim kaydına yazılır.</p>
+   <div class="kaydet-cubugu" id="ytCubuk" ${kirli?"":"hidden"}><span>Yetki tablosunda kaydedilmemiş değişiklik var</span><button class="btn kucuk" data-e="ytVazgec">Vazgeç</button><button class="btn kucuk ana" data-e="ytKaydet">Kaydet</button></div></div>`;
+}
+DEGIS.ytHucre=el=>{
+  const r=el.dataset.r,k=el.dataset.k,m=P.ku.ytTaslak||ytMatris(ytKayitli());m[r][k]=el.checked;
+  P.ku.ytTaslak=ytAyni(m,ytMatris(ytKayitli()))?null:m;
+  const td=el.closest("td");if(td)td.classList.toggle("fark",el.checked!==C.yetkiVarsayilan(r,k));
+  const c=$("ytCubuk");if(c)c.hidden=!P.ku.ytTaslak;
+  const v=document.querySelector('[data-e="ytVarsayilan"]');if(v)v.disabled=ytVarsayilanMi(m);
+};
+EYLEM.ytVarsayilan=()=>{const m=ytMatris({});P.ku.ytTaslak=ytAyni(m,ytMatris(ytKayitli()))?null:m;ciz(true)};
+EYLEM.ytVazgec=()=>{P.ku.ytTaslak=null;ciz(true)};
+EYLEM.ytKaydet=async el=>{const m=P.ku.ytTaslak;if(!m)return;
+  try{const v=await islem(el,()=>rpc("yetki_matrisi_kaydet",{p_matris:m}),"Yetki tablosu kaydedildi; açık ekranlar güncelleniyor");
+    if(C.isletme){const a=Object.assign({},C.isletme.ayarlar||{});if(v&&Object.keys(v).length)a.yetkiler=v;else delete a.yetkiler;C.isletme.ayarlar=a;AM.AYAR=a}
+    P.ku.ytTaslak=null;ciz(true)}catch(e){}
+};
 async function kullaniciYukle(){
   try{const [l,d]=await Promise.all([rpc("personel_listesi"),sorgu(C.sb.from("personel_davetleri").select("email,rol,olusturma").eq("isletme_id",C.isletmeId).order("olusturma",{ascending:false}))]);P.ku.liste=l||[];P.ku.davet=d||[]}
   catch(e){hataGoster(e);P.ku.liste=P.ku.liste||[];P.ku.davet=P.ku.davet||[]}
 }
 const kayitAdresi=()=>PANEL_URL+"?kayit=1";
 sayfa("kullanicilar",{baslik:"Kullanıcılar ve yetkiler",ikon:"yetki",roller:["yonetici"],
- yukle:kullaniciYukle,
+ yukle:kullaniciYukle,korunsun:()=>!!P.ku.ytTaslak,vazgec:()=>{P.ku.ytTaslak=null},
  ciz:()=>{
   const K=P.ku;if(!K.liste)return yukleniyor();const ben=P.kullanici&&P.kullanici.id;
   const rolSec=(p)=>`<select data-d="kuRol" data-id="${esc(p.user_id)}" style="width:auto" aria-label="${esc(p.email)} rolü">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${p.rol===k?"selected":""}>${v}</option>`).join("")}</select>`;
@@ -577,7 +607,7 @@ sayfa("kullanicilar",{baslik:"Kullanıcılar ve yetkiler",ikon:"yetki",roller:["
      <hr class="ayrac"><p class="not" style="margin:0 0 8px"><b>Personel nasıl katılır?</b> Bu bağlantıdan davet ettiğiniz e-postayla hesap açar, e-postasına gelen onay bağlantısına tıklar ve giriş yapar; işletmenize kendiliğinden bağlanır.</p>
      <div class="btn-grup"><input readonly value="${esc(kayitAdresi())}" style="flex:1;min-width:0;font-size:12.5px" aria-label="Kayıt bağlantısı"><button class="btn kucuk" data-e="kopyala" data-metin="${esc(kayitAdresi())}">Kopyala</button></div></div></div>
    </div><div class="bosluk"></div>
-   <div class="kart"><div class="kart-bas"><div><h3>Rollere göre yetkiler</h3><p>Sunucu kuralları da aynı sınırları uygular; ekrandan gizlemek tek önlem değildir</p></div></div>${yetkiTablo()}</div>`;
+   ${yetkiKart()}`;
  }});
 EYLEM.kuDavet=async el=>{
   const e=$("kuE").value.trim(),r=$("kuR").value,h=$("kuH");h.textContent="";

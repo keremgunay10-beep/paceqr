@@ -405,3 +405,11 @@ svg.yildiz{width:14px;height:14px;color:#b7791f;vertical-align:-2px}
 .toplu-liste{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0 10px}
 .toplu-liste .tablo td,.toplu-liste .tablo th{padding:7px 10px}
 .toplu-liste input{width:86px;padding:6px 8px}
+/* Yetki tablosu (Kullanıcılar ve yetkiler) */
+.yetki .alt{display:block;font-weight:400;color:var(--mut);font-size:12.5px;margin-top:2px}
+.yetki th .alt{font-size:11.5px;font-weight:600}
+.yetki tr.yt-grup th{text-align:left;background:var(--soft2);font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);padding-top:10px;padding-bottom:6px}
+.yetki td.fark{position:relative}
+.yetki td.fark::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--nar)}
+.yt-not::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--nar);margin-right:6px;vertical-align:middle}
+.yt-not{margin:10px 0 0}
