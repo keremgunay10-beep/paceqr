@@ -146,6 +146,7 @@ a{color:var(--blu)}
 @media(min-width:1700px){html{font-size:17px}.tno{font-size:34px}.tm{font-size:28px}.it{font-size:20px}.nt,.gn{font-size:15px}.clock{font-size:45px}}
 @media(prefers-reduced-motion:reduce){.card.flash{animation:none;box-shadow:0 0 0 3px var(--ink)}.drawer,.tbtn .sw::after{transition:none}.cb{scroll-behavior:auto}}
 a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit}
+select.tbtn{border:0;color:inherit;font:inherit;font-size:15px;max-width:220px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -181,8 +182,8 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208e"></script>
-<script src="canli.js?v=20261208e" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208f"></script>
+<script src="canli.js?v=20261208f" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -523,7 +524,15 @@ function beat(){const d=new Date();$("clock").textContent=pad(d.getHours())+":"+
 setInterval(beat,1000);
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});
-AM.onChange(k=>{load();if(k==="ilk"){bilinen();S.events.forEach(e=>seenEv.add(e.id))}render();if(cx)renderCancel()});
+// Birden çok şubede çalışan kişi: araç çubuğunda şube seçimi (bu cihazın şubesi değişir)
+function subeSecimi(){
+  const C=window.AMCanli;if(!C||!C.subeler||C.subeler.length<2||$("subeSec"))return;
+  const s=document.createElement("select");s.id="subeSec";s.className="tbtn";s.setAttribute("aria-label","Şube");s.title="Şube değiştir";
+  s.innerHTML=C.subeler.map(x=>`<option value="${esc(x.id)}"${x.id===C.isletmeId?" selected":""}>${esc(x.ad)}</option>`).join("");
+  s.onchange=()=>{const x=C.subeler.find(y=>y.id===s.value)||{};s.disabled=true;toast((x.ad||"Şube")+" açılıyor…");C.subeSec(s.value).catch(e=>{s.disabled=false;s.value=C.isletmeId;toast(e.message)})};
+  const g=document.querySelector('.tb a.tbtn[href="garson.html"]');g.parentNode.insertBefore(s,g);
+}
+AM.onChange(k=>{load();if(k==="ilk"){bilinen();S.events.forEach(e=>seenEv.add(e.id));subeSecimi()}render();if(cx)renderCancel()});
 if(window.AMCanli&&AMCanli.aktif)cfg.sim=false; // canlı modda sahte sipariş üretilmez
 // ---- yemek resmi: küçült, yükle (canlıda Supabase Storage, demoda tarayıcı hafızası) ----
 function kucult(file,max){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error("resim")),"image/jpeg",0.82)};im.onerror=()=>no(new Error("Resim okunamadı"));im.src=u})}

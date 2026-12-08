@@ -1,5 +1,5 @@
 // PaceQR · İşletme paneli · yönetim sayfaları
-// Menü, stok, masalar ve QR, kullanıcılar, ayarlar, denetim kaydı.
+// Menü, stok, şubeler, masalar ve QR, kullanıcılar, ayarlar, denetim kaydı.
 // panel.js'ten sonra yüklenir; onun yardımcılarını (sayfa, EYLEM, modal, rpc, sorgu, grafik…) kullanır.
 "use strict";
 
@@ -358,6 +358,102 @@ function stokModal(id,neden){
 }
 
 // =====================================================================
+// ŞUBELER (birden çok işletme: geçiş, karşılaştırma, yeni şube açma)
+// =====================================================================
+// Sol üstteki işletme kutusu: şube seçimi
+EYLEM.subeSec=()=>{
+  if(!subeDegisir())return;
+  const l=P.subeler.slice().sort((a,b)=>(b.id===C.isletmeId)-(a.id===C.isletmeId)||String(a.ad).localeCompare(String(b.ad),"tr"));
+  modal(`<h3>${l.length>1?"Şube seçin":"Şubeler"}</h3><p class="alt-yazi">${l.length>1?"Panel, garson ve mutfak ekranları bu cihazda seçtiğiniz şubede çalışır. Başka cihazlar kendi şubesinde kalır.":"Şu an tek şubeniz var. Yeni şube açtığınızda buradan şubeler arasında geçebilirsiniz."}</p>
+   <div class="sube-liste" role="list">${l.map(s=>{const bu=s.id===C.isletmeId;return `<button type="button" role="listitem" class="sube-sec${bu?" on":""}" data-e="subeGec" data-id="${esc(s.id)}"${bu?' aria-current="true"':""}><span class="logo">${subeHarf(s.ad)}</span><span class="ad"><b>${esc(s.ad)}</b><small>${esc(ROLLER[s.rol]||s.rol||"")}${s.plan?" · "+esc(planAd(s.plan)):""} · ${esc(s.slug)}</small></span>${bu?`<span class="rozet ok">${ik("tik")}Buradasınız</span>`:ik("sag","ok-ikon")}</button>`}).join("")}</div>
+   <div class="modal-alt">${yonetici()?`<button class="btn" data-e="subelerGit">${ik("sube")}Şubeleri karşılaştır</button><button class="btn ana" data-e="sbYeni">${ik("arti")}Yeni şube aç</button>`:`<button class="btn" data-e="kapat">Kapat</button>`}</div>`,{odaksiz:true});
+};
+EYLEM.subelerGit=()=>{modalKapat();git("subeler")};
+EYLEM.subeGec=async el=>{
+  const id=el.dataset.id;if(!id||id===C.isletmeId){modalKapat();return}
+  const s=P.subeler.find(x=>x.id===id)||{};
+  document.querySelectorAll("[data-e=subeGec]").forEach(b=>b.disabled=true);
+  bildir(`${s.ad||"Şube"} açılıyor…`);
+  try{await C.subeSec(id)}catch(e){document.querySelectorAll("[data-e=subeGec]").forEach(b=>b.disabled=false);hataGoster(e)}
+};
+
+P.sb={aralik:"bugun",veri:null};
+const SB_ARALIK=[["bugun","Bugün",1],["7","Son 7 gün",7],["30","Son 30 gün",30]];
+async function subeRaporYukle(){
+  const g=(SB_ARALIK.find(a=>a[0]===P.sb.aralik)||SB_ARALIK[0])[2],n=new Date(),b=ymd(gunEkle(n,-(g-1))),s=ymd(n),k=b+"/"+s;P.sb.veri={k,b,s};
+  try{const [r]=await Promise.all([rpc("rapor_subeler",{p_bas:b,p_son:s}),subelerYukle()]);if(P.sb.veri.k===k)P.sb.veri={k,b,s,r:r||[]}}
+  catch(e){if(P.sb.veri.k===k)P.sb.veri={k,b,s,hata:e.message}}
+}
+const PLAN_DURUM={pilot:["Pilot","bilgi"],deneme:["Deneme","bilgi"],aktif:["Aktif","ok"],gecikmede:["Gecikmede","uyari"],askida:["Askıda","kritik"],iptal:["İptal","kritik"]};
+sayfa("subeler",{baslik:"Şubeler",ikon:"sube",roller:["yonetici"],
+ yukle:subeRaporYukle,
+ ciz:()=>{
+  const v=P.sb.veri;
+  const ust=`<div class="sayfa-bas"><div><h2>Şubeler</h2><p>Yönettiğiniz şubeler yan yana. Bir şubeye geçtiğinizde panel, garson ve mutfak ekranı bu cihazda o şubede çalışır.</p></div>
+   <div class="btn-grup"><button class="btn" data-e="sbCsv" ${v&&v.r&&v.r.length?"":"disabled"}>${ik("indir")}CSV</button><button class="btn ana" data-e="sbYeni">${ik("arti")}Yeni şube aç</button></div></div>
+   <div class="araclar"><div class="cipler">${SB_ARALIK.map(c=>`<button class="cip${P.sb.aralik===c[0]?" on":""}" data-e="sbAralik" data-a="${c[0]}">${c[1]}</button>`).join("")}</div><span class="sag not">${v&&v.b?(v.b===v.s?tarih(yerel(v.b)):`${tarih(yerel(v.b))} – ${tarih(yerel(v.s))}`):""}</span></div>`;
+  if(!v||!v.r)return ust+(v&&v.hata?bosDurum("uyari","Yüklenemedi",esc(v.hata)):yukleniyor("Şubeler yükleniyor…"));
+  const r=v.r,top=(k)=>r.reduce((t,x)=>t+(+x[k]||0),0);
+  const ciro=top("ciro"),adisyon=top("adisyon"),tahsilat=top("tahsilat"),acik=top("acik_masa"),bekleyen=top("bekleyen_siparis"),cagri=top("acik_cagri"),masa=top("masa");
+  const hz=r.filter(x=>x.ort_hazirlik_dk!=null);
+  const enIyi=r.slice().sort((a,b)=>(+b.ciro)-(+a.ciro))[0];
+  const k1=`<div class="stat"><span class="et">${ik("sube")}Şube</span><span class="deger">${say(r.length)}</span><span class="alt">${say(masa)} masa · şu an ${say(acik)} masa dolu</span></div>`;
+  const k2=`<div class="stat"><span class="et">${ik("finans")}Toplam ciro</span><span class="deger">${tlk(ciro)}</span><span class="alt">${r.length>1&&enIyi&&+enIyi.ciro?`En yüksek: ${esc(enIyi.ad)} (${yuzde(+enIyi.ciro,ciro)})`:"İptal edilen kalemler hariç"}</span></div>`;
+  const k3=`<div class="stat"><span class="et">${ik("siparis")}Adisyon</span><span class="deger">${say(adisyon)}</span><span class="alt">${adisyon?`Ortalama adisyon ${tl(ciro/adisyon)}`:"Bu aralıkta adisyon yok"}</span></div>`;
+  const k4=`<div class="stat"><span class="et">${ik("zil")}Şu an bekleyen</span><span class="deger">${say(bekleyen+cagri)}</span><span class="alt">${say(bekleyen)} sipariş · ${say(cagri)} garson çağrısı (son 12 saat)</span></div>`;
+  const grafikHtml=r.length>1?`<div class="kart"><div class="kart-bas"><div><h3>Şubelere göre ciro</h3><p>${esc(SB_ARALIK.find(a=>a[0]===P.sb.aralik)[1])} · toplam ${tl(ciro)}</p></div></div>
+    ${yatayCubuk(r.slice().sort((a,b)=>(+b.ciro)-(+a.ciro)).map(x=>({ad:x.ad,deger:+x.ciro||0,etiket:tl(x.ciro),ipucu:`Ciro: ${tl(x.ciro)} (${yuzde(+x.ciro||0,ciro)})\nAdisyon: ${say(x.adisyon)}${+x.adisyon?` · ortalama ${tl((+x.ciro||0)/(+x.adisyon))}`:""}\nTahsilat: ${tl(x.tahsilat)}`})))}</div><div class="bosluk"></div>`:"";
+  const satir=x=>{const bu=x.isletme_id===C.isletmeId,pd=PLAN_DURUM[x.durum];return `<tr${bu?' class="secili"':""}><td><b>${esc(x.ad)}</b>${bu?` <span class="rozet nar">Buradasınız</span>`:""}<span class="alt">${esc(x.slug)}${x.son_siparis?` · son sipariş ${once(Date.parse(x.son_siparis))}`:" · henüz sipariş yok"}</span></td>
+    <td class="s sik">${tl(x.ciro)}${r.length>1&&ciro?`<span class="alt">${yuzde(+x.ciro||0,ciro)}</span>`:""}</td><td class="s">${say(x.adisyon)}</td><td class="s sik">${+x.adisyon?tl((+x.ciro||0)/(+x.adisyon)):"—"}</td><td class="s sik">${tl(x.tahsilat)}</td>
+    <td class="s sik">${+x.iptal_tutar?tl(x.iptal_tutar):"—"}</td><td class="s sik">${dkY(x.ort_hazirlik_dk)}</td>
+    <td class="s sik">${say(x.acik_masa)}/${say(x.masa)} masa${+x.bekleyen_siparis||+x.acik_cagri?`<span class="alt">${+x.bekleyen_siparis?`${say(x.bekleyen_siparis)} sipariş`:""}${+x.bekleyen_siparis&&+x.acik_cagri?" · ":""}${+x.acik_cagri?`${say(x.acik_cagri)} çağrı`:""}</span>`:""}</td>
+    <td>${x.plan?esc(planAd(x.plan)):"—"}${pd?`<span class="alt">${pd[0]}</span>`:""}</td>
+    <td class="s">${bu?"":`<button class="btn kucuk" data-e="subeGec" data-id="${esc(x.isletme_id)}">Geç</button>`}</td></tr>`};
+  const tablo=`<div class="kart sifir"><div class="kart-bas"><div><h3>Karşılaştırma</h3><p>Ciro ve adisyon seçili aralıkta; masa ve bekleyen işler şu an</p></div></div>
+   <div class="tablo-kap"><table class="tablo"><thead><tr><th>Şube</th><th class="s">Ciro</th><th class="s">Adisyon</th><th class="s">Ort. adisyon</th><th class="s">Tahsilat</th><th class="s">İptal</th><th class="s">Ort. hazırlık</th><th class="s">Şu an</th><th>Abonelik</th><th></th></tr></thead>
+   <tbody>${r.map(satir).join("")}</tbody>${r.length>1?`<tfoot><tr><td><b>Toplam</b></td><td class="s sik"><b>${tl(ciro)}</b></td><td class="s"><b>${say(adisyon)}</b></td><td class="s sik">${adisyon?tl(ciro/adisyon):"—"}</td><td class="s sik"><b>${tl(tahsilat)}</b></td><td class="s sik">${top("iptal_tutar")?tl(top("iptal_tutar")):"—"}</td><td class="s sik">${hz.length?dkY(hz.reduce((t,x)=>t+(+x.ort_hazirlik_dk)*(+x.siparis||1),0)/hz.reduce((t,x)=>t+(+x.siparis||1),0)):"—"}</td><td class="s sik">${say(acik)}/${say(masa)} masa</td><td></td><td></td></tr></tfoot>`:""}</table></div></div>`;
+  const diger=P.subeler.filter(s=>s.rol!=="yonetici");
+  const digerHtml=diger.length?`<div class="bosluk"></div><div class="kart sifir"><div class="kart-bas"><div><h3>Yönetici olmadığınız şubeler</h3><p>Bu şubelerde rolünüz farklı; raporlarını yalnızca yöneticileri görür</p></div></div>
+   <div class="tablo-kap"><table class="tablo"><tbody>${diger.map(s=>`<tr><td><b>${esc(s.ad)}</b><span class="alt">${esc(s.slug)}</span></td><td>${esc(ROLLER[s.rol]||s.rol)}</td><td class="s">${s.id===C.isletmeId?`<span class="rozet nar">Buradasınız</span>`:`<button class="btn kucuk" data-e="subeGec" data-id="${esc(s.id)}">Geç</button>`}</td></tr>`).join("")}</tbody></table></div></div>`:"";
+  const tekSube=r.length<2?`<div class="bosluk"></div><div class="bilgi-kutu"><b>Yeni şube nasıl açılır?</b> “Yeni şube aç” ile adını ve masa sayısını yazın. Menü, kategoriler, ürün maliyetleri ve ayarlar bu şubeden kopyalanır; stoklar şubeye özeldir. Personeli Kullanıcılar sayfasından her şubeye ayrı rolle ekleyebilirsiniz; aynı kişi bir şubede yönetici, diğerinde garson olabilir.</div>`:"";
+  return ust+`<div class="izgara i4">${k1}${k2}${k3}${k4}</div><div class="bosluk"></div>${grafikHtml}${tablo}${digerHtml}${tekSube}
+   <p class="not">Tarihler her şubenin kendi saat dilimine göredir. Ciro iptal edilen kalemleri içermez; tahsilat kasada alınan ödemelerdir. “Şu an” sütunu son 12 saatin açık masa, bekleyen sipariş ve çağrılarını gösterir. Abonelik bilgisi yalnızca gösterim içindir, ödeme alınmaz.</p>`;
+ }});
+EYLEM.sbAralik=el=>{P.sb.aralik=el.dataset.a;P.sb.veri=null;ciz(true);subeRaporYukle().then(()=>ciz(true))};
+EYLEM.sbCsv=()=>{const v=P.sb.veri;if(!v||!v.r)return;
+  csv(`paceqr-subeler-${v.b}_${v.s}.csv`,[["sube","baglanti","ciro","iptal","siparis","adisyon","tahsilat","ort_hazirlik_dk","masa","acik_masa","bekleyen_siparis","acik_cagri","plan","durum"]].concat(v.r.map(x=>[x.ad,x.slug,x.ciro,x.iptal_tutar,x.siparis,x.adisyon,x.tahsilat,x.ort_hazirlik_dk==null?"":x.ort_hazirlik_dk,x.masa,x.acik_masa,x.bekleyen_siparis,x.acik_cagri,x.plan||"",x.durum||""])))};
+// Yeni şube: aktif şubeden menü, kategoriler, maliyetler ve ayarlar kopyalanabilir
+EYLEM.sbYeni=()=>{
+  if(!yonetici())return;
+  const ad=AM.VENUE||"Bu şube",masa=(D.masaListesi||[]).length||10;
+  modal(`<h3>Yeni şube aç</h3><p class="alt-yazi">Yeni şubenin yöneticisi siz olursunuz. Açtıktan sonra şubeye geçip masaların QR kodlarını basabilir, personeli ekleyebilirsiniz.</p>
+   <div class="alan"><label class="et" for="sbAd">Şube adı</label><input id="sbAd" maxlength="80" placeholder="Örn. ${esc(ad)} Moda" autocomplete="off"></div>
+   <div class="form2"><div class="alan"><label class="et" for="sbSlug">Bağlantı adı</label><input id="sbSlug" maxlength="40" placeholder="ornek-moda" autocomplete="off" spellcheck="false"><span class="not" id="sbOrnek">Müşteri menüsünün adresinde görünür.</span></div>
+    <div class="alan"><label class="et" for="sbMasa">Masa sayısı</label><input id="sbMasa" type="number" min="1" max="300" step="1" inputmode="numeric" value="${masa}"></div></div>
+   <label class="secim-kart on" id="sbKopK"><input type="checkbox" id="sbKop" checked><span><b>${esc(ad)} şubesinden kopyala</b><small>Menü (fiyat, resim, alerjen), kategoriler, ürün maliyetleri ve ayarlar (logo, renk, KDV, çalışma saatleri, sipariş onayı, hedefler) kopyalanır. Telefon, adres ve Wi-Fi bilgileri kopyalanmaz. Stoklar şubeye özeldir: günlük porsiyonu tanımlı ürünler o sayıyla, diğerleri 0 ile başlar.</small></span></label>
+   <p class="not" style="margin:12px 0 0">Abonelik: aynı plan, 30 günlük deneme olarak görünür (ödeme alınmaz).</p>
+   <p class="hata-yazi" id="sbH" role="alert"></p>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" data-e="sbOlustur">Şubeyi aç</button></div>`);
+  let elle=false;const a=$("sbAd"),sl=$("sbSlug"),o=()=>{$("sbOrnek").innerHTML=sl.value?`Menü adresi: …?isletme=<b>${esc(sl.value)}</b>`:"Müşteri menüsünün adresinde görünür."};
+  a.oninput=()=>{if(!elle){sl.value=slugYap(a.value);o()}};
+  sl.oninput=()=>{elle=true;const x=slugYap(sl.value);if(x!==sl.value)sl.value=x;o()};
+  $("sbKop").onchange=e=>$("sbKopK").classList.toggle("on",e.target.checked);
+};
+EYLEM.sbOlustur=async el=>{
+  const h=$("sbH"),p={p_ad:$("sbAd").value.trim(),p_slug:$("sbSlug").value.trim(),p_masa_sayisi:Math.round(+$("sbMasa").value||0),p_kopyala:$("sbKop").checked};h.textContent="";
+  if(!p.p_ad){h.textContent="Şube adını yazın.";$("sbAd").focus();return}
+  if(!/^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(p.p_slug)){h.textContent="Bağlantı adı 3-40 karakter olmalı; küçük harf, rakam ve tire kullanın.";$("sbSlug").focus();return}
+  if(!(p.p_masa_sayisi>=1&&p.p_masa_sayisi<=300)){h.textContent="Masa sayısı 1 ile 300 arasında olmalı.";$("sbMasa").focus();return}
+  el.disabled=true;
+  try{
+    const id=await rpc("sube_olustur",p);
+    await subelerYukle();if(P.aktif==="subeler"){P.sb.veri=null;subeRaporYukle().then(()=>ciz(true))}navCiz();
+    modal(`<h3>${esc(p.p_ad)} açıldı</h3><p class="alt-yazi">${p.p_kopyala?"Menü, kategoriler, maliyetler ve ayarlar kopyalandı. ":""}${p.p_masa_sayisi} masa hazır. Şubeye geçip Masalar sayfasından QR kodlarını basabilir, Kullanıcılar sayfasından personel ekleyebilirsiniz.</p>
+     <div class="modal-alt"><button class="btn" data-e="kapat">Burada kal</button><button class="btn ana" data-e="subeGec" data-id="${esc(id)}">${esc(p.p_ad)} şubesine geç</button></div>`,{odaksiz:true});
+  }catch(e){el.disabled=false;h.textContent=e.message}
+};
+
+// =====================================================================
 // MASALAR VE QR KODLARI
 // =====================================================================
 P.ms={liste:null};
@@ -469,7 +565,7 @@ sayfa("kullanicilar",{baslik:"Kullanıcılar ve yetkiler",ikon:"yetki",roller:["
  ciz:()=>{
   const K=P.ku;if(!K.liste)return yukleniyor();const ben=P.kullanici&&P.kullanici.id;
   const rolSec=(p)=>`<select data-d="kuRol" data-id="${esc(p.user_id)}" style="width:auto" aria-label="${esc(p.email)} rolü">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${p.rol===k?"selected":""}>${v}</option>`).join("")}</select>`;
-  return `<div class="sayfa-bas"><div><h2>Kullanıcılar ve yetkiler</h2><p>Panele, garson ve mutfak ekranlarına giriş yapan hesaplar. Her kişi kendi e-postası ve şifresiyle girer; ne görebileceğini rolü belirler.</p></div></div>
+  return `<div class="sayfa-bas"><div><h2>Kullanıcılar ve yetkiler</h2><p>Panele, garson ve mutfak ekranlarına giriş yapan hesaplar. Her kişi kendi e-postası ve şifresiyle girer; ne görebileceğini rolü belirler.${P.subeler.length>1?` Bu liste yalnızca <b>${esc(AM.VENUE||"")}</b> şubesi içindir; aynı kişi başka şubede farklı rolle çalışabilir.`:""}</p></div></div>
    <div class="izgara i21">
     <div class="kart sifir"><div class="kart-bas"><div><h3>Hesaplar</h3><p>${K.liste.length} kullanıcı</p></div></div>
      <div class="tablo-kap"><table class="tablo"><thead><tr><th>E-posta</th><th>Rol</th><th>Son giriş</th><th></th></tr></thead><tbody>${K.liste.map(p=>`<tr><td><b>${esc(p.email)}</b>${p.user_id===ben?` <span class="rozet nar">Siz</span>`:""}</td><td>${rolSec(p)}</td><td class="sik">${p.son_giris?once(Date.parse(p.son_giris)):"Hiç girmedi"}</td><td class="s">${p.user_id===ben?"":`<button class="btn kucuk ince tehlike" data-e="kuCikar" data-id="${esc(p.user_id)}" data-eposta="${esc(p.email)}">Çıkar</button>`}</td></tr>`).join("")}</tbody></table></div>
@@ -492,7 +588,7 @@ EYLEM.kuDavet=async el=>{
 };
 DEGIS.kuRol=async el=>{const p=(P.ku.liste||[]).find(x=>x.user_id===el.dataset.id);if(!p)return;const eski=p.rol,yeni=el.value;el.disabled=true;
   try{await rpc("personel_rol",{p_user:p.user_id,p_rol:yeni});p.rol=yeni;bildir(`${p.email}: ${ROLLER[yeni]}`)}catch(e){el.value=eski;hataGoster(e)}finally{el.disabled=false}};
-EYLEM.kuCikar=el=>onay("Kullanıcı çıkarılsın mı?",`${el.dataset.eposta} artık bu işletmenin paneline, garson ve mutfak ekranlarına giremez. Hesabı silinmez; isterseniz tekrar davet edebilirsiniz.`,"Çıkar",async()=>{await rpc("personel_cikar",{p_user:el.dataset.id});await kullaniciYukle();bildir("Kullanıcı çıkarıldı");ciz(true)});
+EYLEM.kuCikar=el=>onay("Kullanıcı çıkarılsın mı?",`${el.dataset.eposta} artık ${P.subeler.length>1?"bu şubenin":"bu işletmenin"} paneline, garson ve mutfak ekranlarına giremez. Hesabı silinmez; isterseniz tekrar davet edebilirsiniz.`,"Çıkar",async()=>{await rpc("personel_cikar",{p_user:el.dataset.id});await kullaniciYukle();bildir("Kullanıcı çıkarıldı");ciz(true)});
 EYLEM.davetIptal=el=>onay("Davet iptal edilsin mi?",`${el.dataset.eposta} için bekleyen davet silinir.`,"Daveti iptal et",async()=>{await sorgu(C.sb.from("personel_davetleri").delete().eq("isletme_id",C.isletmeId).eq("email",el.dataset.eposta));await kullaniciYukle();bildir("Davet iptal edildi");ciz(true)});
 
 // =====================================================================

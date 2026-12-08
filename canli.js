@@ -103,6 +103,9 @@
     ["eposta_gecersiz", "E-posta adresini kontrol edin."],
     ["eposta_onayli_degil", "Önce e-postanıza gelen onay bağlantısına tıklayın, sonra tekrar giriş yapın."],
     ["zaten_isletmede", "Bu hesap zaten bir işletmeye bağlı."],
+    ["sube_yetkisi_yok", "Bu şubede çalışmıyorsunuz. Şube listesini yenileyip tekrar deneyin."],
+    ["sube_siniri", "Bir hesapla en fazla 50 şube yönetilebilir."],
+    ["sube_gunluk_sinir", "Bir günde en fazla 5 şube açılabilir. Yarın tekrar deneyin."],
     ["slug_kullanimda", "Bu bağlantı adı kullanılıyor; başka bir ad deneyin."],
     ["slug_gecersiz", "Bağlantı adı 3-40 karakter olmalı; yalnızca küçük harf, rakam ve tire kullanın."],
     ["masa_sayisi_gecersiz", "Masa sayısı 1 ile 300 arasında olmalı."],
@@ -143,6 +146,20 @@
     ["duplicate key", "Bu numara zaten kullanılıyor."],
     ["Failed to fetch", "İnternet bağlantısı yok gibi görünüyor."]
   ];
+  // Şube değiştir (personel): sunucuda bu cihazın şubesi değişir, aynı tarayıcıdaki diğer PaceQR sekmeleri de yenilenir
+  var SUBE_ANAHTAR = "paceqr.sube";
+  C.subeler = [];
+  C.subeSec = function (id) {
+    return C.rpc("isletme_sec", { p_isletme: id }).then(function () {
+      try { localStorage.setItem(SUBE_ANAHTAR, id + "|" + Date.now()); } catch (e) {}
+      location.reload();
+    });
+  };
+  window.addEventListener("storage", function (e) {
+    if (e.key !== SUBE_ANAHTAR || !e.newValue || rol !== "personel" || !C.isletmeId) return;
+    if (e.newValue.split("|")[0] !== C.isletmeId) location.reload();
+  });
+
   C.hataMesaji = function (h) {
     var m = String((h && (h.message || h.details)) || h || "");
     for (var i = 0; i < HATALAR.length; i++) if (m.indexOf(HATALAR[i][0]) >= 0) return HATALAR[i][1];
@@ -443,10 +460,14 @@
               oturum = null;
               return sb.auth.signOut().then(function () { return dene("Bu hesap bir işletmeye tanımlı değil. Yöneticinize danışın."); });
             }
+            // Birden çok şubede çalışan kişi: ilk satır bu cihazda seçili şube (benim_isletmem sıralar)
             isletmeId = x.data[0].id;
             C.isletmeId = isletmeId;
             C.rol = x.data[0].rol;
+            C.subeler = x.data.map(function (r) { return { id: r.id, slug: r.slug, ad: r.ad, rol: r.rol }; });
             AM.VENUE = x.data[0].ad;
+            // Seçimi bu cihaza sabitle: aynı hesapla başka cihazda şube değiştirmek bu ekranı etkilemesin
+            if (C.subeler.length > 1) sb.rpc("isletme_sec", { p_isletme: isletmeId }).then(function () {}, function () {});
             // Giriş yapan personel (çağrı üstlenme gibi "bende mi?" kontrolleri için)
             return sb.auth.getSession().then(function (o) {
               var u = o && o.data && o.data.session && o.data.session.user;

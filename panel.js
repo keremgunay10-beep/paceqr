@@ -78,12 +78,14 @@ const IK={
  kilit:'<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
  posta:'<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
  saat:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
- kisi:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.5-6 7-6s6.2 2.2 7 6"/>'
+ kisi:'<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c.8-3.8 3.5-6 7-6s6.2 2.2 7 6"/>',
+ sube:'<path d="M4 9.5 5.5 4.5h13L20 9.5"/><path d="M4 9.5c0 1.4 1.1 2.5 2.7 2.5s2.6-1.1 2.6-2.5c0 1.4 1.1 2.5 2.7 2.5s2.7-1.1 2.7-2.5c0 1.4 1 2.5 2.6 2.5S20 10.9 20 9.5"/><path d="M5.5 12v7.5h13V12"/><path d="M10 19.5v-4h4v4"/>',
+ degis:'<path d="m8 9 4-4 4 4"/><path d="m8 15 4 4 4-4"/>'
 };
 const ik=(ad,sinif)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${sinif?` class="${sinif}"`:""}>${IK[ad]||""}</svg>`;
 
 // ---------- durum ----------
-const P={sayfalar:{},aktif:"ana",hazir:false,kullanici:null,platform:false,abonelik:null,planlar:null,bekleyen:false};
+const P={sayfalar:{},aktif:"ana",hazir:false,kullanici:null,platform:false,abonelik:null,planlar:null,bekleyen:false,subeler:[]};
 const V={menu:[],orders:[],events:[],urun:new Map()};
 const D={masaListesi:null,masaZaman:0,bugunRapor:null,bugunRaporZaman:0};
 function tazele(){
@@ -381,7 +383,7 @@ const NAV=[
  {grup:"Menü ve stok",s:["menu","stok"]},
  {grup:"Finans ve analiz",s:["finans","raporlar","doluluk","hizmet"]},
  {grup:"Ekip",s:["calisanlar","kullanicilar"]},
- {grup:"İşletme",s:["masalar","ayarlar","denetim"]},
+ {grup:"İşletme",s:["subeler","masalar","ayarlar","denetim"]},
  {grup:"Hesap",s:["hesap","platform"]}
 ];
 function izinli(ad){const s=P.sayfalar[ad];if(!s)return false;if(ad==="platform")return P.platform;return !s.roller||s.roller.includes(C.rol)}
@@ -393,7 +395,9 @@ function navCiz(){
   n.innerHTML=NAV.map(g=>{const s=g.s.filter(izinli);if(!s.length)return "";
     return (g.grup?`<h6>${esc(g.grup)}</h6>`:"")+s.map(a=>{const x=P.sayfalar[a];return `<a href="#${a}" class="${P.aktif===a?"on":""}" ${P.aktif===a?'aria-current="page"':""}>${ik(x.ikon)}<span>${esc(x.baslik)}</span>${rozet[a]?`<span class="say">${rozet[a]}</span>`:""}</a>`}).join("")}).join("")+
    `<h6>Ekranlar</h6><a href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}<span>Mutfak ekranı</span>${ik("dis","dis")}</a><a href="garson.html" target="_blank" rel="noopener">${ik("garson")}<span>Garson ve kasa</span>${ik("dis","dis")}</a><a href="${esc(menuAdres(true))}" target="_blank" rel="noopener">${ik("telefon")}<span>Müşteri menüsü</span>${ik("dis","dis")}</a><a href="index.html" target="_blank" rel="noopener">${ik("site")}<span>Tanıtım sitesi</span>${ik("dis","dis")}</a>`;
-  const ib=$("isletmeKutu");if(ib){const a=ayar(),ad=AM.VENUE||"İşletme";ib.innerHTML=`<span class="logo" style="${a.renk?`background:${esc(a.renk)}`:""}">${a.logo?`<img src="${esc(a.logo)}" alt="">`:esc(ad.trim().charAt(0).toLocaleUpperCase("tr"))}</span><span style="min-width:0"><b>${esc(ad)}</b><small>${esc(ROLLER[C.rol]||C.rol||"")}${P.abonelik?" · "+esc(planAd(P.abonelik.plan)):""}</small></span>`}
+  const ib=$("isletmeKutu");if(ib){const a=ayar(),ad=AM.VENUE||"İşletme",d=subeDegisir(),n=P.subeler.length;
+    const h=`<span class="logo" style="${a.renk?`background:${esc(a.renk)}`:""}">${a.logo?`<img src="${esc(a.logo)}" alt="">`:esc(ad.trim().charAt(0).toLocaleUpperCase("tr"))}</span><span style="min-width:0;flex:1"><b>${esc(ad)}</b><small>${esc(ROLLER[C.rol]||C.rol||"")}${n>1?` · ${n} şube`:P.abonelik?" · "+esc(planAd(P.abonelik.plan)):""}</small></span>${d?ik("degis","degis"):""}`;
+    if(ib.dataset.h!==h+d){ib.dataset.h=h+d;ib.innerHTML=h;ib.disabled=!d;ib.title=d?(n>1?"Şube değiştir":"Şubeler"):"";ib.setAttribute("aria-label",d?`${ad}, şube değiştir`:ad)}}
   const t=cg+on?`(${cg+on}) `:"";document.title=t+(P.sayfalar[P.aktif]||{}).baslik+" · "+(AM.VENUE||"PaceQR")+" · PaceQR";
 }
 function canliRozet(){
@@ -405,7 +409,7 @@ function canliRozet(){
 }
 function iskelet(){
   $("kok").innerHTML=`<div class="uyg"><aside class="yan" id="yan" aria-label="Ana menü"><a class="marka" href="#ana"><span class="nok"></span>PaceQR</a>
-   <div class="isletme-kutu" id="isletmeKutu"></div><nav class="nav" id="nav"></nav>
+   <button type="button" class="isletme-kutu" id="isletmeKutu" data-e="subeSec"></button><nav class="nav" id="nav"></nav>
    <div class="yan-alt"><a class="kullanici" href="#hesap"><span class="avatar" id="avatar">?</span><span style="min-width:0"><b id="kAdi">Hesabım</b><small id="kRol"></small></span></a>
    <a class="kullanici" href="#" data-e="cikis">${ik("cikis")}<span>Çıkış yap</span></a></div></aside>
    <div class="perde" id="perde" hidden data-e="menuKapat"></div>
@@ -488,6 +492,17 @@ async function bugunRaporYukle(zorla){
   return D.bugunRapor;
 }
 const planAd=k=>((P.planlar||[]).find(p=>p.kod===k)||{}).ad||({pilot:"Pilot",baslangic:"Başlangıç",profesyonel:"Profesyonel",kurumsal:"Çok şubeli"}[k]||k||"");
+// Şubeler: kişinin çalıştığı tüm işletmeler (birden çok şube). Bekleyen davetler girişte kabul edilir.
+const subeDegisir=()=>P.subeler.length>1||yonetici();
+async function subelerYukle(){
+  const onceki=new Set((C.subeler||[]).map(s=>s.id));
+  try{await rpc("davet_kabul")}catch(e){}
+  try{P.subeler=(await rpc("isletmelerim"))||[]}
+  catch(e){P.subeler=(C.subeler||[]).map(s=>Object.assign({aktif:s.id===C.isletmeId},s))}
+  if(onceki.size)P.yeniSube=P.subeler.filter(s=>!onceki.has(s.id)).map(s=>s.ad);
+  return P.subeler;
+}
+const subeHarf=ad=>esc(String(ad||"?").trim().charAt(0).toLocaleUpperCase("tr"));
 async function abonelikYukle(){
   if(!yonetici())return;
   try{
@@ -822,12 +837,13 @@ function baslat(){
 async function acilis(){
   try{const u=await C.sb.auth.getUser();P.kullanici=u.data&&u.data.user}catch(e){}
   try{P.platform=!!(await rpc("platform_mi"))}catch(e){P.platform=false}
-  await abonelikYukle();
+  await Promise.all([abonelikYukle(),subelerYukle()]);
   iskelet();P.hazir=true;
   if(TOKEN_HASH)history.replaceState(null,"",location.pathname+location.search+"#ana");
   git(hashSayfa());
   setInterval(()=>{canliRozet();if(P.aktif==="ana"||P.aktif==="salon")cizPlanla(0)},30000);
   setInterval(canliRozet,4000);
   if(KURTARMA)setTimeout(()=>yeniSifreModal(true),300);
+  if(P.yeniSube&&P.yeniSube.length)setTimeout(()=>bildir(`${P.yeniSube.join(", ")} şubesine eklendiniz. Şube değiştirmek için sol üstteki işletme adına dokunun.`),600);
 }
 document.addEventListener("DOMContentLoaded",baslat);
