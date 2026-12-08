@@ -241,8 +241,8 @@ label.t{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
 <div class="toast" id="toast"></div>
 <div class="notice" id="notice" aria-live="polite"></div>
 
-<script src="ayarlar.js?v=20261208d"></script>
-<script src="canli.js?v=20261208d" data-rol="musteri"></script>
+<script src="ayarlar.js?v=20261208e"></script>
+<script src="canli.js?v=20261208e" data-rol="musteri"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -280,7 +280,7 @@ const AM={
  set(k,v){AM.mem[k]=v;try{localStorage.setItem(AM.K[k],JSON.stringify(v))}catch(e){}try{AM.bc&&AM.bc.postMessage(k)}catch(e){}},
  // Sipariş: {id,table,who,at,note,alg:[ad],status:new|prep|ready|served|cancelled,startAt,readyAt,servedAt,
  //           items:[{id,q,nt,done,x:null|{reason,at}}]}   x = iptal kaydı
- // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock",text}
+ // Bildirim: {id,at,to:"musteri"|"panel",table,type:"ready"|"cancel"|"served"|"waiter"|"stock"|"claim",text}
  event(to,table,type,text,extra){const ev=AM.get("events",[]);ev.push(Object.assign({id:AM.uid(),at:Date.now(),to,table,type,text},extra||{}));AM.set("events",ev.slice(-150))},
  seed(){
   const T=Date.now(),m=x=>T-x*60000,I=(id,q,nt)=>({id,q,nt:nt||"",done:false,x:null});
@@ -352,7 +352,7 @@ const SLBL={onay:"Garson onayı bekleniyor, onaylanınca mutfağa gider",new:"Mu
 function statusHtml(){return AM.get("orders",[]).filter(o=>String(o.table)===String(TABLE)&&o.who===nick&&SLBL[o.status]).map(o=>{const d=new Date(o.at);return `<div class="done${o.status==="ready"?" rdy":""}">Siparişiniz (${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}): ${SLBL[o.status]}</div>`}).join("")}
 function renderNotices(){
   const ev=AM.get("events",[]).filter(e=>e.to==="musteri"&&String(e.table)===String(TABLE)&&e.at>=loadT-600000&&!dismissed.has(e.id)).slice(-3);
-  $("notice").innerHTML=ev.map(e=>`<div class="nb ${e.type}" role="status"><div><b>${e.type==="ready"?"Hazır":e.type==="cancel"?"İptal":"Bilgi"}</b>${e.who&&e.who!==nick?esc(e.who)+" için: ":""}${esc(e.text)}</div><button data-dn="${e.id}" aria-label="Kapat">✕</button></div>`).join("");
+  $("notice").innerHTML=ev.map(e=>`<div class="nb ${e.type}" role="status"><div><b>${e.type==="ready"?"Hazır":e.type==="cancel"?"İptal":e.type==="claim"?"Garson":"Bilgi"}</b>${e.who&&e.who!==nick?esc(e.who)+" için: ":""}${esc(e.text)}</div><button data-dn="${e.id}" aria-label="Kapat">✕</button></div>`).join("");
   ev.forEach(e=>{if(!renderNotices.seen.has(e.id)){renderNotices.seen.add(e.id);try{navigator.vibrate&&navigator.vibrate(200)}catch(_){}}});
 }
 renderNotices.seen=new Set();

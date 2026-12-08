@@ -129,6 +129,11 @@
     ["liste_cok_uzun", "Tek seferde en fazla 500 ürün girilebilir."],
     ["onay_tutar_gecersiz", "Onay tutarı 0 ile 1.000.000 ₺ arasında olmalı."],
     ["onay_gecersiz", "Sipariş onayı ayarı geçersiz."],
+    ["cagri_ustlenildi", "Bu çağrıyı başka biri üstlendi."],
+    ["cagri_baskasinda", "Bu çağrı başka birinde; yalnızca üstlenen kişi ya da yönetici bırakabilir."],
+    ["cagri_kapali", "Bu çağrı kapanmış."],
+    ["cagri_yok", "Çağrı bulunamadı."],
+    ["hedef_gecersiz", "Hazırlık hedefi 1-240 dk, çağrı yanıtı hedefi 1-60 dk olmalı."],
     ["Invalid login credentials", "E-posta ya da şifre hatalı."],
     ["Email not confirmed", "E-posta adresiniz henüz onaylanmamış. Gelen kutunuzdaki bağlantıya tıklayın."],
     ["User already registered", "Bu e-postayla zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
@@ -442,7 +447,13 @@
             C.isletmeId = isletmeId;
             C.rol = x.data[0].rol;
             AM.VENUE = x.data[0].ad;
-            return C.isletmeYenile();
+            // Giriş yapan personel (çağrı üstlenme gibi "bende mi?" kontrolleri için)
+            return sb.auth.getSession().then(function (o) {
+              var u = o && o.data && o.data.session && o.data.session.user;
+              C.uid = u ? u.id : null;
+              C.kullaniciAd = u && u.email ? u.email.split("@")[0] : "Personel";
+              return C.isletmeYenile();
+            });
           });
         };
         return dene();
