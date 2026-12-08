@@ -1,0 +1,539 @@
+// PaceQR · İşletme paneli · yönetim sayfaları
+// Menü, stok, masalar ve QR, kullanıcılar, ayarlar, denetim kaydı.
+// panel.js'ten sonra yüklenir; onun yardımcılarını (sayfa, EYLEM, modal, rpc, sorgu, grafik…) kullanır.
+"use strict";
+
+// =====================================================================
+// ORTAK YARDIMCILAR
+// =====================================================================
+const KATL=()=>AM.KAT&&AM.KAT.length?AM.KAT:(AM.CATS||[]).map((ad,id)=>({id,ad,istasyon:id===4?"bar":"mutfak"}));
+const katAd=id=>{const k=KATL().find(k=>k.id===+id);return k?k.ad:"Kategorisiz"};
+const kisalt=(s,n)=>{s=String(s||"");return s.length>n?s.slice(0,n-1).trimEnd()+"…":s};
+const esikStok=()=>Math.max(0,ayar().stok_uyari==null?3:+ayar().stok_uyari);
+function stokDurum(x){const st=+x.st||0;if(x.off)return ["kapali","Satışa kapalı",""];if(st<=0)return ["bitti","Tükendi","kritik"];if(st<=esikStok())return ["az","Azaldı","uyari"];return ["var","Yeterli",""]}
+// Resmi tarayıcıda küçült (JPEG). Logoda şeffaf zemin beyaz olur.
+function kucult(f,max,beyaz){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||800)/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const g=c.getContext("2d");if(beyaz){g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height)}g.drawImage(im,0,0,c.width,c.height);c.toBlob(b=>b?ok(b):no(new Error("Resim okunamadı")),"image/jpeg",.84);URL.revokeObjectURL(im.src)};im.onerror=()=>no(new Error("Resim okunamadı; JPEG ya da PNG deneyin."));im.src=URL.createObjectURL(f)})}
+const qrAdres=m=>{const u=new URL("musteri-menu.html",location.href);return u.origin+u.pathname+`?isletme=${encodeURIComponent(slug())}&masa=${m.no}&k=${m.anahtar}`};
+function qrSvg(metin,boy){const q=qrcode(0,"M");q.addData(metin);q.make();return q.createSvgTag({cellSize:boy||4,margin:2,scalable:true})}
+async function kopyala(metin){try{await navigator.clipboard.writeText(metin);bildir("Kopyalandı")}catch(e){bildir("Kopyalanamadı; bağlantıyı elle seçip kopyalayın",true)}}
+EYLEM.kopyala=el=>kopyala(el.dataset.metin||"");
+EYLEM.yok=()=>{};
+// Ürün maliyetleri (yalnızca yönetici görür)
+P.maliyet=null;
+async function maliyetYukle(zorla){
+  if(!yonetici())return;if(P.maliyet&&!zorla)return;
+  try{const r=await sorgu(C.sb.from("urun_maliyetleri").select("urun_id,maliyet").eq("isletme_id",C.isletmeId));P.maliyet=new Map(r.map(x=>[+x.urun_id,+x.maliyet]))}
+  catch(e){console.warn(e);P.maliyet=P.maliyet||new Map()}
+}
+const maliyet=id=>P.maliyet&&P.maliyet.has(+id)?P.maliyet.get(+id):null;
+const marj=(p,m)=>m==null||!(p>0)?null:(p-m)/p*100;
+const marjSinif=x=>x>=65?"iyi":x>=45?"orta":"zayif";
+const marjHtml=(p,m)=>{const x=marj(p,m);return x==null?`<span class="not">—</span>`:`<span class="marj ${marjSinif(x)}">%${say(x,0)}</span>`};
+// İşletme bilgisini sunucudan tazele ve ekranı yeniden çiz
+async function isletmeTazele(){await C.isletmeYenile();tazele();navCiz()}
+
+// =====================================================================
+// MENÜ (ürünler, fiyat, maliyet, alerjen, resim; sağda canlı müşteri önizlemesi)
+// =====================================================================
+P.mn={ara:"",kat:"tum"};
+function menuSayac(){
+  const ms=V.menu,e=esikStok();
+  return {tum:ms.length,satista:ms.filter(x=>!x.off&&(+x.st||0)>0).length,kapali:ms.filter(x=>x.off).length,
+    tukenen:ms.filter(x=>!x.off&&(+x.st||0)<=0).length,az:ms.filter(x=>!x.off&&(+x.st||0)>0&&(+x.st||0)<=e).length,
+    maliyetsiz:yonetici()&&P.maliyet?ms.filter(x=>maliyet(x.id)==null).length:0};
+}
+function menuCipler(){
+  const s=menuSayac(),f=P.mn.kat;
+  const l=[["tum","Tümü",s.tum],...KATL().map(k=>[String(k.id),k.ad,V.menu.filter(x=>+x.c===k.id).length]),["kapali","Satışa kapalı",s.kapali],["tukenen","Tükenen",s.tukenen]];
+  if(s.maliyetsiz)l.push(["maliyetsiz","Maliyeti girilmemiş",s.maliyetsiz]);
+  return l.map(c=>`<button class="cip${f===c[0]?" on":""}" data-e="menuFiltre" data-f="${esc(c[0])}">${esc(c[1])} · ${c[2]}</button>`).join("");
+}
+function menuSatir(x){
+  const d=stokDurum(x),m=maliyet(x.id),mal=yonetici()&&P.maliyet,alg=(x.a||[]);
+  const ek=[x.rc?`${ik("yildiz","yildiz")} ${say(x.r,1)} (${x.rc})`:"",alg.length?`<span title="${esc(alg.map(k=>AM.ALG[k]||k).join(", "))}">${alg.length} alerjen</span>`:"",x.ic?"bileşen var":"",x.kcal?esc(x.kcal)+" kcal":""].filter(Boolean).join(" · ");
+  return `<tr><td><button type="button" class="urun-ad bos-dugme" data-e="urunDuzen" data-id="${x.id}"><span class="ph">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:ik("tabak")}</span><span style="min-width:0"><b>${esc(x.n)}</b><span class="alt">${esc(kisalt(x.d||"",70))||"&nbsp;"}</span>${ek?`<span class="alt urun-ek">${ek}</span>`:""}</span></button></td>
+   <td class="s sik"><b>${tl(x.p)}</b></td>
+   ${mal?`<td class="s sik">${m==null?`<button class="btn kucuk ince" data-e="urunDuzen" data-id="${x.id}">Maliyet gir</button>`:`${tl(m)}<br>${marjHtml(+x.p,m)}`}</td>`:""}
+   <td class="s sik">${d[2]?`<span class="rozet ${d[2]}">${esc(x.st)} · ${d[1]}</span>`:`<span class="sayi">${esc(x.st==null?"—":x.st)}</span>`}</td>
+   <td class="s"><label class="anahtar" title="Satışta"><input type="checkbox" data-d="urunSatis" data-id="${x.id}" ${x.off?"":"checked"} aria-label="${esc(x.n)} satışta"><i></i></label></td>
+   <td class="s"><button class="btn kucuk ince ikon" data-e="urunDuzen" data-id="${x.id}" aria-label="${esc(x.n)} düzenle">${ik("kalem")}</button></td></tr>`;
+}
+function menuListe(){
+  const ara=P.mn.ara.trim().toLocaleLowerCase("tr"),f=P.mn.kat,s=menuSayac(),mal=yonetici()&&P.maliyet;
+  const uy=x=>(!ara||(x.n+" "+(x.d||"")+" "+(x.t||[]).join(" ")+" "+(x.ic||"")).toLocaleLowerCase("tr").includes(ara))&&
+    (f==="tum"||(f==="kapali"&&x.off)||(f==="tukenen"&&!x.off&&(+x.st||0)<=0)||(f==="maliyetsiz"&&maliyet(x.id)==null)||String(x.c)===f);
+  const ks=KATL(),ids=new Set(ks.map(k=>k.id));
+  const gruplar=ks.map(k=>({k,ur:V.menu.filter(x=>+x.c===k.id&&uy(x))}));
+  const diger=V.menu.filter(x=>!ids.has(+x.c)&&uy(x));if(diger.length)gruplar.push({k:{id:null,ad:"Kategorisi olmayan"},ur:diger});
+  const ml=V.menu.map(x=>marj(+x.p,maliyet(x.id))).filter(x=>x!=null),ort=ml.length?ml.reduce((a,b)=>a+b,0)/ml.length:null;
+  let h=`<div class="izgara i4" style="margin-bottom:6px">
+   <div class="stat"><span class="et">${ik("menu")}Ürün</span><span class="deger">${s.tum}</span><span class="alt">${s.satista} ürün satışta</span></div>
+   <button type="button" class="stat" data-e="menuFiltre" data-f="tukenen"><span class="et">${ik("stok")}Tükenen</span><span class="deger">${s.tukenen}</span><span class="alt">${s.az?s.az+" üründe stok azaldı":"Azalan stok yok"}</span></button>
+   <button type="button" class="stat" data-e="menuFiltre" data-f="kapali"><span class="et">${ik("kilit")}Satışa kapalı</span><span class="deger">${s.kapali}</span><span class="alt">Menüde "Tükendi" görünür</span></button>
+   <div class="stat"><span class="et">${ik("finans")}Ortalama kâr marjı</span><span class="deger">${ort==null?"—":"%"+say(ort,0)}</span><span class="alt">${mal?(s.maliyetsiz?s.maliyetsiz+" ürünün maliyeti girilmemiş":"Tüm ürünlerin maliyeti girili"):"Maliyet girince hesaplanır"}</span></div></div>`;
+  if(!V.menu.length)return h+`<div class="kart">${bosDurum("menu","Menünüz boş","İlk ürününüzü ekleyin; müşteri menüsünde ve mutfak ekranında hemen görünür.",`<button class="btn ana" data-e="urunYeni">${ik("arti")}Yeni ürün</button>`)}</div>`;
+  const bulunan=gruplar.reduce((t,g)=>t+g.ur.length,0);
+  if(!bulunan)return h+`<div class="kart">${bosDurum("ara","Eşleşen ürün yok","Aramayı ya da filtreyi değiştirin.")}</div>`;
+  h+=gruplar.filter(g=>g.ur.length||(f==="tum"&&!ara&&g.k.id!=null)).map(g=>`<div class="kategori-bas"><h3>${esc(g.k.ad)}</h3><span class="rozet">${g.ur.length} ürün</span>${g.k.id==null?"":g.k.istasyon==="bar"?`<span class="rozet bilgi">Bar</span>`:`<span class="rozet">Mutfak</span>`}${g.k.id!=null?`<button class="btn kucuk ince" style="margin-left:auto" data-e="urunYeni" data-k="${g.k.id}">${ik("arti")}Bu kategoriye ekle</button>`:""}</div>
+   ${g.ur.length?`<div class="kart sifir"><div class="tablo-kap"><table class="tablo menu-tablo"><colgroup><col><col style="width:88px">${mal?`<col style="width:112px">`:""}<col style="width:112px"><col style="width:76px"><col style="width:52px"></colgroup><thead><tr><th>Ürün</th><th class="s">Fiyat</th>${mal?`<th class="s">Maliyet · marj</th>`:""}<th class="s">Stok</th><th class="s">Satışta</th><th></th></tr></thead><tbody>${g.ur.map(menuSatir).join("")}</tbody></table></div></div>`:`<p class="not" style="margin:0 0 6px">Bu kategoride ürün yok.</p>`}`).join("");
+  return h;
+}
+function menuParcalari(){const l=$("menuListe");if(l)l.innerHTML=menuListe();const c=$("menuCipler");if(c)c.innerHTML=menuCipler()}
+sayfa("menu",{baslik:"Menü",ikon:"menu",roller:["yonetici"],
+ yukle:()=>maliyetYukle(),
+ ciz:()=>`<div class="sayfa-bas"><div><h2>Menü</h2><p>Ürünler, fiyatlar, resimler, alerjenler ve maliyetler. Her değişiklik müşteri menüsüne ve mutfak ekranına anında yansır; sağdaki telefon müşterinin gördüğü canlı menüdür.</p></div>
+   <div class="btn-grup"><button class="btn" data-e="kategoriDuzen">${ik("ayar")}Kategoriler</button><button class="btn" data-e="topluFiyat">${ik("finans")}Toplu fiyat</button><button class="btn" data-e="menuCsv">${ik("indir")}CSV</button><button class="btn ana" data-e="urunYeni">${ik("arti")}Yeni ürün</button></div></div>
+   <div class="menu-duzen"><div style="min-width:0">
+    <div class="araclar"><input type="search" placeholder="Ürün, açıklama ya da etiket ara" value="${esc(P.mn.ara)}" data-i="menuAra" style="max-width:300px" aria-label="Menüde ara"><div class="cipler" id="menuCipler">${menuCipler()}</div></div>
+    <div id="menuListe">${menuListe()}</div></div>
+    <aside class="onizleme" aria-label="Canlı önizleme"><div class="telefon"><iframe id="onizlemeCerceve" src="${esc(menuAdres(true))}" title="Müşteri menüsü önizlemesi" loading="lazy"></iframe></div>
+     <p class="not" style="text-align:center;margin-top:10px">Canlı önizleme · <a href="${esc(menuAdres(true))}" target="_blank" rel="noopener">yeni sekmede aç</a> · <a href="#" data-e="onizlemeYenile">yenile</a></p></aside></div>`,
+ yerinde:menuParcalari,yazarkenDe:true
+});
+YAZ.menuAra=el=>{P.mn.ara=el.value;clearTimeout(P.mnZ);P.mnZ=setTimeout(()=>{const l=$("menuListe");if(l)l.innerHTML=menuListe()},150)};
+EYLEM.menuFiltre=el=>{P.mn.kat=P.mn.kat===el.dataset.f&&el.dataset.f!=="tum"?"tum":el.dataset.f;menuParcalari()};
+EYLEM.onizlemeYenile=()=>{const f=$("onizlemeCerceve");if(f)f.src=f.src};
+EYLEM.urunYeni=el=>urunFormu(null,el.dataset.k);
+EYLEM.urunDuzen=el=>{const x=urun(el.dataset.id);if(x)urunFormu(x)};
+DEGIS.urunSatis=async el=>{
+  const id=+el.dataset.id,x=urun(id);if(!x)return;const off=!el.checked;el.disabled=true;
+  try{await sorgu(C.sb.from("menu_urunleri").update({veri:Object.assign({},x,{off})}).eq("isletme_id",C.isletmeId).eq("id",id));bildir(`"${x.n}" ${off?"satışa kapatıldı":"satışa açıldı"}`);await C.yenile()}
+  catch(e){el.checked=!off;hataGoster(e)}finally{el.disabled=false}
+};
+function urunFormu(x,varsayilanKat){
+  const yeni=!x;
+  x=x||{id:V.menu.reduce((m,y)=>Math.max(m,+y.id||0),0)+1,c:varsayilanKat!=null&&varsayilanKat!==""?+varsayilanKat:(KATL()[0]||{id:0}).id,n:"",d:"",p:"",st:20,off:false,a:[],t:[]};
+  const m0=maliyet(x.id),st0=x.st;let img=x.img||"";
+  const mdl=modal(`<h3>${yeni?"Yeni ürün":"Ürünü düzenle"}</h3>
+   <div style="display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap">
+    <div><div class="resim-on" id="fImgOn">${img?`<img src="${esc(img)}" alt="">`:ik("tabak")}</div>
+     <div class="btn-grup" style="margin-top:8px"><label class="btn kucuk" style="cursor:pointer">${ik("arti")}Resim<input type="file" id="fImg" accept="image/*" hidden></label><button type="button" class="btn kucuk ince" id="fImgSil" ${img?"":"hidden"}>Kaldır</button></div></div>
+    <div style="flex:1;min-width:240px">
+     <div class="alan"><label class="et" for="fN">Ürün adı</label><input id="fN" maxlength="80" value="${esc(x.n)}" required></div>
+     <div class="${yonetici()?"form3":"form2"}">
+      <div class="alan"><label class="et" for="fP">Satış fiyatı (₺)</label><input id="fP" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(x.p)}" data-i="fMarj"></div>
+      ${yonetici()?`<div class="alan"><label class="et" for="fM">Maliyet (₺)</label><input id="fM" type="number" min="0" step="0.01" inputmode="decimal" value="${m0==null?"":esc(m0)}" data-i="fMarj" placeholder="İsteğe bağlı"></div>`:""}
+      <div class="alan"><label class="et" for="fS">Stok (porsiyon)</label><input id="fS" type="number" min="0" step="1" inputmode="numeric" value="${esc(x.st==null?"":x.st)}"></div>
+     </div><p class="ipucu" id="fMarjYazi" style="margin:-6px 0 8px"></p></div></div>
+   <div class="form2">
+    <div class="alan"><label class="et" for="fC">Kategori</label><select id="fC">${KATL().map(k=>`<option value="${k.id}" ${k.id===+x.c?"selected":""}>${esc(k.ad)}${k.istasyon==="bar"?" (bar)":""}</option>`).join("")}</select></div>
+    <div class="alan"><label class="et" for="fT">Etiketler</label><input id="fT" value="${esc((x.t||[]).join(", "))}" placeholder="hafif, vejetaryen, acı"><p class="ipucu">Virgülle ayırın. Menü asistanı öneri yaparken kullanır.</p></div>
+   </div>
+   <div class="alan"><label class="et" for="fD">Açıklama</label><textarea id="fD" maxlength="240" rows="2" placeholder="Müşteri menüsünde ürün adının altında görünür">${esc(x.d||"")}</textarea></div>
+   <div class="form2">
+    <div class="alan"><label class="et" for="fIc">İçindekiler (bileşenler)</label><textarea id="fIc" maxlength="400" rows="2" placeholder="Örn. dana kıyma, soğan, ekmek içi, baharat">${esc(x.ic||"")}</textarea><p class="ipucu">Müşteri menüsünde ürün ayrıntısında gösterilir.</p></div>
+    <div class="alan"><label class="et" for="fK">Enerji (kcal / porsiyon)</label><input id="fK" type="number" min="0" max="5000" step="1" value="${esc(x.kcal==null?"":x.kcal)}" placeholder="İsteğe bağlı"></div>
+   </div>
+   <div class="alan"><span class="et">Alerjenler</span><div class="alerjen">${Object.entries(AM.ALG).map(([k,ad])=>`<label class="secim"><input type="checkbox" class="fA" value="${k}" ${(x.a||[]).includes(k)?"checked":""}>${esc(ad)}</label>`).join("")}</div>
+    <p class="ipucu">Alerjen bilgisi işletmenin sorumluluğundadır; müşteri menüsünde "Alerjiniz varsa personele danışın" uyarısı her zaman görünür.</p></div>
+   <label class="anahtar"><input type="checkbox" id="fOn" ${x.off?"":"checked"}><i></i><span>Satışta <span class="not">(kapalıysa menüde "Tükendi" görünür, sipariş alınmaz)</span></span></label>
+   <p class="hata-yazi" id="fHata" role="alert"></p>
+   <div class="modal-alt">${yeni?"":`<button class="btn tehlike" data-e="urunSil" data-id="${x.id}" style="margin-right:auto">${ik("cop")}Sil</button>`}<button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="fKaydet">${yeni?"Ürünü ekle":"Kaydet"}</button></div>`,{genis:true});
+  YAZ.fMarj();
+  const on=$("fImgOn"),sil=$("fImgSil");
+  $("fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;on.innerHTML=`<div class="cark"></div>`;
+    try{img=await C.resimYukle(await kucult(f,800),x.id);on.innerHTML=`<img src="${esc(img)}" alt="">`;sil.hidden=false}catch(er){on.innerHTML=img?`<img src="${esc(img)}" alt="">`:ik("tabak");hataGoster(er)}e.target.value=""};
+  sil.onclick=()=>{img="";on.innerHTML=ik("tabak");sil.hidden=true};
+  $("fKaydet").onclick=async ev=>{
+    const btn=ev.currentTarget,yaz=t=>{$("fHata").textContent=t||""};yaz("");
+    const n=$("fN").value.trim(),pS=$("fP").value,p=Number(pS),stS=$("fS").value,mS=$("fM")?$("fM").value.trim():"",kS=$("fK").value;
+    if(!n){yaz("Ürün adını yazın.");$("fN").focus();return}
+    if(pS===""||!(p>=0)){yaz("Satış fiyatını yazın.");$("fP").focus();return}
+    if(mS!==""&&!(+mS>=0)){yaz("Maliyet geçersiz.");return}
+    if(stS!==""&&!(+stS>=0)){yaz("Stok 0 ya da daha büyük olmalı.");return}
+    const g=yeni?{}:(urun(x.id)||x); // en güncel sunucu verisi (stok bu arada satışla değişmiş olabilir)
+    const veri=Object.assign({},g,{id:x.id,n,d:$("fD").value.trim(),p:Math.round(p*100)/100,c:+$("fC").value,off:!$("fOn").checked,
+      a:[...mdl.querySelectorAll(".fA:checked")].map(i=>i.value).concat((g.a||[]).filter(k=>!(k in AM.ALG))),
+      t:$("fT").value.split(",").map(s=>s.trim()).filter(Boolean).slice(0,10),ic:$("fIc").value.trim(),img});
+    if(kS!==""&&+kS>=0)veri.kcal=Math.round(+kS);else delete veri.kcal;
+    if(!veri.ic)delete veri.ic;if(!veri.img)delete veri.img;
+    const stY=stS===""?null:Math.round(+stS);
+    if(yeni){veri.st=stY==null?0:stY;veri.r=0;veri.rc=0}
+    else if(stY!=null&&String(stY)!==String(st0==null?"":st0))veri.st=stY;
+    btn.disabled=true;
+    try{
+      if(yeni)await sorgu(C.sb.from("menu_urunleri").insert({isletme_id:C.isletmeId,id:x.id,veri}));
+      else await sorgu(C.sb.from("menu_urunleri").update({veri}).eq("isletme_id",C.isletmeId).eq("id",x.id));
+      if(yonetici()){
+        if(mS!==""&&+mS!==m0){await sorgu(C.sb.from("urun_maliyetleri").upsert({isletme_id:C.isletmeId,urun_id:x.id,maliyet:Math.round(+mS*100)/100,guncelleme:new Date().toISOString()},{onConflict:"isletme_id,urun_id"}));if(P.maliyet)P.maliyet.set(x.id,Math.round(+mS*100)/100)}
+        else if(mS===""&&m0!=null){await sorgu(C.sb.from("urun_maliyetleri").delete().eq("isletme_id",C.isletmeId).eq("urun_id",x.id));if(P.maliyet)P.maliyet.delete(x.id)}
+      }
+      modalKapat();bildir(yeni?`"${n}" menüye eklendi`:`"${n}" kaydedildi`);await C.yenile();
+    }catch(er){btn.disabled=false;yaz(er.message)}
+  };
+}
+YAZ.fMarj=()=>{
+  const y=$("fMarjYazi");if(!y)return;const p=+$("fP").value,mS=$("fM")?$("fM").value:"";
+  if(!yonetici()){y.textContent="";return}
+  if(mS===""||!(p>0)){y.textContent="Maliyeti girerseniz birim kâr ve marj hesaplanır. Maliyeti yalnızca yöneticiler görür.";return}
+  const m=+mS,x=marj(p,m),a=ayar(),kdv=+a.kdv||0,net=a.kdv_dahil!==false&&kdv>0?p/(1+kdv/100):p;
+  y.innerHTML=`Birim kâr <b>${tl(p-m)}</b> · marj <span class="marj ${marjSinif(x)}">%${say(x,0)}</span>${net!==p?` · KDV hariç fiyat ${tl(net)}, marj %${say((net-m)/net*100,0)}`:""}`;
+};
+EYLEM.urunSil=el=>{
+  const x=urun(el.dataset.id);if(!x)return;
+  onay("Ürün silinsin mi?",`"${x.n}" menüden kaldırılır. Geçmiş siparişler ve raporlar korunur. Geçici olarak kaldırmak için "Satışta" anahtarını kapatmanız yeterli.`,"Ürünü sil",async()=>{
+    await sorgu(C.sb.from("menu_urunleri").delete().eq("isletme_id",C.isletmeId).eq("id",+x.id));
+    if(yonetici()&&maliyet(x.id)!=null){try{await sorgu(C.sb.from("urun_maliyetleri").delete().eq("isletme_id",C.isletmeId).eq("urun_id",+x.id));P.maliyet.delete(+x.id)}catch(e){console.warn(e)}}
+    bildir(`"${x.n}" silindi`);await C.yenile();
+  });
+};
+EYLEM.kategoriDuzen=()=>{
+  let ks=KATL().map(k=>({id:k.id,ad:k.ad,istasyon:k.istasyon||"mutfak"}));
+  const sayi=id=>V.menu.filter(x=>+x.c===id).length;
+  const m=modal(`<h3>Kategoriler</h3><p class="alt-yazi">Sıra, müşteri menüsündeki sıradır. İstasyon, siparişin mutfak ekranında hangi bölüme (mutfak ya da bar) düşeceğini belirler. İçinde ürün olan kategori silinemez.</p>
+   <div id="katListe" class="kat-liste"></div><button type="button" class="btn kucuk" id="katEkle" style="margin-top:6px">${ik("arti")}Kategori ekle</button>
+   <p class="hata-yazi" id="katHata"></p><div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="katKaydet">Kaydet</button></div>`,{odaksiz:true});
+  const yeniden=()=>{m.querySelector("#katListe").innerHTML=ks.map((k,i)=>`<div class="kat-sat"><input value="${esc(k.ad)}" maxlength="40" data-k="${i}" aria-label="Kategori adı"><select data-s="${i}" aria-label="İstasyon"><option value="mutfak"${k.istasyon!=="bar"?" selected":""}>Mutfak</option><option value="bar"${k.istasyon==="bar"?" selected":""}>Bar</option></select><span class="not">${sayi(k.id)} ürün</span><button type="button" class="btn kucuk ikon ince" data-y="${i}" ${i?"":"disabled"} aria-label="Yukarı taşı">↑</button><button type="button" class="btn kucuk ikon ince" data-a="${i}" ${i<ks.length-1?"":"disabled"} aria-label="Aşağı taşı">↓</button><button type="button" class="btn kucuk ikon ince" data-x="${i}" ${sayi(k.id)?'disabled title="İçinde ürün var"':""} aria-label="Sil">${ik("cop")}</button></div>`).join("")};
+  yeniden();
+  m.addEventListener("input",e=>{const i=e.target.dataset.k;if(i!=null)ks[+i].ad=e.target.value});
+  m.addEventListener("change",e=>{const i=e.target.dataset.s;if(i!=null)ks[+i].istasyon=e.target.value});
+  m.addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+    if(d.y!=null){const i=+d.y;[ks[i-1],ks[i]]=[ks[i],ks[i-1]];yeniden()}
+    else if(d.a!=null){const i=+d.a;[ks[i+1],ks[i]]=[ks[i],ks[i+1]];yeniden()}
+    else if(d.x!=null){ks.splice(+d.x,1);yeniden()}});
+  m.querySelector("#katEkle").onclick=()=>{ks.push({id:Math.max(-1,...ks.map(k=>k.id),...KATL().map(k=>k.id),...V.menu.map(x=>+x.c||0))+1,ad:"Yeni kategori",istasyon:"mutfak"});yeniden();const l=m.querySelectorAll("#katListe input");l[l.length-1].select()};
+  m.querySelector("#katKaydet").onclick=async e=>{
+    const h=m.querySelector("#katHata");if(!ks.length){h.textContent="En az bir kategori olmalı.";return}if(ks.some(k=>!k.ad.trim())){h.textContent="Kategori adı boş olamaz.";return}
+    e.target.disabled=true;
+    try{const i=C.isletme||{};await rpc("isletme_ayarla",{p_ad:i.ad||AM.VENUE||"",p_alt_baslik:i.alt_baslik||"",p_kategoriler:ks.map(k=>({id:k.id,ad:k.ad.trim(),istasyon:k.istasyon})),p_google_place_id:i.google_place_id||""});
+      await isletmeTazele();modalKapat();bildir("Kategoriler kaydedildi");cizPlanla(0)}
+    catch(er){e.target.disabled=false;h.textContent=er.message}
+  };
+};
+EYLEM.topluFiyat=()=>{
+  const m=modal(`<h3>Fiyatları toplu güncelle</h3><p class="alt-yazi">Seçtiğiniz kategorideki ürünlerin fiyatı yüzde olarak artırılır ya da azaltılır (azaltmak için eksi yazın). Yeni fiyatlar yalnızca bundan sonraki siparişlere uygulanır.</p>
+   <div class="form3"><div class="alan"><label class="et" for="tfK">Kategori</label><select id="tfK"><option value="tum">Tüm ürünler</option>${KATL().map(k=>`<option value="${k.id}">${esc(k.ad)}</option>`).join("")}</select></div>
+   <div class="alan"><label class="et" for="tfY">Değişim (%)</label><input id="tfY" type="number" step="0.5" value="10"></div>
+   <div class="alan"><label class="et" for="tfR">Yuvarlama</label><select id="tfR"><option value="0">Yok (kuruşlu)</option><option value="1">Tam liraya</option><option value="5" selected>5 ₺'ye</option><option value="10">10 ₺'ye</option></select></div></div>
+   <div id="tfOn" class="tablo-kap" style="max-height:300px;overflow:auto;margin:0"></div><p class="hata-yazi" id="tfH"></p>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="tfB">Fiyatları güncelle</button></div>`,{genis:true});
+  const hesap=()=>{const k=$("tfK").value,y=+$("tfY").value||0,r=+$("tfR").value;
+    return V.menu.filter(x=>k==="tum"||String(x.c)===k).map(x=>{let p=(+x.p||0)*(1+y/100);p=r?Math.max(r,Math.round(p/r)*r):Math.round(p*100)/100;return {x,p:Math.max(0,p)}})};
+  const goster=()=>{const l=hesap();$("tfOn").innerHTML=l.length?`<table class="tablo"><thead><tr><th>Ürün</th><th class="s">Şimdi</th><th class="s">Yeni</th></tr></thead><tbody>${l.map(a=>`<tr><td>${esc(a.x.n)}</td><td class="s">${tl(a.x.p)}</td><td class="s"><b>${tl(a.p)}</b></td></tr>`).join("")}</tbody></table>`:bosDurum("menu","Bu kategoride ürün yok","")};
+  ["tfK","tfY","tfR"].forEach(id=>{m.querySelector("#"+id).addEventListener("input",goster);m.querySelector("#"+id).addEventListener("change",goster)});goster();
+  m.querySelector("#tfB").onclick=async e=>{
+    const l=hesap().filter(a=>a.p!==+a.x.p);if(!l.length){$("tfH").textContent="Değişecek fiyat yok.";return}
+    e.target.disabled=true;let n=0;
+    try{for(const a of l){const g=urun(a.x.id)||a.x;await sorgu(C.sb.from("menu_urunleri").update({veri:Object.assign({},g,{p:a.p})}).eq("isletme_id",C.isletmeId).eq("id",+a.x.id));n++}
+      modalKapat();bildir(`${n} ürünün fiyatı güncellendi`);await C.yenile()}
+    catch(er){e.target.disabled=false;$("tfH").textContent=`${n} ürün güncellendi, sonra hata oluştu: ${er.message}`}
+  };
+};
+EYLEM.menuCsv=()=>csv(`paceqr-menu-${ymd(new Date())}.csv`,[["id","kategori","urun","aciklama","fiyat","maliyet","marj_yuzde","stok","satista","alerjenler","icindekiler","kcal","etiketler","puan","puan_sayisi"]]
+  .concat(V.menu.map(x=>{const m=maliyet(x.id),mj=marj(+x.p,m);return [x.id,katAd(x.c),x.n,x.d||"",x.p,m==null?"":m,mj==null?"":Math.round(mj),x.st,x.off?"hayır":"evet",(x.a||[]).map(k=>AM.ALG[k]||k).join(", "),x.ic||"",x.kcal==null?"":x.kcal,(x.t||[]).join(", "),x.rc?x.r:"",x.rc||0]})));
+
+// =====================================================================
+// STOK TAKİBİ
+// =====================================================================
+P.st={sekme:"urun",ara:"",filtre:"tum",hareket:null,hFiltre:"tum",hUrun:""};
+const NEDEN={satis:["Satış","bilgi"],iade:["İptal iadesi",""],giris:["Giriş","ok"],sayim:["Sayım","koyu"],fire:["Fire","kritik"],duzeltme:["Düzeltme",""]};
+const nedenAnahtar=h=>h.neden==="satis"&&+h.degisim>0?"iade":h.neden;
+async function stokHareketYukle(){
+  try{P.st.hareket=await sorgu(C.sb.from("stok_hareketleri").select("id,urun_id,urun_adi,degisim,sonra,neden,aciklama,kim_rol,zaman").eq("isletme_id",C.isletmeId).order("zaman",{ascending:false}).limit(500));P.st.hHata=null}
+  catch(e){P.st.hareket=P.st.hareket||[];P.st.hHata=e.message}
+}
+DINLE.push(k=>{if(k==="menu"&&P.aktif==="stok"){clearTimeout(P.st.z);P.st.z=setTimeout(()=>stokHareketYukle().then(()=>cizPlanla(0)),1500)}});
+function stokOzet(){
+  const ms=V.menu,e=esikStok(),bas=bugunBas(),h=P.st.hareket||[];
+  const satis=h.filter(x=>x.neden==="satis"&&Date.parse(x.zaman)>=bas).reduce((s,x)=>s-(+x.degisim||0),0);
+  const fire=h.filter(x=>x.neden==="fire"&&Date.parse(x.zaman)>=Date.now()-30*864e5);
+  const deger=yonetici()&&P.maliyet?ms.reduce((s,x)=>s+Math.max(0,+x.st||0)*(maliyet(x.id)||0),0):null;
+  const fireDeger=yonetici()&&P.maliyet?fire.reduce((s,x)=>s+Math.abs(+x.degisim||0)*(maliyet(x.urun_id)||0),0):null;
+  return `<div class="izgara i4">
+   <button type="button" class="stat" data-e="stokFiltre" data-f="bitti"><span class="et">${ik("stok")}Tükenen</span><span class="deger">${ms.filter(x=>!x.off&&(+x.st||0)<=0).length}</span><span class="alt">Satışta olup stoğu biten</span></button>
+   <button type="button" class="stat" data-e="stokFiltre" data-f="az"><span class="et">${ik("uyari")}Azalan</span><span class="deger">${ms.filter(x=>!x.off&&(+x.st||0)>0&&(+x.st||0)<=e).length}</span><span class="alt">${e} porsiyon ve altı (eşik Ayarlar'da)</span></button>
+   <div class="stat"><span class="et">${ik("siparis")}Bugün satılan</span><span class="deger">${say(satis)}</span><span class="alt">porsiyon, stoktan düşen</span></div>
+   ${deger!=null?`<div class="stat"><span class="et">${ik("finans")}Stok değeri</span><span class="deger">${tl(deger)}</span><span class="alt">Maliyet üzerinden${fireDeger?` · 30 günde fire ${tl(fireDeger)}`:""}</span></div>`
+    :`<div class="stat"><span class="et">${ik("cop")}Fire (30 gün)</span><span class="deger">${say(fire.reduce((s,x)=>s+Math.abs(+x.degisim||0),0))}</span><span class="alt">porsiyon</span></div>`}</div>`;
+}
+function stokUrunTablo(){
+  const S=P.st,ara=S.ara.trim().toLocaleLowerCase("tr"),e=esikStok();
+  const l=V.menu.filter(x=>(!ara||x.n.toLocaleLowerCase("tr").includes(ara))&&(S.filtre==="tum"||stokDurum(x)[0]===S.filtre)).sort((a,b)=>{const o={bitti:0,az:1,var:2,kapali:3};return o[stokDurum(a)[0]]-o[stokDurum(b)[0]]||(+a.st||0)-(+b.st||0)});
+  if(!V.menu.length)return bosDurum("stok","Menüde ürün yok","Önce menüye ürün ekleyin.");
+  if(!l.length)return bosDurum("ara","Bu filtrede ürün yok","");
+  const mal=yonetici()&&P.maliyet;
+  return `<div class="kart sifir"><div class="tablo-kap"><table class="tablo"><thead><tr><th>Ürün</th><th>Kategori</th><th class="s">Stok</th><th>Durum</th>${mal?`<th class="s">Değer</th>`:""}<th class="s">İşlem</th></tr></thead><tbody>${l.map(x=>{const d=stokDurum(x),m=maliyet(x.id);
+    return `<tr><td><div class="urun-ad"><span class="ph">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:ik("tabak")}</span><b>${esc(x.n)}</b></div></td><td>${esc(katAd(x.c))}</td>
+     <td class="s"><b class="sayi" style="font-size:16px">${esc(x.st==null?"—":x.st)}</b></td><td>${d[2]?`<span class="rozet ${d[2]}">${d[1]}</span>`:d[0]==="kapali"?`<span class="rozet">${d[1]}</span>`:`<span class="not">${d[1]}</span>`}</td>
+     ${mal?`<td class="s sik">${m==null?`<span class="not">—</span>`:tl(Math.max(0,+x.st||0)*m)}</td>`:""}
+     <td class="s sik"><button class="btn kucuk ikon" data-e="stokHizli" data-id="${x.id}" data-n="-1" aria-label="${esc(x.n)} stoğunu 1 azalt" ${(+x.st||0)<=0?"disabled":""}>−</button> <button class="btn kucuk ikon" data-e="stokHizli" data-id="${x.id}" data-n="1" aria-label="${esc(x.n)} stoğunu 1 artır">+</button> <button class="btn kucuk" data-e="stokModal" data-id="${x.id}" data-n="giris">Giriş</button> <button class="btn kucuk" data-e="stokModal" data-id="${x.id}" data-n="sayim">Sayım</button> <button class="btn kucuk ince" data-e="stokModal" data-id="${x.id}" data-n="fire">Fire</button></td></tr>`}).join("")}</tbody></table></div></div>`;
+}
+function stokHareketTablo(){
+  const S=P.st,h=S.hareket;if(!h)return yukleniyor("Hareketler yükleniyor…");
+  if(S.hHata)return bosDurum("uyari","Hareketler yüklenemedi",esc(S.hHata));
+  const l=h.filter(x=>(S.hFiltre==="tum"||nedenAnahtar(x)===S.hFiltre)&&(!S.hUrun||String(x.urun_id)===S.hUrun));
+  if(!l.length)return bosDurum("stok","Hareket yok","Satış, giriş, sayım ve fire kayıtları burada listelenir.");
+  return `<div class="kart sifir"><div class="tablo-kap" style="max-height:640px;overflow:auto"><table class="tablo"><thead><tr><th>Zaman</th><th>Ürün</th><th>Hareket</th><th class="s">Değişim</th><th class="s">Sonra</th><th>Kim</th><th>Açıklama</th></tr></thead><tbody>${l.map(x=>{const n=NEDEN[nedenAnahtar(x)]||[x.neden,""],d=+x.degisim||0;
+    return `<tr><td class="sik">${tarihSaat(x.zaman)}</td><td>${esc((urun(x.urun_id)||{}).n||x.urun_adi||("#"+x.urun_id))}</td><td><span class="rozet ${n[1]}">${esc(n[0])}</span></td><td class="s sik"><b style="color:${d<0?"var(--kritik)":"var(--ok)"}">${d>0?"+":""}${d}</b></td><td class="s">${esc(x.sonra==null?"—":x.sonra)}</td><td>${esc(ROLLER[x.kim_rol]||({musteri:"Müşteri siparişi",sistem:"Sistem"})[x.kim_rol]||x.kim_rol||"—")}</td><td class="not">${esc(x.aciklama||"")}</td></tr>`}).join("")}</tbody></table></div></div><p class="not">Son ${h.length} hareket gösteriliyor.</p>`;
+}
+function stokGovde(){
+  const S=P.st;
+  if(S.sekme==="urun")return `<div class="araclar"><input type="search" placeholder="Ürün ara" value="${esc(S.ara)}" data-i="stokAra" style="max-width:260px" aria-label="Stokta ara"><div class="cipler">${[["tum","Tümü"],["bitti","Tükenen"],["az","Azalan"],["var","Yeterli"],["kapali","Satışa kapalı"]].map(c=>`<button class="cip${S.filtre===c[0]?" on":""}" data-e="stokFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div></div><div id="stokTablo">${stokUrunTablo()}</div>`;
+  const ad=new Map();(S.hareket||[]).forEach(x=>ad.set(String(x.urun_id),(urun(x.urun_id)||{}).n||x.urun_adi||("#"+x.urun_id)));
+  return `<div class="araclar"><div class="cipler">${[["tum","Tümü"],["satis","Satış"],["giris","Giriş"],["sayim","Sayım"],["fire","Fire"],["duzeltme","Düzeltme"],["iade","İptal iadesi"]].map(c=>`<button class="cip${S.hFiltre===c[0]?" on":""}" data-e="stokHFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div>
+   <select data-d="stokHUrun" style="width:auto;max-width:240px" aria-label="Ürüne göre süz"><option value="">Tüm ürünler</option>${[...ad.entries()].sort((a,b)=>a[1].localeCompare(b[1],"tr")).map(([id,n])=>`<option value="${esc(id)}" ${S.hUrun===id?"selected":""}>${esc(n)}</option>`).join("")}</select>
+   <span class="sag"></span><button class="btn" data-e="stokHareketCsv">${ik("indir")}CSV</button><button class="btn ince ikon" data-e="stokHYenile" aria-label="Yenile">${ik("yenile")}</button></div>${stokHareketTablo()}`;
+}
+sayfa("stok",{baslik:"Stok takibi",ikon:"stok",roller:["yonetici","kasa","mutfak"],
+ yukle:async()=>{await Promise.all([stokHareketYukle(),maliyetYukle()])},
+ ciz:()=>`<div class="sayfa-bas"><div><h2>Stok takibi</h2><p>Siparişte stok kendiliğinden düşer; iptal edilen kalem geri eklenir. Mal kabulü, sayım ve fireyi buradan girin; her hareket kimin yaptığıyla kaydedilir.</p></div>
+   <div class="btn-grup"><a class="btn" href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}Mutfak ekranı</a><button class="btn ana" data-e="stokModal" data-n="giris">${ik("arti")}Stok girişi</button></div></div>
+   <div id="stokOzet">${stokOzet()}</div><div class="bosluk"></div>
+   <div class="sekmeler" role="tablist">${[["urun","Ürünler"],["hareket","Hareketler"]].map(t=>`<button role="tab" class="${P.st.sekme===t[0]?"on":""}" data-e="stokSekme" data-s="${t[0]}">${t[1]}</button>`).join("")}</div>
+   <div id="stokGovde">${stokGovde()}</div>`,
+ yerinde:()=>{const o=$("stokOzet");if(o)o.innerHTML=stokOzet();if(P.st.sekme==="urun"){const t=$("stokTablo");if(t)t.innerHTML=stokUrunTablo()}else{const g=$("stokGovde");if(g&&!mesgul())g.innerHTML=stokGovde()}},yazarkenDe:true
+});
+EYLEM.stokSekme=el=>{P.st.sekme=el.dataset.s;ciz(true)};
+EYLEM.stokFiltre=el=>{P.st.sekme="urun";P.st.filtre=P.st.filtre===el.dataset.f?"tum":el.dataset.f;ciz(true)};
+EYLEM.stokHFiltre=el=>{P.st.hFiltre=el.dataset.f;const g=$("stokGovde");if(g)g.innerHTML=stokGovde()};
+DEGIS.stokHUrun=el=>{P.st.hUrun=el.value;const g=$("stokGovde");if(g)g.innerHTML=stokGovde()};
+EYLEM.stokHYenile=async el=>{el.disabled=true;await stokHareketYukle();el.disabled=false;ciz(true)};
+YAZ.stokAra=el=>{P.st.ara=el.value;clearTimeout(P.st.az);P.st.az=setTimeout(()=>{const t=$("stokTablo");if(t)t.innerHTML=stokUrunTablo()},150)};
+EYLEM.stokHizli=async el=>{
+  const id=+el.dataset.id,n=+el.dataset.n,x=urun(id);
+  await islem(el,()=>rpc("stok_hareketi",{p_urun:id,p_degisim:n,p_neden:"duzeltme",p_aciklama:"Hızlı düzeltme"}),s=>`${x?x.n:"Ürün"}: stok ${s}`).catch(()=>{});
+  await C.yenile();
+};
+EYLEM.stokHareketCsv=()=>{const h=P.st.hareket||[];csv(`paceqr-stok-hareketleri-${ymd(new Date())}.csv`,[["zaman","urun","hareket","degisim","sonra","kim","aciklama"]].concat(h.map(x=>[tarihSaat(x.zaman),(urun(x.urun_id)||{}).n||x.urun_adi||x.urun_id,(NEDEN[nedenAnahtar(x)]||[x.neden])[0],x.degisim,x.sonra,ROLLER[x.kim_rol]||x.kim_rol||"",x.aciklama||""])))};
+EYLEM.stokModal=el=>stokModal(el.dataset.id,el.dataset.n);
+function stokModal(id,neden){
+  if(!V.menu.length){bildir("Menüde ürün yok",true);return}
+  let n=neden||"giris";const x=id!=null&&id!==""?urun(id):null;
+  const et={giris:"Gelen miktar (porsiyon)",sayim:"Sayılan miktar (porsiyon)",fire:"Fire miktarı (porsiyon)",duzeltme:"Değişim (artırmak için +, azaltmak için −)"};
+  const m=modal(`<h3>Stok hareketi</h3><p class="alt-yazi">Mal kabulü, sayım ya da fire kaydı. Her hareket yapan kişiyle birlikte kaydedilir.</p>
+   <div class="alan"><label class="et" for="shU">Ürün</label><select id="shU">${V.menu.slice().sort((a,b)=>a.n.localeCompare(b.n,"tr")).map(u=>`<option value="${u.id}" ${x&&+u.id===+x.id?"selected":""}>${esc(u.n)} (stok ${esc(u.st)})</option>`).join("")}</select></div>
+   <div class="alan"><span class="et">Hareket türü</span><div class="cipler" id="shN">${[["giris","Stok girişi"],["sayim","Sayım"],["fire","Fire / zayi"],["duzeltme","Düzeltme"]].map(t=>`<button type="button" class="cip${t[0]===n?" on":""}" data-n="${t[0]}">${t[1]}</button>`).join("")}</div></div>
+   <div class="form2"><div class="alan"><label class="et" for="shA" id="shAEt"></label><input id="shA" type="number" step="1" inputmode="numeric"></div><div class="alan"><span class="et">Sonuç</span><div id="shSonuc" style="padding:9px 0;font-weight:700">—</div></div></div>
+   <div class="alan"><label class="et" for="shAc">Açıklama (isteğe bağlı)</label><input id="shAc" maxlength="200" placeholder="Örn. tedarikçi irsaliyesi, son kullanma tarihi geçti"></div>
+   <p class="hata-yazi" id="shH" role="alert"></p><div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="shB">Kaydet</button></div>`,{odaksiz:true});
+  const hesap=()=>{const u=urun(m.querySelector("#shU").value),v=m.querySelector("#shA").value;if(!u||v==="")return null;const a=Math.round(+v),st=+u.st||0;
+    const d=n==="giris"?a:n==="fire"?-a:n==="sayim"?a-st:a;return {u,a,d,st,son:Math.max(0,st+d)}};
+  const goster=()=>{m.querySelector("#shAEt").textContent=et[n];const h=hesap();m.querySelector("#shSonuc").innerHTML=h?`${h.st} → <b>${h.son}</b> <span class="not">(${h.d>0?"+":""}${h.d})</span>`:"—"};
+  m.querySelector("#shN").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;n=b.dataset.n;m.querySelectorAll("#shN .cip").forEach(c=>c.classList.toggle("on",c===b));goster();m.querySelector("#shA").focus()};
+  m.querySelector("#shU").onchange=goster;m.querySelector("#shA").oninput=goster;goster();setTimeout(()=>m.querySelector("#shA").focus(),40);
+  m.querySelector("#shB").onclick=async e=>{
+    const h=hesap(),y=m.querySelector("#shH");
+    if(!h){y.textContent="Miktarı yazın.";return}
+    if((n==="giris"||n==="fire")&&h.a<=0){y.textContent="Miktar 0'dan büyük olmalı.";return}
+    if(n==="sayim"&&h.a<0){y.textContent="Sayılan miktar eksi olamaz.";return}
+    if(!h.d){y.textContent=n==="sayim"?"Sayım mevcut stokla aynı; değişiklik yok.":"Değişim 0 olamaz.";return}
+    e.target.disabled=true;
+    try{const son=await rpc("stok_hareketi",{p_urun:+h.u.id,p_degisim:h.d,p_neden:n,p_aciklama:m.querySelector("#shAc").value.trim()||null});
+      modalKapat();bildir(`${h.u.n}: stok ${son}`);await C.yenile();await stokHareketYukle();cizPlanla(0)}
+    catch(er){e.target.disabled=false;y.textContent=er.message}
+  };
+}
+
+// =====================================================================
+// MASALAR VE QR KODLARI
+// =====================================================================
+P.ms={liste:null};
+async function masalarYukle(){
+  try{const [l]=await Promise.all([sorgu(C.sb.from("masalar").select("no,anahtar,siparise_acik").eq("isletme_id",C.isletmeId).order("no")),masaListesiYukle(true)]);P.ms.liste=l||[]}
+  catch(e){P.ms.liste=P.ms.liste||[];hataGoster(e)}
+}
+sayfa("masalar",{baslik:"Masalar ve QR kodları",ikon:"qr",roller:["yonetici"],
+ yukle:masalarYukle,
+ ciz:()=>{
+  const l=P.ms.liste;if(!l)return yukleniyor();
+  const durum=no=>(D.masaListesi||[]).find(x=>+x.no===+no)||{};
+  const dolu=l.filter(m=>masaOzeti(m.no).os.length||durum(m.no).acilis_id).length,kapali=l.filter(m=>m.siparise_acik===false).length,tel=(D.masaListesi||[]).reduce((s,m)=>s+(+m.cihaz||0),0);
+  return `<div class="sayfa-bas"><div><h2>Masalar ve QR kodları</h2><p>Her masanın QR kodunda tahmin edilemeyen bir anahtar var; numarayı değiştirerek başka masaya sipariş verilemez. QR'ı yenilerseniz eski kod çalışmaz, yenisini yazdırıp masaya koyun.</p></div>
+   <div class="btn-grup"><button class="btn" data-e="masaEkle">${ik("arti")}Masa ekle</button><button class="btn ana" data-e="qrHepsi" ${l.length?"":"disabled"}>${ik("yazdir")}Tüm QR kartlarını yazdır</button></div></div>
+   <div class="izgara i4" style="margin-bottom:18px">
+    <div class="stat"><span class="et">${ik("qr")}Masa</span><span class="deger">${l.length}</span><span class="alt">QR kodlu masa</span></div>
+    <a class="stat" href="#salon"><span class="et">${ik("salon")}Şu an dolu</span><span class="deger">${dolu}</span><span class="alt">Doluluk ${yuzde(dolu,l.length)}</span></a>
+    <div class="stat"><span class="et">${ik("kilit")}Siparişe kapalı</span><span class="deger">${kapali}</span><span class="alt">${kapali?"Bu masalardan sipariş alınmaz":"Tüm masalar açık"}</span></div>
+    <div class="stat"><span class="et">${ik("telefon")}Bağlı telefon</span><span class="deger">${tel}</span><span class="alt">Menüyü şu an açık tutan</span></div></div>
+   ${l.length?`<div class="kart sifir"><div class="tablo-kap"><table class="tablo"><thead><tr><th>Masa</th><th>Şu an</th><th>Siparişe açık</th><th class="s">QR kod</th></tr></thead><tbody>${l.map(m=>{const o=masaOzeti(m.no),d=durum(m.no);
+    return `<tr><td><b>Masa ${m.no}</b></td><td>${o.os.length?`<span class="rozet bilgi">Dolu</span> <span class="not">${tl(o.toplam)}</span> ${odRozet(o.odeme)}`:d.acilis_id?`<span class="rozet">Oturum açık</span>${d.cihaz?` <span class="not">${d.cihaz} telefon</span>`:""}`:`<span class="not">Boş</span>`}</td>
+     <td><label class="anahtar"><input type="checkbox" data-d="masaAcik" data-no="${m.no}" ${m.siparise_acik!==false?"checked":""} aria-label="Masa ${m.no} siparişe açık"><i></i></label></td>
+     <td class="s sik"><button class="btn kucuk" data-e="qrGoster" data-no="${m.no}">${ik("qr")}Göster</button> <button class="btn kucuk" data-e="qrTek" data-no="${m.no}">${ik("yazdir")}Yazdır</button> <button class="btn kucuk ince" data-e="qrYenile" data-no="${m.no}">${ik("yenile")}Yenile</button> <button class="btn kucuk ince ikon" data-e="masaSil" data-no="${m.no}" aria-label="Masa ${m.no} sil">${ik("cop")}</button></td></tr>`}).join("")}</tbody></table></div></div>`
+   :`<div class="kart">${bosDurum("qr","Henüz masa yok","Masa ekleyin; her masa için QR kod kendiliğinden oluşur.",`<button class="btn ana" data-e="masaEkle">${ik("arti")}Masa ekle</button>`)}</div>`}
+   <div class="uyari-serit bilgi" style="margin-top:18px">${ik("bilgi")}<span>QR kartlarını A4 kâğıda iki sütun halinde basın, lamine edip masaya yapıştırın. Müşteri telefonla okutunca menü o masaya bağlı açılır; garson çağırma ve hesap isteme de o masadan gelir.</span></div>`;
+ }});
+const masaBul=no=>(P.ms.liste||[]).find(x=>+x.no===+no);
+function qrYazdir(liste){const v=AM.VENUE||"",b=$("baski");b.innerHTML=liste.map(m=>`<div class="qk"><h4>${esc(v)}</h4><div class="m">Masa ${m.no}</div>${qrSvg(qrAdres(m),4)}<p>Menü ve sipariş için telefon kameranızla okutun</p><small>PaceQR</small></div>`).join("");setTimeout(()=>print(),120)}
+EYLEM.qrHepsi=()=>qrYazdir(P.ms.liste||[]);
+EYLEM.qrTek=el=>{const m=masaBul(el.dataset.no);if(m)qrYazdir([m])};
+EYLEM.qrGoster=el=>{
+  const m=masaBul(el.dataset.no);if(!m)return;const a=qrAdres(m);
+  modal(`<h3>Masa ${m.no} QR kodu</h3><div style="max-width:260px;margin:4px auto 10px">${qrSvg(a,6)}</div><p class="not" style="word-break:break-all;text-align:center">${esc(a)}</p>
+   <div class="modal-alt"><button class="btn" data-e="kopyala" data-metin="${esc(a)}">Bağlantıyı kopyala</button><a class="btn" href="${esc(a)}" target="_blank" rel="noopener">${ik("dis")}Menüyü aç</a><button class="btn" data-e="qrTek" data-no="${m.no}">${ik("yazdir")}Yazdır</button><button class="btn ana" data-e="kapat">Kapat</button></div>`,{odaksiz:true});
+};
+EYLEM.qrYenile=el=>{const no=+el.dataset.no;onay(`Masa ${no} QR kodu yenilensin mi?`,"Eski QR kod hemen çalışmaz olur. Yenisini yazdırıp masaya koymanız gerekir. QR'ın fotoğrafı başkasının elindeyse ya da kart kaybolduysa kullanın.","QR'ı yenile",async()=>{await rpc("masa_qr_yenile",{p_no:no});await masalarYukle();bildir(`Masa ${no}: yeni QR hazır`);ciz(true);setTimeout(()=>EYLEM.qrGoster({dataset:{no}}),60)})};
+EYLEM.masaSil=el=>{const no=+el.dataset.no;onay(`Masa ${no} silinsin mi?`,"Masanın QR kodu çalışmaz olur. Açık adisyonu olan masa silinemez. Geçmiş siparişler ve raporlar korunur.","Masayı sil",async()=>{await rpc("masa_sil",{p_no:no});await masalarYukle();bildir(`Masa ${no} silindi`);ciz(true)})};
+DEGIS.masaAcik=async el=>{const no=+el.dataset.no,ac=el.checked;el.disabled=true;try{await rpc("masa_siparis_durumu",{p_no:no,p_acik:ac});const m=masaBul(no);if(m)m.siparise_acik=ac;bildir(`Masa ${no} ${ac?"siparişe açıldı":"siparişe kapatıldı"}`);masaListesiYukle(true)}catch(e){el.checked=!ac;hataGoster(e)}finally{el.disabled=false}};
+EYLEM.masaEkle=()=>{
+  const l=P.ms.liste||[],enb=l.reduce((m,x)=>Math.max(m,+x.no),0);
+  const m=modal(`<h3>Masa ekle</h3><p class="alt-yazi">Toplam masa sayısını yazın; 1'den bu sayıya kadar eksik olan masalar eklenir, var olanlar değişmez. Şu an ${l.length} masa var${enb?` (en büyük numara ${enb})`:""}.</p>
+   <div class="alan"><label class="et" for="meS">Masa sayısı</label><input id="meS" type="number" min="1" max="300" value="${Math.min(300,enb+5||10)}"></div><p class="hata-yazi" id="meH"></p>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="meB">Masaları ekle</button></div>`);
+  m.querySelector("#meB").onclick=async e=>{const n=Math.round(+m.querySelector("#meS").value);if(!(n>=1&&n<=300)){m.querySelector("#meH").textContent="1 ile 300 arasında bir sayı yazın.";return}
+    e.target.disabled=true;try{const k=await rpc("masalari_ekle",{p_sayi:n});await masalarYukle();modalKapat();bildir(k?`${k} masa eklendi`:"Eklenecek yeni masa yok");ciz(true)}catch(er){e.target.disabled=false;m.querySelector("#meH").textContent=er.message}};
+};
+
+// =====================================================================
+// KULLANICILAR VE YETKİLER (panele giriş yapan personel hesapları)
+// =====================================================================
+P.ku={liste:null,davet:null};
+const YETKILER=[
+ ["Ana sayfa, siparişler ve canlı durum",1,1,1,1],["Salon: masalar, çağrılar, hesap istekleri",1,1,1,0],["Garson ekranı: servis, ödeme alma, masa kilidi",1,1,1,0],
+ ["Mutfak ekranı: sipariş hazırlama, tükendi",1,1,1,1],["Stok girişi, sayım ve fire",1,1,0,1],["Ödemeler ve adisyon geçmişi",1,1,0,0],
+ ["Menü, fiyat ve maliyet",1,0,0,0],["Gelir-gider, raporlar, doluluk",1,0,0,0],["Çalışanlar ve maaşlar",1,0,0,0],
+ ["Masalar, QR kodları ve ayarlar",1,0,0,0],["Kullanıcılar ve denetim kaydı",1,0,0,0],["PaceQR aboneliği",1,0,0,0]];
+const yetkiTablo=vurgu=>`<div class="tablo-kap"><table class="tablo yetki"><thead><tr><th>Yetki</th>${["yonetici","kasa","garson","mutfak"].map(r=>`<th${vurgu===r?' style="color:var(--ink)"':""}>${ROLLER[r]}</th>`).join("")}</tr></thead><tbody>${YETKILER.map(y=>`<tr><td>${esc(y[0])}</td>${y.slice(1).map(v=>`<td class="${v?"var":"yok"}">${v?"✓":"—"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+async function kullaniciYukle(){
+  try{const [l,d]=await Promise.all([rpc("personel_listesi"),sorgu(C.sb.from("personel_davetleri").select("email,rol,olusturma").eq("isletme_id",C.isletmeId).order("olusturma",{ascending:false}))]);P.ku.liste=l||[];P.ku.davet=d||[]}
+  catch(e){hataGoster(e);P.ku.liste=P.ku.liste||[];P.ku.davet=P.ku.davet||[]}
+}
+const kayitAdresi=()=>PANEL_URL+"?kayit=1";
+sayfa("kullanicilar",{baslik:"Kullanıcılar ve yetkiler",ikon:"yetki",roller:["yonetici"],
+ yukle:kullaniciYukle,
+ ciz:()=>{
+  const K=P.ku;if(!K.liste)return yukleniyor();const ben=P.kullanici&&P.kullanici.id;
+  const rolSec=(p)=>`<select data-d="kuRol" data-id="${esc(p.user_id)}" style="width:auto" aria-label="${esc(p.email)} rolü">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${p.rol===k?"selected":""}>${v}</option>`).join("")}</select>`;
+  return `<div class="sayfa-bas"><div><h2>Kullanıcılar ve yetkiler</h2><p>Panele, garson ve mutfak ekranlarına giriş yapan hesaplar. Her kişi kendi e-postası ve şifresiyle girer; ne görebileceğini rolü belirler.</p></div></div>
+   <div class="izgara i21">
+    <div class="kart sifir"><div class="kart-bas"><div><h3>Hesaplar</h3><p>${K.liste.length} kullanıcı</p></div></div>
+     <div class="tablo-kap"><table class="tablo"><thead><tr><th>E-posta</th><th>Rol</th><th>Son giriş</th><th></th></tr></thead><tbody>${K.liste.map(p=>`<tr><td><b>${esc(p.email)}</b>${p.user_id===ben?` <span class="rozet nar">Siz</span>`:""}</td><td>${rolSec(p)}</td><td class="sik">${p.son_giris?once(Date.parse(p.son_giris)):"Hiç girmedi"}</td><td class="s">${p.user_id===ben?"":`<button class="btn kucuk ince tehlike" data-e="kuCikar" data-id="${esc(p.user_id)}" data-eposta="${esc(p.email)}">Çıkar</button>`}</td></tr>`).join("")}</tbody></table></div>
+     ${K.davet.length?`<div class="kart-bas" style="padding:16px 20px 0"><div><h3>Bekleyen davetler</h3><p>Bu e-postalarla hesap açılıp onaylanınca işletmenize kendiliğinden bağlanır</p></div></div><div class="tablo-kap"><table class="tablo"><tbody>${K.davet.map(d=>`<tr><td>${esc(d.email)}</td><td><span class="rozet">${esc(ROLLER[d.rol]||d.rol)}</span></td><td class="not sik">${once(Date.parse(d.olusturma))}</td><td class="s"><button class="btn kucuk ince" data-e="davetIptal" data-eposta="${esc(d.email)}">İptal et</button></td></tr>`).join("")}</tbody></table></div>`:""}</div>
+    <div><div class="kart"><div class="kart-bas"><div><h3>Personel davet et</h3><p>E-posta ve rol yazın</p></div></div>
+     <div class="alan"><label class="et" for="kuE">E-posta</label><input id="kuE" type="email" placeholder="ornek@eposta.com" autocomplete="off"></div>
+     <div class="alan"><label class="et" for="kuR">Rol</label><select id="kuR">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${k==="garson"?"selected":""}>${v}</option>`).join("")}</select></div>
+     <button class="btn ana" data-e="kuDavet" style="width:100%">Davet et</button><p class="hata-yazi" id="kuH" role="alert"></p>
+     <hr class="ayrac"><p class="not" style="margin:0 0 8px"><b>Personel nasıl katılır?</b> Bu bağlantıdan davet ettiğiniz e-postayla hesap açar, e-postasına gelen onay bağlantısına tıklar ve giriş yapar; işletmenize kendiliğinden bağlanır.</p>
+     <div class="btn-grup"><input readonly value="${esc(kayitAdresi())}" style="flex:1;min-width:0;font-size:12.5px" aria-label="Kayıt bağlantısı"><button class="btn kucuk" data-e="kopyala" data-metin="${esc(kayitAdresi())}">Kopyala</button></div></div></div>
+   </div><div class="bosluk"></div>
+   <div class="kart"><div class="kart-bas"><div><h3>Rollere göre yetkiler</h3><p>Sunucu kuralları da aynı sınırları uygular; ekrandan gizlemek tek önlem değildir</p></div></div>${yetkiTablo()}</div>`;
+ }});
+EYLEM.kuDavet=async el=>{
+  const e=$("kuE").value.trim(),r=$("kuR").value,h=$("kuH");h.textContent="";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){h.textContent="Geçerli bir e-posta yazın.";return}
+  try{const s=await islem(el,()=>rpc("personel_davet",{p_email:e,p_rol:r}));
+    bildir(s==="eklendi"?`${e} ${ROLLER[r]} olarak eklendi; hemen giriş yapabilir`:`${e} davet edildi. Kayıt bağlantısından bu e-postayla hesap açınca bağlanır.`);
+    await kullaniciYukle();ciz(true)}catch(er){h.textContent=er.message}
+};
+DEGIS.kuRol=async el=>{const p=(P.ku.liste||[]).find(x=>x.user_id===el.dataset.id);if(!p)return;const eski=p.rol,yeni=el.value;el.disabled=true;
+  try{await rpc("personel_rol",{p_user:p.user_id,p_rol:yeni});p.rol=yeni;bildir(`${p.email}: ${ROLLER[yeni]}`)}catch(e){el.value=eski;hataGoster(e)}finally{el.disabled=false}};
+EYLEM.kuCikar=el=>onay("Kullanıcı çıkarılsın mı?",`${el.dataset.eposta} artık bu işletmenin paneline, garson ve mutfak ekranlarına giremez. Hesabı silinmez; isterseniz tekrar davet edebilirsiniz.`,"Çıkar",async()=>{await rpc("personel_cikar",{p_user:el.dataset.id});await kullaniciYukle();bildir("Kullanıcı çıkarıldı");ciz(true)});
+EYLEM.davetIptal=el=>onay("Davet iptal edilsin mi?",`${el.dataset.eposta} için bekleyen davet silinir.`,"Daveti iptal et",async()=>{await sorgu(C.sb.from("personel_davetleri").delete().eq("isletme_id",C.isletmeId).eq("email",el.dataset.eposta));await kullaniciYukle();bildir("Davet iptal edildi");ciz(true)});
+
+// =====================================================================
+// AYARLAR VE ÖZELLEŞTİRME
+// =====================================================================
+P.ay={form:null,kirli:false};
+const RENKLER=[["#bf3a2b","Nar"],["#3b2a22","Espresso"],["#8a5a2b","Tarçın"],["#556b2f","Zeytin"],["#0f766e","Turkuaz"],["#1f5f8b","Deniz"],["#4c3f91","Mürdüm"],["#b8860b","Hardal"],["#1d1613","Siyah"]];
+const GUN_SIRA=["1","2","3","4","5","6","0"];
+function ayarFormu(){
+  const i=C.isletme||{},a=ayar();
+  return {ad:i.ad||AM.VENUE||"",alt:i.alt_baslik||"",place:i.google_place_id||"",logo:a.logo||"",renk:a.renk||"",karsilama:a.karsilama||"",
+    telefon:a.telefon||"",adres:a.adres||"",instagram:a.instagram||"",web:a.web||"",wifi_ad:a.wifi_ad||"",wifi_sifre:a.wifi_sifre||"",
+    kdv:a.kdv==null?10:+a.kdv,kdv_dahil:a.kdv_dahil!==false,fis_notu:a.fis_notu||"",puan_goster:a.puan_goster!==false,asistan_goster:a.asistan_goster!==false,
+    stok_uyari:a.stok_uyari==null?3:+a.stok_uyari,saatler:(()=>{const k=JSON.parse(JSON.stringify(a.saatler||{}));Object.values(k).forEach(x=>{if(x&&x.bit==="24:00")x.bit="00:00";if(x&&x.bas==="24:00")x.bas="00:00"});return k})()};
+}
+function ayarKirli(){if(P.ay.kirli)return;P.ay.kirli=true;const b=$("ayCubuk");if(b)b.hidden=false}
+const ayGirdi=(k,et,tip,ek)=>`<div class="alan"><label class="et" for="ay_${k}">${et}</label><input id="ay_${k}" type="${tip||"text"}" value="${esc(P.ay.form[k])}" data-i="ay" data-k="${k}" ${ek||""}></div>`;
+const ayAnahtar=(k,et,acik)=>`<label class="anahtar" style="display:flex;margin:4px 0 12px"><input type="checkbox" data-d="ayC" data-k="${k}" ${P.ay.form[k]?"checked":""}><i></i><span>${et}${acik?`<br><span class="not">${acik}</span>`:""}</span></label>`;
+sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
+ korunsun:()=>P.ay.kirli,vazgec:()=>{P.ay.kirli=false;P.ay.form=null},
+ ciz:()=>{
+  if(!P.ay.form||!P.ay.kirli)P.ay.form=ayarFormu();const f=P.ay.form,s=f.saatler;
+  const bolum=(id,baslik,aciklama,ic)=>`<section class="kart" id="ay-${id}"><div class="kart-bas"><div><h3>${baslik}</h3>${aciklama?`<p>${aciklama}</p>`:""}</div></div>${ic}</section>`;
+  return `<div class="sayfa-bas"><div><h2>Ayarlar ve özelleştirme</h2><p>İşletme bilgileri, menünün görünümü, çalışma saatleri, vergi ve menü seçenekleri. Kaydettiğiniz anda müşteri menüsüne, mutfak ve garson ekranlarına yansır.</p></div><a class="btn" href="${esc(menuAdres(true))}" target="_blank" rel="noopener">${ik("telefon")}Menüyü önizle</a></div>
+  <div class="ayar-duzen"><nav class="ayar-nav" aria-label="Ayar bölümleri">${[["isletme","İşletme"],["gorunum","Görünüm"],["iletisim","İletişim ve Wi-Fi"],["saatler","Çalışma saatleri"],["menu","Müşteri menüsü"],["vergi","Vergi ve fiş"],["veri","Yedek ve ekranlar"]].map(x=>`<a href="#ayarlar" data-e="ayGit" data-b="${x[0]}">${x[1]}</a>`).join("")}</nav>
+  <div style="min-width:0">
+  ${bolum("isletme","İşletme bilgileri","Menünün üstünde ve tüm ekranlarda görünen ad",`<div class="form2">${ayGirdi("ad","İşletme adı","text",'maxlength="80"')}${ayGirdi("alt","Alt başlık","text",'maxlength="120" placeholder="Örn. Nilüfer · Ev yemekleri"')}</div>
+    ${ayGirdi("place","Google Place ID (isteğe bağlı)","text",'placeholder="ChIJ…" spellcheck="false"')}<p class="ipucu" style="margin-top:-8px">Dolu olursa, puan veren misafire "Google'da da değerlendirin" bağlantısı gösterilir. Google'a otomatik puan gönderilmez.</p>
+    <p class="not" style="margin:12px 0 0">Menü bağlantı adı: <b>${esc(slug())}</b> · Kategorileri <a href="#menu">Menü</a> sayfasından düzenleyin.</p>`)}
+  ${bolum("gorunum","Görünüm","Logo, marka rengi ve karşılama mesajı müşteri menüsünde kullanılır",`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><div class="resim-on" id="ayLogo" style="border-radius:14px">${f.logo?`<img src="${esc(f.logo)}" alt="Logo">`:ik("site")}</div>
+     <div><div class="btn-grup"><label class="btn kucuk" style="cursor:pointer">${ik("arti")}Logo yükle<input type="file" accept="image/*" data-d="ayLogo" hidden></label>${f.logo?`<button class="btn kucuk ince" data-e="ayLogoSil">Kaldır</button>`:""}</div><p class="ipucu">Kare ya da yatay, en az 256 piksel önerilir. Şeffaf zemin beyaz olur.</p></div></div>
+    <div class="alan"><span class="et">Marka rengi</span><div class="renkler">${RENKLER.map(r=>`<button type="button" class="renk${f.renk.toLowerCase()===r[0]?" on":""}" style="background:${r[0]}" data-e="ayRenk" data-r="${r[0]}" title="${r[1]}" aria-label="${r[1]}"></button>`).join("")}<input type="color" value="${esc(f.renk||"#bf3a2b")}" data-d="ayRenkSec" aria-label="Özel renk" style="width:44px;height:34px;padding:2px;cursor:pointer"><button type="button" class="btn kucuk ince" data-e="ayRenk" data-r="">Varsayılan</button></div><p class="ipucu">Seçili: ${f.renk?`<b>${esc(f.renk)}</b>`:"varsayılan"} · Menüdeki düğmeler ve vurgular bu renkte olur.</p></div>
+    <div class="alan"><label class="et" for="ay_karsilama">Karşılama mesajı</label><textarea id="ay_karsilama" maxlength="200" rows="2" data-i="ay" data-k="karsilama" placeholder="Örn. Hoş geldiniz! Siparişiniz hazırlanınca telefonunuza bildirim gelir.">${esc(f.karsilama)}</textarea></div>`)}
+  ${bolum("iletisim","İletişim ve Wi-Fi","Müşteri menüsünün altındaki bilgi bölümünde görünür; boş bırakılanlar gösterilmez",`<div class="form2">${ayGirdi("telefon","Telefon","tel",'maxlength="30" placeholder="0 (224) 000 00 00"')}${ayGirdi("instagram","Instagram kullanıcı adı","text",'maxlength="60" placeholder="isletmeniz"')}</div>
+    ${ayGirdi("adres","Adres","text",'maxlength="200"')}${ayGirdi("web","Web sitesi","url",'maxlength="200" placeholder="https://"')}
+    <div class="form2">${ayGirdi("wifi_ad","Wi-Fi ağ adı","text",'maxlength="60"')}${ayGirdi("wifi_sifre","Wi-Fi şifresi","text",'maxlength="60" autocomplete="off"')}</div><p class="ipucu" style="margin-top:-8px">Wi-Fi şifresi menüde herkese görünür; misafir ağınızın şifresini yazın.</p>`)}
+  ${bolum("saatler","Çalışma saatleri","Menüde \"Şu an açık / kapalı\" bilgisi ve raporlardaki açık saatler için",`<div class="saatler">${GUN_SIRA.map(g=>{const x=s[g]||{acik:true,bas:"09:00",bit:"23:00"};return `<div class="gun"><b>${GUNLER[+g]}</b><label class="anahtar"><input type="checkbox" data-d="aySaat" data-g="${g}" data-a="acik" ${x.acik!==false?"checked":""}><i></i><span>${x.acik!==false?"Açık":"Kapalı"}</span></label><input type="time" value="${esc(x.bas||"09:00")}" data-d="aySaat" data-g="${g}" data-a="bas" aria-label="${GUNLER[+g]} açılış" ${x.acik===false?"disabled":""}><input type="time" value="${esc(x.bit||"23:00")}" data-d="aySaat" data-g="${g}" data-a="bit" aria-label="${GUNLER[+g]} kapanış" ${x.acik===false?"disabled":""}></div>`}).join("")}</div>
+    <div class="btn-grup" style="margin-top:12px"><button class="btn kucuk" data-e="aySaatKopya">Pazartesi saatlerini tüm günlere uygula</button></div><p class="ipucu">Kapanış açılıştan önceyse gece yarısını geçtiği kabul edilir (örn. 10:00–02:00).</p>`)}
+  ${bolum("menu","Müşteri menüsü","Menüde hangi bölümlerin görüneceği",`${ayAnahtar("puan_goster","Ürün puanlarını göster","Misafirlerin verdiği yıldızlar ürünlerin yanında görünür")}${ayAnahtar("asistan_goster","Menü asistanını göster","\"Ne yesem?\" önerileri (pilot özellik)")}
+    <div class="alan" style="max-width:260px"><label class="et" for="ay_stok_uyari">Az stok eşiği (porsiyon)</label><input id="ay_stok_uyari" type="number" min="0" max="999" value="${esc(f.stok_uyari)}" data-i="ay" data-k="stok_uyari"><p class="ipucu">Stok bu sayıya inince panelde ve mutfakta uyarı çıkar.</p></div>`)}
+  ${bolum("vergi","Vergi ve fiş","Raporlardaki KDV hariç tutarlar ve adisyon notu için. PaceQR mali belge düzenlemez; fiş ve fatura kasanızdan kesilir.",`<div class="form2"><div class="alan"><label class="et" for="ay_kdv">KDV oranı (%)</label><input id="ay_kdv" type="number" min="0" max="50" step="1" value="${esc(f.kdv)}" data-i="ay" data-k="kdv"></div><div class="alan"><span class="et">Fiyatlar</span>${ayAnahtar("kdv_dahil","Menü fiyatlarına KDV dahil","")}</div></div>
+    <div class="alan"><label class="et" for="ay_fis_notu">Adisyon notu</label><input id="ay_fis_notu" maxlength="160" value="${esc(f.fis_notu)}" data-i="ay" data-k="fis_notu" placeholder="Örn. Bizi tercih ettiğiniz için teşekkürler"><p class="ipucu">Garson ekranındaki adisyon özetinin altında görünür.</p></div>`)}
+  ${bolum("veri","Yedek ve ekranlar","",`<div class="dikkat bilgi"><span class="ik">${ik("indir")}</span><span><b>Tüm verilerin yedeği</b><small>Menü, masalar, siparişler ve bildirimler tek dosya. Haftada bir indirmeniz önerilir.</small></span><button class="btn kucuk" data-e="yedekAl">Yedek indir</button></div>
+    <table class="tablo" style="margin-top:8px"><tbody>${[["Mutfak ekranı (tablet)","mutfak.html"],["Garson ve kasa ekranı (telefon)","garson.html"],["İşletme paneli","panel.html"],["Personel kayıt bağlantısı","panel.html?kayit=1"]].map(x=>{const u=new URL(x[1],location.href).href;return `<tr><td>${esc(x[0])}</td><td class="not" style="word-break:break-all">${esc(u)}</td><td class="s sik"><button class="btn kucuk" data-e="kopyala" data-metin="${esc(u)}">Kopyala</button> <a class="btn kucuk ince" href="${esc(u)}" target="_blank" rel="noopener">Aç</a></td></tr>`}).join("")}</tbody></table>`)}
+  <div class="kaydet-cubugu" id="ayCubuk" ${P.ay.kirli?"":"hidden"}><span>Kaydedilmemiş değişiklikler var</span><button class="btn kucuk" data-e="ayVazgec">Vazgeç</button><button class="btn kucuk ana" data-e="ayKaydet">Kaydet</button></div>
+  </div></div>`;
+ }});
+EYLEM.ayGit=el=>{const b=$("ay-"+el.dataset.b);if(b)b.scrollIntoView({behavior:"smooth",block:"start"})};
+YAZ.ay=el=>{P.ay.form[el.dataset.k]=el.type==="number"?(el.value===""?"":+el.value):el.value;ayarKirli()};
+DEGIS.ayC=el=>{P.ay.form[el.dataset.k]=el.checked;ayarKirli()};
+DEGIS.aySaat=el=>{const g=el.dataset.g,a=el.dataset.a,s=P.ay.form.saatler;s[g]=s[g]||{acik:true,bas:"09:00",bit:"23:00"};
+  if(a==="acik"){s[g].acik=el.checked;const sat=el.closest(".gun");sat.querySelectorAll("input[type=time]").forEach(i=>i.disabled=!el.checked);el.nextElementSibling.nextElementSibling.textContent=el.checked?"Açık":"Kapalı"}else s[g][a]=el.value;ayarKirli()};
+EYLEM.aySaatKopya=()=>{const s=P.ay.form.saatler,p=s["1"]||{acik:true,bas:"09:00",bit:"23:00"};GUN_SIRA.forEach(g=>{s[g]=Object.assign({},p)});ayarKirli();P.ay.kirli=true;ciz(true)};
+EYLEM.ayRenk=el=>{P.ay.form.renk=el.dataset.r;ayarKirli();ciz(true)};
+DEGIS.ayRenkSec=el=>{P.ay.form.renk=el.value;ayarKirli();ciz(true)};
+DEGIS.ayLogo=async el=>{const f=el.files[0];if(!f)return;const on=$("ayLogo");if(on)on.innerHTML=`<div class="cark"></div>`;
+  try{P.ay.form.logo=await C.resimYukle(await kucult(f,512,true),"logo");ayarKirli();ciz(true);bildir("Logo yüklendi; kaydetmeyi unutmayın")}catch(e){hataGoster(e);ciz(true)}};
+EYLEM.ayLogoSil=()=>{P.ay.form.logo="";ayarKirli();ciz(true)};
+EYLEM.ayVazgec=()=>{P.ay.kirli=false;P.ay.form=null;ciz(true)};
+EYLEM.yedekAl=async el=>{el.disabled=true;const t=el.textContent;el.textContent="Hazırlanıyor…";try{const n=await C.yedekIndir();bildir(`Yedek indirildi: ${n.siparis} sipariş, ${n.menu} ürün, ${n.masa} masa`)}catch(e){hataGoster(e)}finally{el.disabled=false;el.textContent=t}};
+EYLEM.ayKaydet=async el=>{
+  const f=P.ay.form,i=C.isletme||{};
+  if(!String(f.ad).trim()){bildir("İşletme adı boş olamaz",true);return}
+  if(f.renk&&!/^#[0-9a-f]{6}$/i.test(f.renk)){bildir("Renk kodu #RRGGBB biçiminde olmalı",true);return}
+  if(f.kdv!==""&&!(+f.kdv>=0&&+f.kdv<=50)){bildir("KDV oranı 0 ile 50 arasında olmalı",true);return}
+  if(f.web&&!/^https?:\/\//i.test(f.web))f.web="https://"+f.web;
+  const bos=v=>{v=String(v==null?"":v).trim();return v===""?null:v};
+  el.disabled=true;
+  try{
+    if(f.ad.trim()!==(i.ad||"")||f.alt.trim()!==(i.alt_baslik||"")||f.place.trim()!==(i.google_place_id||""))
+      await rpc("isletme_ayarla",{p_ad:f.ad.trim(),p_alt_baslik:f.alt.trim(),p_kategoriler:null,p_google_place_id:f.place.trim()});
+    await rpc("isletme_ayar_kaydet",{p_ayarlar:{logo:bos(f.logo),renk:bos(f.renk),karsilama:bos(f.karsilama),telefon:bos(f.telefon),adres:bos(f.adres),
+      instagram:bos(String(f.instagram).replace(/^@/,"")),web:bos(f.web),wifi_ad:bos(f.wifi_ad),wifi_sifre:bos(f.wifi_sifre),kdv:f.kdv===""?null:+f.kdv,kdv_dahil:!!f.kdv_dahil,
+      fis_notu:bos(f.fis_notu),puan_goster:!!f.puan_goster,asistan_goster:!!f.asistan_goster,stok_uyari:Math.max(0,Math.round(+f.stok_uyari||0)),saatler:f.saatler}});
+    await isletmeTazele();P.ay.kirli=false;P.ay.form=null;bildir("Ayarlar kaydedildi; tüm ekranlara yansıdı");ciz(true);
+  }catch(e){hataGoster(e)}finally{if(document.body.contains(el))el.disabled=false}
+};
+
+// =====================================================================
+// DENETİM KAYDI
+// =====================================================================
+P.dn={liste:null,ara:"",tablo:"tum",gun:"30"};
+const TABLO_AD={siparisler:"Sipariş",menu_urunleri:"Menü",masalar:"Masa",masa_acilislari:"Masa açılışı",personel:"Personel",isletmeler:"İşletme",olaylar:"Ödeme ve olay",
+  finans_kayitlari:"Gelir-gider",calisanlar:"Çalışan",maas_odemeleri:"Maaş",urun_maliyetleri:"Maliyet",abonelikler:"Abonelik",abonelik_talepleri:"Plan talebi"};
+const KIM_AD=r=>ROLLER[r]||({musteri:"Müşteri",sistem:"Sistem",platform:"PaceQR ekibi"})[r]||r||"—";
+async function denetimYukle(){
+  const g=+P.dn.gun||30;P.dn.liste=null;
+  try{P.dn.liste=await sorgu(C.sb.from("denetim").select("zaman,kim_rol,tablo,kayit,ozet,eski,yeni").eq("isletme_id",C.isletmeId).gte("zaman",new Date(Date.now()-g*864e5).toISOString()).order("zaman",{ascending:false}).limit(1000));P.dn.hata=null}
+  catch(e){P.dn.liste=[];P.dn.hata=e.message}
+}
+function denetimSuz(){const D2=P.dn,a=D2.ara.trim().toLocaleLowerCase("tr");return (D2.liste||[]).filter(d=>(D2.tablo==="tum"||d.tablo===D2.tablo)&&(!a||((d.ozet||"")+" "+KIM_AD(d.kim_rol)).toLocaleLowerCase("tr").includes(a)))}
+function denetimTablo(){
+  const D2=P.dn;if(!D2.liste)return yukleniyor();if(D2.hata)return bosDurum("uyari","Yüklenemedi",esc(D2.hata));
+  const l=denetimSuz();if(!l.length)return bosDurum("denetim","Kayıt yok","Bu aralıkta ya da aramada kayıt bulunamadı.");
+  return `<div class="kart sifir"><div class="tablo-kap" style="max-height:70vh;overflow:auto"><table class="tablo"><thead><tr><th>Zaman</th><th>Kim</th><th>Alan</th><th>Ne oldu</th></tr></thead><tbody>${l.slice(0,600).map((d,i)=>`<tr class="tikla" data-e="denetimAc" data-i="${(D2.liste||[]).indexOf(d)}"><td class="sik">${tarihSaat(d.zaman)}</td><td class="sik">${esc(KIM_AD(d.kim_rol))}</td><td class="sik"><span class="rozet">${esc(TABLO_AD[d.tablo]||d.tablo)}</span></td><td>${esc(d.ozet)}</td></tr>`).join("")}</tbody></table></div></div><p class="not">${l.length} kayıt${l.length>600?" (ilk 600 gösteriliyor; aramayı daraltın)":""}</p>`;
+}
+sayfa("denetim",{baslik:"Denetim kaydı",ikon:"denetim",roller:["yonetici"],
+ yukle:denetimYukle,
+ ciz:()=>{const D2=P.dn,tablolar=[...new Set((D2.liste||[]).map(d=>d.tablo))];
+  return `<div class="sayfa-bas"><div><h2>Denetim kaydı</h2><p>Sipariş durumu, ödeme, iptal, adisyon kapanışı, fiyat, stok, masa ve QR, personel, gelir-gider ve maaş değişiklikleri kimin yaptığıyla kaydedilir. Kayıtlar silinemez ve değiştirilemez.</p></div></div>
+   <div class="araclar"><input type="search" placeholder="Ara (örn. Masa 12, fiyat, iptal)" value="${esc(D2.ara)}" data-i="dnAra" style="max-width:300px" aria-label="Denetim kaydında ara">
+    <select data-d="dnTablo" style="width:auto" aria-label="Alana göre süz"><option value="tum">Tüm alanlar</option>${tablolar.map(t=>`<option value="${esc(t)}" ${D2.tablo===t?"selected":""}>${esc(TABLO_AD[t]||t)}</option>`).join("")}</select>
+    <select data-d="dnGun" style="width:auto" aria-label="Zaman aralığı">${[["1","Son 24 saat"],["7","Son 7 gün"],["30","Son 30 gün"],["90","Son 90 gün"],["365","Son 1 yıl"]].map(x=>`<option value="${x[0]}" ${D2.gun===x[0]?"selected":""}>${x[1]}</option>`).join("")}</select>
+    <span class="sag"></span><button class="btn" data-e="dnCsv">${ik("indir")}CSV</button><button class="btn ince ikon" data-e="dnYenile" aria-label="Yenile">${ik("yenile")}</button></div>
+   <div id="dnTablo">${denetimTablo()}</div>`},
+ yerinde:()=>{},yazarkenDe:true
+});
+YAZ.dnAra=el=>{P.dn.ara=el.value;clearTimeout(P.dn.z);P.dn.z=setTimeout(()=>{const t=$("dnTablo");if(t)t.innerHTML=denetimTablo()},180)};
+DEGIS.dnTablo=el=>{P.dn.tablo=el.value;const t=$("dnTablo");if(t)t.innerHTML=denetimTablo()};
+DEGIS.dnGun=async el=>{P.dn.gun=el.value;ciz(true);await denetimYukle();ciz(true)};
+EYLEM.dnYenile=async()=>{await denetimYukle();ciz(true)};
+EYLEM.dnCsv=()=>csv(`paceqr-denetim-${ymd(new Date())}.csv`,[["zaman","kim","alan","ozet"]].concat(denetimSuz().map(d=>[tarihSaat(d.zaman),KIM_AD(d.kim_rol),TABLO_AD[d.tablo]||d.tablo,d.ozet||""])));
+function jsonKisa(v){if(v==null)return "—";if(typeof v==="object")v=JSON.stringify(v);return kisalt(String(v),140)}
+EYLEM.denetimAc=el=>{
+  const d=(P.dn.liste||[])[+el.dataset.i];if(!d)return;
+  const e=d.eski&&typeof d.eski==="object"?d.eski:{},y=d.yeni&&typeof d.yeni==="object"?d.yeni:{};
+  const anahtar=[...new Set([...Object.keys(e),...Object.keys(y)])].filter(k=>JSON.stringify(e[k])!==JSON.stringify(y[k]));
+  cekmece("Kayıt ayrıntısı",`<p class="not" style="margin-top:0">${tarihSaat(d.zaman)} · ${esc(KIM_AD(d.kim_rol))} · ${esc(TABLO_AD[d.tablo]||d.tablo)}${d.kayit?` · #${esc(kisalt(d.kayit,24))}`:""}</p><p><b>${esc(d.ozet)}</b></p>
+   ${anahtar.length&&(d.eski||d.yeni)?`<div class="tablo-kap" style="margin:0"><table class="tablo"><thead><tr><th>Alan</th><th>Önce</th><th>Sonra</th></tr></thead><tbody>${anahtar.slice(0,60).map(k=>`<tr><td class="sik"><b>${esc(k)}</b></td><td class="not" style="word-break:break-word">${esc(jsonKisa(e[k]))}</td><td style="word-break:break-word">${esc(jsonKisa(y[k]))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="not">Ayrıntılı alan bilgisi yok.</p>`}`);
+};

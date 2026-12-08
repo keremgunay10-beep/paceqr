@@ -143,6 +143,7 @@ a{color:var(--blu)}
 @media(max-width:1100px){.clock{font-size:33px}.tno{font-size:26px}.it{font-size:15px}.tbtn{padding:0 10px}}
 @media(min-width:1700px){html{font-size:17px}.tno{font-size:34px}.tm{font-size:28px}.it{font-size:20px}.nt,.gn{font-size:15px}.clock{font-size:45px}}
 @media(prefers-reduced-motion:reduce){.card.flash{animation:none;box-shadow:0 0 0 3px var(--ink)}.drawer,.tbtn .sw::after{transition:none}.cb{scroll-behavior:auto}}
+a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit}
 </style>
 </head>
 <body>
@@ -157,6 +158,8 @@ a{color:var(--blu)}
   <div class="seg" id="vSeg" role="group" aria-label="Görünüm"><button data-v="orders" class="on">Siparişler</button><button data-v="hist">Geçmiş</button></div>
   <div class="sp"></div>
   <button class="tbtn" id="stockBtn">Stok</button>
+  <a class="tbtn" href="garson.html" title="Garson ve kasa ekranı">Garson</a>
+  <a class="tbtn" href="panel.html" title="İşletme paneli">Panel</a>
   <button class="tbtn" id="sndBtn" aria-pressed="true"><span class="sw"></span>Ses</button>
   <button class="tbtn" id="simBtn" aria-pressed="false"><span class="sw"></span>Demo simülasyonu</button>
   <button class="tbtn dim" id="setBtn">Ayarlar</button>
