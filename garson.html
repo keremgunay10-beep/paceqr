@@ -67,7 +67,19 @@ main{padding:12px 12px 70px;max-width:1180px;margin:0 auto}
 .kalemler .ad{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kalemler .fazla{color:var(--mute);font-size:12px}
 .kd{font-size:11px;white-space:nowrap;padding:0 5px;border:1px solid currentColor;line-height:17px;flex:none}
-.kd.bekliyor{color:var(--mute)}.kd.hazirlaniyor{color:var(--amb)}.kd.hazir{color:var(--blu)}.kd.teslim{color:var(--grn)}.kd.iptal{color:var(--red)}
+.kd.bekliyor{color:var(--mute)}.kd.hazirlaniyor{color:var(--amb)}.kd.hazir{color:var(--blu)}.kd.teslim{color:var(--grn)}.kd.iptal{color:var(--red)}.kd.onay{color:var(--red);border-style:dashed}
+.onayk{border:1px solid var(--red);padding:8px;display:grid;gap:6px;background:var(--kart)}
+.onayk-bas{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--red)}
+.onayk-bas b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.onayk-bas span{flex:none}
+.onayk-kalem{font-size:13px}
+.onayk ul{margin:0;padding-left:18px;font-size:14px}
+.onayk-eylem,.ret{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.onayk-eylem button,.ret button{min-height:40px;font-size:14px;padding:0 6px}
+.ret span{grid-column:1/-1;font-size:12px;color:var(--mute)}.ret [data-retiptal]{grid-column:1/-1}
+.kart .onayk{border:0;padding:0;margin-top:6px}
+.bolge-bas{margin:16px 0 8px;font-size:12px;font-weight:500;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;display:flex;justify-content:space-between;gap:8px}
+.kart .onayk-bas{display:none}
+#sheetIc .onayk{margin-top:10px}
 .m-son{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:14px}
 .m-son b{font-weight:500}
 .od{font-size:12px;text-align:right}.od.odenmedi{color:var(--amb)}.od.kismen{color:var(--blu)}.od.odendi{color:var(--grn)}
@@ -124,8 +136,8 @@ main{padding:12px 12px 70px;max-width:1180px;margin:0 auto}
 <main id="icerik"><p class="bos">Yükleniyor…</p></main>
 <div id="sheet" hidden><div id="sheetIc" role="dialog" aria-modal="true" aria-labelledby="sheetBaslik"></div></div>
 <div id="toast" role="status" hidden></div>
-<script src="ayarlar.js?v=20261208c"></script>
-<script src="canli.js?v=20261208c" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208d"></script>
+<script src="canli.js?v=20261208d" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -202,15 +214,17 @@ const sure=dk=>{dk=Math.max(0,Math.round(dk));return dk<60?dk+" dk":Math.floor(d
 const once=t=>{const m=Math.max(0,Math.round((Date.now()-t)/60000));return m<1?"şimdi":sure(m)+" önce"};
 const CANLI=!!(window.AMCanli&&AMCanli.aktif);
 const YONTEM=["Nakit","Kart","Yemek kartı"];
-const KD={bekliyor:"Bekliyor",hazirlaniyor:"Hazırlanıyor",hazir:"Hazır",teslim:"Teslim edildi",iptal:"İptal"};
+const KD={onay:"Onay bekliyor",bekliyor:"Bekliyor",hazirlaniyor:"Hazırlanıyor",hazir:"Hazır",teslim:"Teslim edildi",iptal:"İptal"};
+const RET=["Masada kimse yok","Yanlış masa","Ürün kalmadı","Misafir vazgeçti"];
 const OD={odenmedi:"Ödenmedi",kismen:"Kısmen ödendi",odendi:"Ödendi"};
 const FILTRE=[["tum","Tümü"],["dolu","Dolu"],["bos","Boş"],["cagri","Çağrı / hesap"],["hazir","Servise hazır"],["odeme","Ödeme bekleyen"]];
 const yerel=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}};
 const yerelYaz=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
-let S={menu:[],orders:[],events:[]},masalar=[],acikMasa=null,secili=new Set(),hazir=!CANLI,gorulen=null,gorulenHazir=null,yeniCagriMasa=new Set();
+let S={menu:[],orders:[],events:[]},masalar=[],acikMasa=null,secili=new Set(),hazir=!CANLI,gorulen=null,gorulenHazir=null,gorulenOnay=null,yeniCagriMasa=new Set();
+let retAcik=null;const islemde=new Set();
 let sekme=yerel("paceqr.garson.sekme","masalar"),filtre=yerel("paceqr.garson.filtre","tum");
 if(!["masalar","cagri","servis"].includes(sekme))sekme="masalar";if(!FILTRE.some(f=>f[0]===filtre))filtre="tum";
-let ses=yerel("paceqr.garson.ses","1")!=="0",tema=yerel("paceqr.garson.tema","acik");
+let ses=yerel("paceqr.garson.ses","1")!=="0",tema=yerel("paceqr.garson.tema","acik"),bolge=yerel("paceqr.garson.bolge","");
 const P=id=>S.menu.find(x=>String(x.id)===String(id))||{id,n:"Ürün #"+id,p:0};
 const fp=it=>(it&&it.p!=null?+it.p:(+P(it.id).p||0));
 const ad=it=>it.n||P(it.id).n;
@@ -223,19 +237,25 @@ function temaUygula(){document.documentElement.classList.toggle("koyu",tema==="k
 
 // Kalemin mutfaktaki durumu (panel ve müşteri menüsüyle aynı kural)
 function kalemDurumu(o,it){
-  if(it.x)return "iptal";if(o.status==="served")return "teslim";if(o.status==="ready")return "hazir";
+  if(it.x)return "iptal";if(o.status==="onay")return "onay";if(o.status==="served")return "teslim";if(o.status==="ready")return "hazir";
   if(o.status==="prep")return it.done?"hazir":"hazirlaniyor";if(o.status==="cancelled")return "iptal";return "bekliyor";
 }
 // Çağrılar: garson çağrısı ve "Hesabı iste" (yapılmamış, son 3 saat), Servis: mutfakta hazır olanlar
 const cagrilar=()=>S.events.filter(e=>e.to==="panel"&&e.type==="waiter"&&!e.done&&Date.now()-e.at<3*3600e3).sort((a,b)=>b.at-a.at);
 const servisler=()=>S.orders.filter(o=>o.status==="ready"&&!o.closed).sort((a,b)=>(a.readyAt||a.at)-(b.readyAt||b.at));
+// Garson onayı bekleyen müşteri siparişleri (işletme ayarı "Sipariş onayı" açıksa düşer; mutfak bunları görmez)
+const onaylar=()=>S.orders.filter(o=>o.status==="onay"&&!o.closed).sort((a,b)=>a.at-b.at);
+function onayModu(){const a=AM.AYAR||{};return a.siparis_onay==="ilk"||a.siparis_onay==="hepsi"?a.siparis_onay:(+a.onay_tutar>0?"tutar":"yok")}
+const cagriEtiket=()=>onayModu()!=="yok"||onaylar().length?"Çağrı / onay":"Çağrı / hesap";
 function masaHesabi(no){
-  const os=S.orders.filter(o=>String(o.table)===String(no)&&!o.closed&&o.status!=="cancelled").sort((a,b)=>a.at-b.at);
+  const tum=S.orders.filter(o=>String(o.table)===String(no)&&!o.closed&&o.status!=="cancelled").sort((a,b)=>a.at-b.at);
+  // Onay bekleyen sipariş henüz adisyona girmez (onaylanınca girer, reddedilirse iptal olur)
+  const os=tum.filter(o=>o.status!=="onay"),onay=tum.filter(o=>o.status==="onay");
   const kal=[],iptal=[];
   os.forEach(o=>(o.items||[]).forEach((it,i)=>{const k={o,i,it,who:o.who||"Misafir",tutar:fp(it)*(+it.q||0),key:o.id+":"+i,durum:kalemDurumu(o,it)};(it.x?iptal:kal).push(k)}));
   const toplam=kal.reduce((s,k)=>s+k.tutar,0),odenen=kal.filter(k=>k.it.paid).reduce((s,k)=>s+k.tutar,0),kalan=Math.max(0,toplam-odenen);
   const odeme=kal.length?(odenen<=0.001?"odenmedi":kalan<=0.001?"odendi":"kismen"):null;
-  return {os,kal,iptal,toplam,odenen,kalan,odeme,ilk:os.length?os[0].at:null,kisiler:[...new Set(kal.map(k=>k.who))],hazirlar:os.filter(o=>o.status==="ready")};
+  return {os,onay,kal,iptal,toplam,odenen,kalan,odeme,ilk:tum.length?tum[0].at:null,kisiler:[...new Set(kal.map(k=>k.who))],hazirlar:os.filter(o=>o.status==="ready")};
 }
 const masaCagrilari=no=>cagrilar().filter(e=>String(e.table)===String(no));
 function masaBilgi(no){return masalar.find(x=>String(x.no)===String(no))||{no,siparise_acik:true}}
@@ -247,11 +267,11 @@ function tumMasalar(){
   return l.sort((a,b)=>(+a.no||0)-(+b.no||0));
 }
 function masaDurumu(m){
-  const h=masaHesabi(m.no),cg=masaCagrilari(m.no),dolu=h.os.length>0||!!m.acilis_id;
-  return {m,h,cg,dolu,hesap:cg.some(e=>e.bill),hazirVar:h.hazirlar.length>0,odemeBekliyor:h.kal.length>0&&h.kalan>0.001};
+  const h=masaHesabi(m.no),cg=masaCagrilari(m.no),dolu=h.os.length>0||h.onay.length>0||!!m.acilis_id;
+  return {m,h,cg,onay:h.onay,dolu,hesap:cg.some(e=>e.bill),hazirVar:h.hazirlar.length>0,odemeBekliyor:h.kal.length>0&&h.kalan>0.001};
 }
 function filtreUygun(d){
-  switch(filtre){case "dolu":return d.dolu;case "bos":return !d.dolu;case "cagri":return d.cg.length>0;case "hazir":return d.hazirVar;case "odeme":return d.odemeBekliyor;default:return true}
+  switch(filtre){case "dolu":return d.dolu;case "bos":return !d.dolu;case "cagri":return d.cg.length>0||d.onay.length>0;case "hazir":return d.hazirVar;case "odeme":return d.odemeBekliyor;default:return true}
 }
 
 // ---------- işlemler ----------
@@ -284,6 +304,27 @@ function kapat(no,sessiz){
   const ev=AM.get("events",[]);let d=false;ev.forEach(e=>{if(e.type==="waiter"&&!e.done&&String(e.table)===String(no)&&e.bill){e.done=true;e.doneAt=now;d=true}});if(d)AM.set("events",ev);
   yukle();if(!sessiz)toast(`Masa ${no} hesabı kapandı`);sheetKapat();masaListesi();ciz();
 }
+// Sipariş onayı: canlıda sunucu fonksiyonu (stok iadesi, müşteri bildirimi orada), demoda yerelde aynısı
+function onayla(id){
+  const o=S.orders.find(x=>String(x.id)===String(id));if(!o||o.status!=="onay"||islemde.has(String(id)))return;
+  const bitti=()=>`Masa ${o.table}: sipariş onaylandı, mutfağa gitti`;
+  if(!CANLI){siparisDegistir(os=>{const x=os.find(y=>String(y.id)===String(id));if(x&&x.status==="onay"){x.status="new";x.onayAt=Date.now();x.onaylayan="Garson"}});yukle();toast(bitti());ciz();return}
+  islemde.add(String(id));ciz();
+  AMCanli.rpc("siparis_onayla",{p_siparis:String(id),p_kabul:true}).then(()=>toast(bitti())).catch(e=>toast(e.message)).then(()=>{islemde.delete(String(id));masaListesi();ciz()});
+}
+function reddet(id,neden){
+  const o=S.orders.find(x=>String(x.id)===String(id));retAcik=null;if(!o||o.status!=="onay"||islemde.has(String(id))){ciz();return}
+  const bitti=()=>`Masa ${o.table}: sipariş reddedildi, misafire bildirildi`;
+  if(!CANLI){
+    const now=Date.now();
+    siparisDegistir(os=>{const x=os.find(y=>String(y.id)===String(id));if(x&&x.status==="onay"){x.status="cancelled";x.cancelAt=now;x.onaylayan="Garson";(x.items||[]).forEach(it=>{if(!it.x)it.x={reason:neden,at:now}})}});
+    const mn=AM.get("menu",[]);(o.items||[]).forEach(it=>{if(it.x)return;const u=mn.find(y=>String(y.id)===String(it.id));if(u)u.st=(+u.st||0)+(+it.q||0)});AM.set("menu",mn);
+    AM.event("musteri",o.table,"cancel",`Siparişiniz onaylanmadı: ${neden}. Sorunuz varsa garsona danışabilirsiniz.`,{who:o.who,order:o.id});
+    yukle();toast(bitti());ciz();return;
+  }
+  islemde.add(String(id));ciz();
+  AMCanli.rpc("siparis_onayla",{p_siparis:String(id),p_kabul:false,p_neden:neden}).then(()=>toast(bitti())).catch(e=>toast(e.message)).then(()=>{islemde.delete(String(id));ciz()});
+}
 function sunucu(ad,arg,basari){
   if(!CANLI){toast("Bu işlem canlı modda çalışır");return}
   AMCanli.rpc(ad,arg).then(()=>{if(basari)toast(basari);masaListesi()}).catch(e=>toast(e.message));
@@ -292,53 +333,81 @@ function sunucu(ad,arg,basari){
 // ---------- masa listesi (sunucudan; demoda 1-20) ----------
 let mlZaman=0;
 function masaListesi(){
-  if(!CANLI){masalar=Array.from({length:20},(_,i)=>({no:i+1,siparise_acik:true,acilis_id:null,cihaz:0}));ciz();return}
+  if(!CANLI){masalar=Array.from({length:20},(_,i)=>({no:i+1,siparise_acik:true,acilis_id:null,cihaz:0,bolge:i<10?"Salon":i<16?"Bahçe":"Teras",kapasite:[2,4,4,6][i%4]}));ciz();return}
   mlZaman=Date.now();
   AMCanli.rpc("masa_listesi").then(d=>{masalar=d||[];ciz()}).catch(e=>console.warn(e));
 }
 
+// ---------- bölgeler (Salon, Bahçe, Teras...: işletme panelinde Masalar sayfasından verilir) ----------
+const trSira=(a,b)=>String(a).localeCompare(String(b),"tr");
+function bolgeler(){return [...new Set(masalar.map(m=>m.bolge).filter(Boolean))].sort(trSira)}
+const BOLGESIZ="__bolgesiz__";
+// Kayıtlı bölge artık yoksa (silindiyse) tümü gösterilir; tercih silinmez
+function aktifBolge(){const bl=bolgeler();if(!bolge||!bl.length)return "";if(bolge===BOLGESIZ)return masalar.some(m=>!m.bolge)?bolge:"";return bl.includes(bolge)?bolge:""}
+const bolgeUygun=(m,b)=>!b||(b===BOLGESIZ?!m.bolge:m.bolge===b);
+
 // ---------- çizim ----------
 function kdEtiket(d){return `<span class="kd ${d}">${KD[d]}</span>`}
+function onayBlok(o,kisa){
+  const its=(o.items||[]).filter(it=>!it.x),tutar=its.reduce((s,it)=>s+fp(it)*(+it.q||0),0),kilit=islemde.has(String(o.id))?" disabled":"";
+  const govde=kisa?`<div class="onayk-kalem">${its.slice(0,3).map(it=>`${esc(it.q)}× ${esc(ad(it))}`).join(", ")}${its.length>3?` +${its.length-3}`:""} · <b>${tl(tutar)}</b></div>`
+    :`<ul>${its.map(it=>`<li>${esc(it.q)} × ${esc(ad(it))}${it.nt?` <span style="color:var(--mute)">(${esc(it.nt)})</span>`:""}</li>`).join("")}</ul>${o.note?`<div class="onayk-kalem">Not: ${esc(o.note)}</div>`:""}<div class="onayk-kalem">Tutar: <b>${tl(tutar)}</b></div>`;
+  const eylem=retAcik===String(o.id)
+    ?`<div class="ret" role="group" aria-label="Ret nedeni"><span>Neden reddediyorsunuz? Bu yazı misafirin telefonuna gider.</span>${RET.map(r=>`<button type="button" data-ret="${esc(o.id)}" data-neden="${esc(r)}"${kilit}>${esc(r)}</button>`).join("")}<button type="button" data-retiptal>Vazgeç</button></div>`
+    :`<div class="onayk-eylem"><button type="button" class="ana" data-onayla="${esc(o.id)}"${kilit}>${kilit?"İşleniyor…":"Onayla"}</button><button type="button" data-reddet="${esc(o.id)}"${kilit}>Reddet</button></div>`;
+  return `<div class="onayk"><div class="onayk-bas"><b>Onay bekliyor${o.who?" · "+esc(o.who):""}</b><span>${once(o.at)}</span></div>${govde}${eylem}</div>`;
+}
 function odEtiket(h){return h.odeme?`<span class="od ${h.odeme}">${h.odeme==="kismen"?`Kısmen ödendi · kalan ${tl(h.kalan)}`:OD[h.odeme]}</span>`:""}
 function masaKart(d){
-  const {m,h,cg,dolu}=d,no=m.no,kapali=m.siparise_acik===false;
+  const {m,h,cg,dolu,onay}=d,no=m.no,kapali=m.siparise_acik===false;
   const dk=h.ilk?(Date.now()-h.ilk)/6e4:m.acilis?(Date.now()-Date.parse(m.acilis))/6e4:0;
-  const durumYazi=kapali?"Kapalı":dolu?"Dolu":"Boş";
+  const durumYazi=(kapali?"Kapalı":dolu?"Dolu":"Boş")+(m.kapasite?` · ${m.kapasite} kişilik`:"");
   const goster=h.kal.slice(0,6);
-  return `<article class="masa ${dolu?"dolu":"bosmasa"}${cg.length?" alarm":""}${kapali?" kilit":""}${yeniCagriMasa.has(String(no))?" yeni-cagri":""}" data-masa="${esc(no)}" tabindex="0" role="button" aria-label="Masa ${esc(no)}: ${kapali?"siparişe kapalı":durumYazi}${cg.length?(d.hesap?", hesap istiyor":", garson çağırıyor"):""}${h.odeme?", "+OD[h.odeme]:""}">
+  return `<article class="masa ${dolu?"dolu":"bosmasa"}${cg.length||onay.length?" alarm":""}${kapali?" kilit":""}${yeniCagriMasa.has(String(no))?" yeni-cagri":""}" data-masa="${esc(no)}" tabindex="0" role="button" aria-label="Masa ${esc(no)}: ${kapali?"siparişe kapalı":durumYazi}${cg.length?(d.hesap?", hesap istiyor":", garson çağırıyor"):""}${onay.length?`, ${onay.length} sipariş onay bekliyor`:""}${h.odeme?", "+OD[h.odeme]:""}">
    <div class="m-bas"><b>Masa ${esc(no)}</b><span class="durum"${kapali?' title="Siparişe kapalı"':""}>${durumYazi}</span></div>
    ${cg.map(e=>`<div class="uyari"><span>${e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırıyor")} · ${once(e.at)}${e.bill&&e.mode?` · ${esc(e.mode)}`:""}</span><button type="button" data-tamam="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button></div>`).join("")}
-   ${dolu?`<div class="m-alt">${dk?sure(dk):"az önce"}${h.kisiler.length?` · ${h.kisiler.length} kişi`:""}${m.cihaz?` · ${m.cihaz} telefon`:""}</div>`:""}
-   ${h.kal.length?`<ul class="kalemler">${goster.map(k=>`<li><span class="ad">${esc(k.it.q)}× ${esc(ad(k.it))}</span>${kdEtiket(k.durum)}</li>`).join("")}${h.kal.length>6?`<li class="fazla">+${h.kal.length-6} kalem daha</li>`:""}</ul>`:(dolu?`<p class="bosyazi">Oturum açık, henüz sipariş yok</p>`:"")}
+   ${onay.map(o=>onayBlok(o,true)).join("")}
+   ${dolu?`<div class="m-alt">${dk?sure(dk):"az önce"}${h.kisiler.length?` · ${h.kisiler.length} kişi`:""}${m.cihaz?` · ${m.cihaz} telefon`:""}${m.onayli&&onayModu()==="ilk"?" · onaylı":""}</div>`:""}
+   ${h.kal.length?`<ul class="kalemler">${goster.map(k=>`<li><span class="ad">${esc(k.it.q)}× ${esc(ad(k.it))}</span>${kdEtiket(k.durum)}</li>`).join("")}${h.kal.length>6?`<li class="fazla">+${h.kal.length-6} kalem daha</li>`:""}</ul>`:(dolu&&!onay.length?`<p class="bosyazi">Oturum açık, henüz sipariş yok</p>`:"")}
    ${h.kal.length?`<div class="m-son"><b>${tl(h.toplam)}</b>${odEtiket(h)}</div>`:""}
    ${h.hazirlar.length?`<div class="m-eylem">${h.hazirlar.map(o=>`<button type="button" class="ana" data-servis="${esc(o.id)}">Servis edildi${h.hazirlar.length>1&&o.who?" · "+esc(o.who):""}</button>`).join("")}</div>`:""}
   </article>`;
 }
 function ozetCiz(liste){
-  const dolu=liste.filter(d=>d.dolu).length,c=cagrilar().length,sv=servisler().length,acik=liste.reduce((s,d)=>s+(d.odemeBekliyor?d.h.kalan:0),0);
-  $("ozet").innerHTML=`<button type="button" data-f="dolu"><span>Dolu masa</span><b>${dolu} / ${liste.length}</b></button><button type="button" data-f="cagri" class="${c?"kir":""}"><span>Çağrı / hesap</span><b>${c}</b></button><button type="button" data-f="hazir"><span>Servise hazır</span><b>${sv}</b></button><button type="button" data-f="odeme"><span>Açık hesap</span><b>${tl(acik)}</b></button>`;
+  const dolu=liste.filter(d=>d.dolu).length,c=cagrilar().length+onaylar().length,sv=servisler().length,acik=liste.reduce((s,d)=>s+(d.odemeBekliyor?d.h.kalan:0),0);
+  $("ozet").innerHTML=`<button type="button" data-f="dolu"><span>Dolu masa</span><b>${dolu} / ${liste.length}</b></button><button type="button" data-f="cagri" class="${c?"kir":""}"><span>${cagriEtiket()}</span><b>${c}</b></button><button type="button" data-f="hazir"><span>Servise hazır</span><b>${sv}</b></button><button type="button" data-f="odeme"><span>Açık hesap</span><b>${tl(acik)}</b></button>`;
 }
 function ciz(){
   if(!hazir)return;
-  const c=cagrilar(),sv=servisler(),liste=tumMasalar().map(masaDurumu);
-  $("nCagri").hidden=!c.length;$("nCagri").textContent=c.length;
+  const c=cagrilar(),on=onaylar(),nc=c.length+on.length,sv=servisler(),liste=tumMasalar().map(masaDurumu);
+  $("nCagri").hidden=!nc;$("nCagri").textContent=nc;
   $("nServis").hidden=!sv.length;$("nServis").textContent=sv.length;
-  document.title=(c.length?`(${c.length}) `:"")+"Garson · "+(AM.VENUE||"PaceQR");
+  document.title=(nc?`(${nc}) `:"")+"Garson · "+(AM.VENUE||"PaceQR");
   $("venue").textContent=AM.VENUE||"PaceQR";
   const n=$("nokta");if(n){const dr=CANLI?AMCanli.durum:"demo";n.className="nokta"+(dr==="canli"?" canli":dr==="hata"?" hata":"");n.title=dr==="canli"?"Canlı":dr==="hata"?"Bağlantı koptu":CANLI?"Bağlanıyor":"Demo"}
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t===sekme));
   ozetCiz(liste);
   let h="";
   if(sekme==="masalar"){
-    const say=f=>liste.filter(d=>{const e=filtre;filtre=f;const r=filtreUygun(d);filtre=e;return r}).length;
-    const goster=liste.filter(filtreUygun);
-    h=`<div class="filtre" role="group" aria-label="Masa filtresi">${FILTRE.map(f=>`<button type="button" data-filtre="${f[0]}" class="${filtre===f[0]?"on":""}" aria-pressed="${filtre===f[0]}">${f[1]} · ${say(f[0])}</button>`).join("")}</div>
-     <div class="lejant" aria-hidden="true">${["bekliyor","hazirlaniyor","hazir","teslim"].map(kdEtiket).join("")}<span>· Ödeme: <span class="od odenmedi">Ödenmedi</span> / <span class="od kismen">Kısmen</span> / <span class="od odendi">Ödendi</span></span></div>
-     ${goster.length?`<div class="masalar">${goster.map(masaKart).join("")}</div>`:`<p class="bos">${liste.length?"Bu filtrede masa yok.":"Masa bulunamadı."}</p>`}`;
+    const ab=aktifBolge(),bl=bolgeler(),bosVar=masalar.some(m=>!m.bolge),bliste=liste.filter(d=>bolgeUygun(d.m,ab));
+    const say=f=>bliste.filter(d=>{const e=filtre;filtre=f;const r=filtreUygun(d);filtre=e;return r}).length;
+    const goster=bliste.filter(filtreUygun);
+    const bolgeSec=bl.length?`<div class="filtre" role="group" aria-label="Bölge">${[["","Tüm bölgeler"],...bl.map(b=>[b,b]),...(bosVar?[[BOLGESIZ,"Bölgesiz"]]:[])].map(b=>`<button type="button" data-bolge="${esc(b[0])}" class="${ab===b[0]?"on":""}" aria-pressed="${ab===b[0]}">${esc(b[1])} · ${liste.filter(d=>bolgeUygun(d.m,b[0])).length}</button>`).join("")}</div>`:"";
+    let izgara;
+    if(!goster.length)izgara=`<p class="bos">${liste.length?"Bu filtrede masa yok.":"Masa bulunamadı."}</p>`;
+    else if(!ab&&bl.length){
+      // Tüm bölgeler: bölge başlıklarıyla gruplu
+      izgara=[...bl,BOLGESIZ].map(b=>{const g=goster.filter(d=>bolgeUygun(d.m,b));if(!g.length)return "";const tum=liste.filter(d=>bolgeUygun(d.m,b));
+        return `<h3 class="bolge-bas"><span>${esc(b===BOLGESIZ?"Bölgesiz":b)}</span><span>${tum.filter(d=>d.dolu).length} / ${tum.length} dolu</span></h3><div class="masalar">${g.map(masaKart).join("")}</div>`}).join("");
+    }else izgara=`<div class="masalar">${goster.map(masaKart).join("")}</div>`;
+    h=`${bolgeSec}<div class="filtre" role="group" aria-label="Masa filtresi">${FILTRE.map(f=>`<button type="button" data-filtre="${f[0]}" class="${filtre===f[0]?"on":""}" aria-pressed="${filtre===f[0]}">${f[0]==="cagri"?cagriEtiket():f[1]} · ${say(f[0])}</button>`).join("")}</div>
+     <div class="lejant" aria-hidden="true">${(onayModu()!=="yok"?["onay"]:[]).concat(["bekliyor","hazirlaniyor","hazir","teslim"]).map(kdEtiket).join("")}<span>· Ödeme: <span class="od odenmedi">Ödenmedi</span> / <span class="od kismen">Kısmen</span> / <span class="od odendi">Ödendi</span></span></div>
+     ${izgara}`;
   }else if(sekme==="cagri"){
-    h=c.length?c.map(e=>{const hb=masaHesabi(e.table);return `<div class="kart${e.bill?" hesap":""}"><h3><span>Masa ${esc(e.table)} · ${e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırdı")}</span><span class="alt">${once(e.at)}</span></h3>
+    h=on.map(o=>`<div class="kart hesap"><h3><span>Masa ${esc(o.table)} · ${o.who?esc(o.who)+" · ":""}onay bekliyor</span><span class="alt">${once(o.at)}</span></h3>${onayBlok(o,false)}<div class="eylem"><button data-masa="${esc(o.table)}">Masaya git</button></div></div>`).join("")+c.map(e=>{const hb=masaHesabi(e.table);return `<div class="kart${e.bill?" hesap":""}"><h3><span>Masa ${esc(e.table)} · ${e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırdı")}</span><span class="alt">${once(e.at)}</span></h3>
       <div class="alt">${esc(e.who||"")}${e.note?" · "+esc(e.note):""}${e.bill&&e.mode?" · ödeme tercihi: "+esc(e.mode):""}</div>${hb.kal.length?`<div class="alt">Masanın hesabı: ${tl(hb.toplam)}${hb.odenen?` · kalan <b>${tl(hb.kalan)}</b>`:""}</div>`:""}
-      <div class="eylem"><button class="ana" data-masa="${esc(e.table)}">Masaya git</button><button data-tamam="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button></div></div>`}).join(""):`<p class="bos">Bekleyen çağrı yok.</p>`;
+      <div class="eylem"><button class="ana" data-masa="${esc(e.table)}">Masaya git</button><button data-tamam="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button></div></div>`}).join("");
+    if(!nc)h=`<p class="bos">Bekleyen çağrı${onayModu()!=="yok"?" ya da sipariş onayı":""} yok.</p>`;
   }else{
     h=sv.length?sv.map(o=>`<div class="kart"><h3><span>Masa ${esc(o.table)} · ${esc(o.who||"")}</span><span class="alt">hazır ${o.readyAt?once(o.readyAt):""}</span></h3>
       <ul>${(o.items||[]).filter(it=>!it.x).map(it=>`<li>${esc(it.q)} × ${esc(ad(it))}${it.nt?` <span class="alt">(${esc(it.nt)})</span>`:""}</li>`).join("")}</ul>
@@ -355,8 +424,9 @@ function masaCiz(){
   const fis=(AM.AYAR&&AM.AYAR.fis_notu)||"";
   const kaydir=$("sheetIc").scrollTop;
   $("sheetIc").innerHTML=`<div class="sh"><h2 id="sheetBaslik">Masa ${esc(no)}</h2><button data-kapat-sheet aria-label="Kapat">Kapat</button></div>
-   <p style="margin:4px 0 0;color:var(--mute);font-size:13px">${h.ilk?`İlk sipariş ${hm(h.ilk)} · ${sure((Date.now()-h.ilk)/6e4)}`:"Açık adisyon yok"}${h.kisiler.length?` · ${h.kisiler.length} kişi`:""}${m.cihaz?` · ${m.cihaz} telefon bağlı`:""}${m.siparise_acik===false?" · siparişe kapalı":""}${h.odeme?" · "+OD[h.odeme]:""}</p>
+   <p style="margin:4px 0 0;color:var(--mute);font-size:13px">${h.ilk?`İlk sipariş ${hm(h.ilk)} · ${sure((Date.now()-h.ilk)/6e4)}`:"Açık adisyon yok"}${h.kisiler.length?` · ${h.kisiler.length} kişi`:""}${m.cihaz?` · ${m.cihaz} telefon bağlı`:""}${m.bolge?` · ${esc(m.bolge)}`:""}${m.kapasite?` · ${m.kapasite} kişilik`:""}${m.onayli&&onayModu()==="ilk"?" · onaylı masa":""}${m.siparise_acik===false?" · siparişe kapalı":""}${h.odeme?" · "+OD[h.odeme]:""}</p>
    ${cg.map(e=>`<div class="blok kir"><h4><span>${e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırıyor")}</span><span>${once(e.at)}</span></h4>${e.note||e.who||e.mode?`<div style="font-size:13px">${esc([e.who,e.note,e.mode?"ödeme tercihi: "+e.mode:""].filter(Boolean).join(" · "))}</div>`:""}<div style="margin-top:8px"><button data-tamam="${esc(e.id)}">${e.bill?"Tamam (hesaba bakılıyor)":"Gidildi"}</button></div></div>`).join("")}
+   ${h.onay.map(o=>onayBlok(o,false)).join("")}
    ${h.hazirlar.map(o=>`<div class="blok"><h4><span>Servise hazır · ${esc(o.who||"sipariş")}</span><span style="color:var(--mute);font-weight:400">${o.readyAt?once(o.readyAt):""}</span></h4><ul>${(o.items||[]).filter(it=>!it.x).map(it=>`<li>${esc(it.q)} × ${esc(ad(it))}${it.nt?` <span style="color:var(--mute)">(${esc(it.nt)})</span>`:""}</li>`).join("")}</ul><div style="margin-top:8px"><button class="ana" data-servis="${esc(o.id)}" style="width:100%">Servis edildi</button></div></div>`).join("")}
    ${h.kal.length?h.kisiler.map(w=>`<p class="kisi">${esc(w)}</p>`+h.kal.filter(k=>k.who===w).map(k=>`<button class="satir${k.it.paid?" odendi":""}${secili.has(k.key)?" sec":""}" ${k.it.paid?"disabled":`data-sec="${esc(k.key)}" aria-pressed="${secili.has(k.key)}"`}><span class="tik">${k.it.paid||secili.has(k.key)?"✓":""}</span><span><span class="ad">${esc(k.it.q)} × ${esc(ad(k.it))}</span>${kdEtiket(k.durum)}${k.it.paid?`<span class="etk">ödendi</span>`:""}${k.it.nt?`<br><span style="color:var(--mute);font-size:12px">${esc(k.it.nt)}</span>`:""}</span><b>${tl(k.tutar)}</b></button>`).join("")).join("")+
    (h.iptal.length?`<p class="kisi">İptal edilenler</p>`+h.iptal.map(k=>`<div class="satir iptal"><span class="tik"></span><span><span class="ad">${esc(k.it.q)} × ${esc(ad(k.it))}</span>${kdEtiket("iptal")}${k.it.x&&k.it.x.reason?`<br><span style="font-size:12px">${esc(k.it.x.reason)}</span>`:""}</span><span>${tl(k.tutar)}</span></div>`).join(""):"")+
@@ -364,8 +434,8 @@ function masaCiz(){
    ${h.kalan>0?`<p class="bas">Seçilen kalemler${secTutar?`: <b>${tl(secTutar)}</b>`:" (yukarıdan işaretleyin)"}</p><div class="yontem">${YONTEM.map(y=>`<button ${secTutar?"":"disabled"} data-ode="${y}">${y}</button>`).join("")}</div>
    <p class="bas">Kalanın tamamı: <b>${tl(h.kalan)}</b></p><div class="yontem">${YONTEM.map(y=>`<button class="ana" data-hepsi="${y}">${y}</button>`).join("")}</div>`:`<div style="margin-top:10px"><button class="ana" data-hesapkapat style="width:100%">Hesabı kapat</button></div>`}
    ${fis?`<p class="not-satir">${esc(fis)}</p>`:""}
-   <p class="bas">Ödeme işletmenin kendi kasasında / POS cihazında alınır. PaceQR yalnızca ödendi bilgisini kaydeder; mali fiş kasadan kesilir.</p>`:(h.iptal.length?`<p class="bos">Bu masadaki siparişlerin hepsi iptal edildi.</p>`:`<p class="bos">Bu masada açık adisyon yok.</p>`)}
-   ${CANLI?`<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button data-kilit="${m.siparise_acik===false?1:0}">${m.siparise_acik===false?"Siparişe aç":"Siparişe kapat"}</button>${!h.os.length&&m.acilis_id?`<button data-bosalt>Masayı boşalt (telefonların bağlantısını kes)</button>`:""}</div>`:""}`;
+   <p class="bas">Ödeme işletmenin kendi kasasında / POS cihazında alınır. PaceQR yalnızca ödendi bilgisini kaydeder; mali fiş kasadan kesilir.</p>`:h.onay.length?`<p class="bas">Onayladığınız sipariş mutfağa gider ve adisyona eklenir.</p>`:(h.iptal.length?`<p class="bos">Bu masadaki siparişlerin hepsi iptal edildi.</p>`:`<p class="bos">Bu masada açık adisyon yok.</p>`)}
+   ${CANLI?`<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button data-kilit="${m.siparise_acik===false?1:0}">${m.siparise_acik===false?"Siparişe aç":"Siparişe kapat"}</button>${onayModu()==="ilk"&&!m.onayli&&m.siparise_acik!==false?`<button data-onayliac title="Bu masadan gelen siparişler onay beklemeden mutfağa gider">Masayı onaylı aç</button>`:""}${!h.os.length&&!h.onay.length&&m.acilis_id?`<button data-bosalt>Masayı boşalt (telefonların bağlantısını kes)</button>`:""}</div>`:""}`;
   $("sheetIc").scrollTop=kaydir;
 }
 function hashMasa(){const x=/(?:^#|&)masa=([^&]+)/.exec(location.hash);return x?decodeURIComponent(x[1]):null}
@@ -388,6 +458,9 @@ $("icerik").onclick=e=>{
   const b=e.target.closest("button");
   if(b){const d=b.dataset;
     if(d.filtre){filtre=d.filtre;yerelYaz("paceqr.garson.filtre",filtre);ciz();return}
+    if("bolge" in d){bolge=d.bolge;yerelYaz("paceqr.garson.bolge",bolge);ciz();return}
+    if(d.onayla){onayla(d.onayla);return}if(d.reddet){retAcik=d.reddet;ciz();return}
+    if(d.ret){reddet(d.ret,d.neden);return}if("retiptal" in d){retAcik=null;ciz();return}
     if(d.tamam){cagriTamam(d.tamam);return}if(d.servis){servisEt(d.servis);return}if(d.masa){sheetAc(d.masa);return}}
   const k=e.target.closest("article[data-masa]");if(k)sheetAc(k.dataset.masa);
 };
@@ -396,6 +469,11 @@ $("sheet").onclick=e=>{if(e.target===$("sheet")){sheetKapat();return}const b=e.t
   if("kapatSheet" in d)sheetKapat();
   else if(d.sec){secili.has(d.sec)?secili.delete(d.sec):secili.add(d.sec);masaCiz()}
   else if(d.tamam)cagriTamam(d.tamam);
+  else if(d.onayla)onayla(d.onayla);
+  else if(d.reddet){retAcik=d.reddet;ciz()}
+  else if(d.ret)reddet(d.ret,d.neden);
+  else if("retiptal" in d){retAcik=null;ciz()}
+  else if("onayliac" in d)sunucu("masa_onayla",{p_no:+no},`Masa ${no} onaylı açıldı; siparişleri onay beklemeden mutfağa gider`);
   else if(d.servis)servisEt(d.servis);
   else if(d.ode)ode(no,d.ode,false);
   else if(d.hepsi)ode(no,d.hepsi,true);
@@ -417,10 +495,11 @@ AM.onChange(k=>{
   const ilkYukleme=k==="ilk";if(ilkYukleme)hazir=true;
   yukle();
   // Yeni çağrı ve yeni hazır sipariş: ses + titreşim (ilk yüklemedekiler sessiz)
-  const c=cagrilar(),sv=servisler();
-  if(gorulen===null){if(hazir){gorulen=new Set(c.map(e=>e.id));gorulenHazir=new Set(sv.map(o=>o.id))}}
+  const c=cagrilar(),sv=servisler(),on=onaylar();
+  if(gorulen===null){if(hazir){gorulen=new Set(c.map(e=>e.id));gorulenHazir=new Set(sv.map(o=>o.id));gorulenOnay=new Set(on.map(o=>o.id))}}
   else{
     let calindi=false,cagriToast=false;
+    on.forEach(o=>{if(!gorulenOnay.has(o.id)){gorulenOnay.add(o.id);yeniCagriMasa.add(String(o.table));if(!calindi)bip();calindi=true;cagriToast=true;toast(`Masa ${o.table}: yeni sipariş onay bekliyor`)}});
     c.forEach(e=>{if(!gorulen.has(e.id)){gorulen.add(e.id);yeniCagriMasa.add(String(e.table));if(!calindi)bip();calindi=true;cagriToast=true;toast(`Masa ${e.table}: ${e.bill?"hesap istiyor":(e.reason||"garson çağırdı")}`)}});
     sv.forEach(o=>{if(!gorulenHazir.has(o.id)){gorulenHazir.add(o.id);if(!calindi)bip("hazir");calindi=true;if(!cagriToast)toast(`Masa ${o.table}: sipariş hazır, servis bekliyor`)}});
   }
@@ -428,7 +507,7 @@ AM.onChange(k=>{
   ciz();
 });
 AM.init(false);yukle();
-if(!CANLI){hazir=true;gorulen=new Set(cagrilar().map(e=>e.id));gorulenHazir=new Set(servisler().map(o=>o.id));$("altBaslik").innerHTML=`<span class="nokta" id="nokta"></span>Garson ve kasa · demo`;masaListesi();const no=hashMasa();if(no!=null)sheetAc(no,false)}
+if(!CANLI){hazir=true;gorulen=new Set(cagrilar().map(e=>e.id));gorulenHazir=new Set(servisler().map(o=>o.id));gorulenOnay=new Set(onaylar().map(o=>o.id));$("altBaslik").innerHTML=`<span class="nokta" id="nokta"></span>Garson ve kasa · demo`;masaListesi();const no=hashMasa();if(no!=null)sheetAc(no,false)}
 setInterval(()=>{if(CANLI&&hazir&&(sekme==="masalar"||acikMasa!=null))masaListesi();else ciz()},20000);
 }
 </script>

@@ -241,8 +241,8 @@ label.t{display:block;font-weight:600;margin:14px 0 6px;font-size:15px}
 <div class="toast" id="toast"></div>
 <div class="notice" id="notice" aria-live="polite"></div>
 
-<script src="ayarlar.js?v=20261208c"></script>
-<script src="canli.js?v=20261208c" data-rol="musteri"></script>
+<script src="ayarlar.js?v=20261208d"></script>
+<script src="canli.js?v=20261208d" data-rol="musteri"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -348,7 +348,7 @@ function syncMenu(){
     return}
   db.forEach(s=>{const x=byId(s.id);if(x){x.st=s.st;x.off=!!s.off;x.r=s.r;x.rc=s.rc;x.img=s.img||""}})}
 function syncLines(){lines=[];AM.get("orders",[]).filter(o=>String(o.table)===String(TABLE)&&o.status!=="cancelled"&&!o.closed).sort((a,b)=>a.at-b.at).forEach(o=>o.items.forEach((it,i)=>{if(it.x)return;const key=o.id+":"+i;lines.push({who:o.who,id:it.id,q:it.q,p:it.p,n:it.n,nt:it.nt,paid:!!it.paid||paidKeys.has(key),key,oid:o.id})}))}
-const SLBL={new:"Mutfağa iletildi",prep:"Hazırlanıyor",ready:"Hazır, masanıza geliyor"};
+const SLBL={onay:"Garson onayı bekleniyor, onaylanınca mutfağa gider",new:"Mutfağa iletildi",prep:"Hazırlanıyor",ready:"Hazır, masanıza geliyor"};
 function statusHtml(){return AM.get("orders",[]).filter(o=>String(o.table)===String(TABLE)&&o.who===nick&&SLBL[o.status]).map(o=>{const d=new Date(o.at);return `<div class="done${o.status==="ready"?" rdy":""}">Siparişiniz (${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}): ${SLBL[o.status]}</div>`}).join("")}
 function renderNotices(){
   const ev=AM.get("events",[]).filter(e=>e.to==="musteri"&&String(e.table)===String(TABLE)&&e.at>=loadT-600000&&!dismissed.has(e.id)).slice(-3);

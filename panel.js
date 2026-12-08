@@ -92,10 +92,10 @@ function tazele(){
 const urun=id=>V.urun.get(+id);
 const fiyat=it=>it&&it.p!=null?+it.p:(+((urun(it.id)||{}).p)||0);
 const kalemAd=it=>it.n||(urun(it.id)||{}).n||("Ürün #"+it.id);
-const KD={bekliyor:"Bekliyor",hazirlaniyor:"Hazırlanıyor",hazir:"Hazır",teslim:"Teslim edildi",iptal:"İptal"};
-const SD={new:["Yeni","bilgi"],prep:["Hazırlanıyor","uyari"],ready:["Hazır","bilgi"],served:["Teslim edildi","ok"],cancelled:["İptal","kritik"]};
+const KD={onay:"Onay bekliyor",bekliyor:"Bekliyor",hazirlaniyor:"Hazırlanıyor",hazir:"Hazır",teslim:"Teslim edildi",iptal:"İptal"};
+const SD={onay:["Onay bekliyor","nar"],new:["Yeni","bilgi"],prep:["Hazırlanıyor","uyari"],ready:["Hazır","bilgi"],served:["Teslim edildi","ok"],cancelled:["İptal","kritik"]};
 function kalemDurumu(o,it){
-  if(it.x)return "iptal";if(o.status==="served")return "teslim";if(o.status==="ready")return "hazir";
+  if(it.x)return "iptal";if(o.status==="onay")return "onay";if(o.status==="served")return "teslim";if(o.status==="ready")return "hazir";
   if(o.status==="prep")return it.done?"hazir":"hazirlaniyor";if(o.status==="cancelled")return "iptal";return "bekliyor";
 }
 const siparisTutar=o=>o.status==="cancelled"?0:(o.items||[]).filter(i=>!i.x).reduce((s,i)=>s+fiyat(i)*(+i.q||0),0);
@@ -104,13 +104,20 @@ const OD={odenmedi:["Ödenmedi","uyari"],kismen:["Kısmen ödendi","bilgi"],oden
 const odRozet=d=>d?`<span class="rozet ${OD[d][1]}">${OD[d][0]}</span>`:"";
 const sdRozet=s=>{const x=SD[s]||[s||"—",""];return `<span class="rozet ${x[1]}">${x[0]}</span>`};
 function cagrilar(){return V.events.filter(e=>e.type==="waiter"&&!e.done&&Date.now()-e.at<3*3600e3).sort((a,b)=>b.at-a.at)}
+// Garson onayı bekleyen müşteri siparişleri (Ayarlar > Sipariş onayı açıksa)
+const onaylar=()=>V.orders.filter(o=>o.status==="onay"&&!o.closed).sort((a,b)=>a.at-b.at);
+function onayModu(){const a=AM.AYAR||{};return a.siparis_onay==="ilk"||a.siparis_onay==="hepsi"?a.siparis_onay:(+a.onay_tutar>0?"tutar":"yok")}
+const onaylayabilir=()=>["yonetici","kasa","garson"].includes(C.rol);
+const RET=["Masada kimse yok","Yanlış masa","Ürün kalmadı","Misafir vazgeçti"];
 function masaOzeti(no){
-  const os=V.orders.filter(o=>String(o.table)===String(no)&&!o.closed&&o.status!=="cancelled").sort((a,b)=>a.at-b.at);
+  const tum=V.orders.filter(o=>String(o.table)===String(no)&&!o.closed&&o.status!=="cancelled").sort((a,b)=>a.at-b.at);
+  // Onay bekleyen sipariş henüz adisyonda değil
+  const os=tum.filter(o=>o.status!=="onay"),onay=tum.filter(o=>o.status==="onay");
   const kalemler=[];
   os.forEach(o=>(o.items||[]).forEach((it,i)=>{if(it.x)return;kalemler.push({o,i,it,durum:kalemDurumu(o,it),tutar:fiyat(it)*(+it.q||0)})}));
   const toplam=kalemler.reduce((s,k)=>s+k.tutar,0),odenen=kalemler.filter(k=>k.it.paid).reduce((s,k)=>s+k.tutar,0);
   const cg=cagrilar().filter(e=>String(e.table)===String(no));
-  return {os,kalemler,toplam,odenen,kalan:toplam-odenen,odeme:odemeDurumu(toplam,odenen),cagri:cg,hesap:cg.some(e=>e.bill),ilk:os.length?os[0].at:null,kisiler:[...new Set(os.map(o=>o.who).filter(Boolean))]};
+  return {os,onay,kalemler,toplam,odenen,kalan:toplam-odenen,odeme:odemeDurumu(toplam,odenen),cagri:cg,hesap:cg.some(e=>e.bill),ilk:tum.length?tum[0].at:null,kisiler:[...new Set(os.map(o=>o.who).filter(Boolean))]};
 }
 function siparisOdeme(o){const k=(o.items||[]).filter(i=>!i.x);const t=k.reduce((s,i)=>s+fiyat(i)*i.q,0),p=k.filter(i=>i.paid).reduce((s,i)=>s+fiyat(i)*i.q,0);return odemeDurumu(t,p)}
 const ayar=()=>AM.AYAR||{};
@@ -380,13 +387,13 @@ function izinli(ad){const s=P.sayfalar[ad];if(!s)return false;if(ad==="platform"
 function hashSayfa(){const h=(location.hash||"").slice(1).split("?")[0];return P.sayfalar[h]?h:"ana"}
 function navCiz(){
   const n=$("nav");if(!n)return;
-  const cg=cagrilar().length,yeni=V.orders.filter(o=>o.status==="new").length,hazirS=V.orders.filter(o=>o.status==="ready").length;
-  const rozet={salon:cg,siparisler:yeni+hazirS};
+  const cg=cagrilar().length,on=onaylar().length,yeni=V.orders.filter(o=>o.status==="new").length,hazirS=V.orders.filter(o=>o.status==="ready").length;
+  const rozet={salon:cg+on,siparisler:yeni+hazirS+on};
   n.innerHTML=NAV.map(g=>{const s=g.s.filter(izinli);if(!s.length)return "";
     return (g.grup?`<h6>${esc(g.grup)}</h6>`:"")+s.map(a=>{const x=P.sayfalar[a];return `<a href="#${a}" class="${P.aktif===a?"on":""}" ${P.aktif===a?'aria-current="page"':""}>${ik(x.ikon)}<span>${esc(x.baslik)}</span>${rozet[a]?`<span class="say">${rozet[a]}</span>`:""}</a>`}).join("")}).join("")+
    `<h6>Ekranlar</h6><a href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}<span>Mutfak ekranı</span>${ik("dis","dis")}</a><a href="garson.html" target="_blank" rel="noopener">${ik("garson")}<span>Garson ve kasa</span>${ik("dis","dis")}</a><a href="${esc(menuAdres(true))}" target="_blank" rel="noopener">${ik("telefon")}<span>Müşteri menüsü</span>${ik("dis","dis")}</a><a href="index.html" target="_blank" rel="noopener">${ik("site")}<span>Tanıtım sitesi</span>${ik("dis","dis")}</a>`;
   const ib=$("isletmeKutu");if(ib){const a=ayar(),ad=AM.VENUE||"İşletme";ib.innerHTML=`<span class="logo" style="${a.renk?`background:${esc(a.renk)}`:""}">${a.logo?`<img src="${esc(a.logo)}" alt="">`:esc(ad.trim().charAt(0).toLocaleUpperCase("tr"))}</span><span style="min-width:0"><b>${esc(ad)}</b><small>${esc(ROLLER[C.rol]||C.rol||"")}${P.abonelik?" · "+esc(planAd(P.abonelik.plan)):""}</small></span>`}
-  const t=cg?`(${cg}) `:"";document.title=t+(P.sayfalar[P.aktif]||{}).baslik+" · "+(AM.VENUE||"PaceQR")+" · PaceQR";
+  const t=cg+on?`(${cg+on}) `:"";document.title=t+(P.sayfalar[P.aktif]||{}).baslik+" · "+(AM.VENUE||"PaceQR")+" · PaceQR";
 }
 function canliRozet(){
   const r=$("canliRozet");if(!r)return;const d=C.durum;
@@ -508,8 +515,10 @@ function abonelikSeridi(){
   if(a.durum==="gecikmede"||a.durum==="askida")return `<div class="uyari-serit nar">${ik("uyari")}<span><b>Abonelik ${a.durum==="gecikmede"?"ödemesi gecikti":"askıda"}.</b> Hizmetin kesintisiz sürmesi için PaceQR ekibiyle iletişime geçin.</span><a class="btn kucuk" href="#hesap">Abonelik</a></div>`;
   return "";
 }
+function onayDugmeleri(o){return onaylayabilir()?`<button class="btn kucuk ana" data-e="sipOnayla" data-id="${esc(o.id)}">Onayla</button><button class="btn kucuk" data-e="sipReddet" data-id="${esc(o.id)}">Reddet</button>`:""}
 function dikkatListesi(){
   const l=[];
+  onaylar().forEach(o=>l.push({tur:"kritik",ik:"siparis",b:`Masa ${o.table}: sipariş garson onayı bekliyor`,s:`${once(o.at)}${o.who?" · "+o.who:""} · ${(o.items||[]).filter(i=>!i.x).map(i=>i.q+"× "+kalemAd(i)).join(", ")} · ${tl(siparisTutar(o))}`,btn:onayDugmeleri(o)}));
   cagrilar().forEach(e=>l.push({tur:e.bill?"kritik":"uyari",ik:e.bill?"odeme":"zil",b:`Masa ${e.table}: ${e.bill?"hesap istiyor":(e.reason||"garson çağırıyor")}`,s:`${once(e.at)}${e.who?" · "+e.who:""}${e.bill&&e.amount?" · "+tl(e.amount):""}${e.note?" · "+e.note:""}`,btn:`<button class="btn kucuk" data-e="cagriTamam" data-id="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button><a class="btn kucuk ince" href="garson.html#masa=${esc(e.table)}" target="_blank" rel="noopener">Garson ekranı</a>`}));
   V.orders.filter(o=>o.status==="ready").forEach(o=>l.push({tur:"bilgi",ik:"garson",b:`Masa ${o.table}: sipariş hazır, servis bekliyor`,s:`${o.readyAt?"hazır "+once(o.readyAt):""}${o.who?" · "+o.who:""}`,btn:`<button class="btn kucuk ince" data-e="masaAc" data-no="${esc(o.table)}">Masaya bak</button>`}));
   V.orders.filter(o=>(o.status==="new"||o.status==="prep")&&Date.now()-o.at>20*60000).forEach(o=>l.push({tur:"uyari",ik:"saat",b:`Masa ${o.table}: sipariş ${Math.round((Date.now()-o.at)/60000)} dakikadır ${o.status==="new"?"bekliyor":"hazırlanıyor"}`,s:(o.items||[]).filter(i=>!i.x).map(i=>i.q+"× "+kalemAd(i)).join(", "),btn:`<a class="btn kucuk ince" href="mutfak.html" target="_blank" rel="noopener">Mutfak</a>`}));
@@ -521,7 +530,7 @@ function dikkatListesi(){
 }
 function akisListesi(){
   const l=[];
-  V.orders.slice(-40).forEach(o=>l.push({t:o.at,ik:"siparis",r:"bilgi",b:`Masa ${o.table} sipariş verdi`,s:`${o.who?o.who+" · ":""}${(o.items||[]).filter(i=>!i.x).map(i=>i.q+"× "+kalemAd(i)).join(", ")} · ${tl(siparisTutar(o))}`}));
+  V.orders.slice(-40).forEach(o=>l.push({t:o.at,ik:"siparis",r:"bilgi",b:`Masa ${o.table} sipariş verdi${o.status==="onay"?" · onay bekliyor":""}`,s:`${o.who?o.who+" · ":""}${(o.items||[]).filter(i=>!i.x).map(i=>i.q+"× "+kalemAd(i)).join(", ")} · ${tl(siparisTutar(o))}`}));
   V.events.forEach(e=>{
     if(e.type==="payment")l.push({t:e.at,ik:"odeme",r:"ok",b:`Masa ${e.table}: ${tl(e.amount)} ödendi`,s:(e.mode||"")+(e.who?" · "+e.who:"")});
     else if(e.type==="closed")l.push({t:e.at,ik:"tik",r:"ok",b:`Masa ${e.table} hesabı kapandı`,s:e.amount?tl(e.amount):""});
@@ -538,7 +547,7 @@ sayfa("ana",{baslik:"Ana sayfa",ikon:"ana",
   const ml=D.masaListesi||[],oz=bugunOzet(),cg=cagrilar(),hesapS=cg.filter(e=>e.bill).length;
   const acikMasa=new Set(V.orders.filter(o=>!o.closed&&o.status!=="cancelled").map(o=>String(o.table)));ml.forEach(m=>{if(m.acilis_id)acikMasa.add(String(m.no))});
   const telefon=ml.reduce((s,m)=>s+(+m.cihaz||0),0);
-  const bekleyen=V.orders.filter(o=>o.status==="new"||o.status==="prep").length,hazirS=V.orders.filter(o=>o.status==="ready").length;
+  const bekleyen=V.orders.filter(o=>o.status==="new"||o.status==="prep").length,hazirS=V.orders.filter(o=>o.status==="ready").length,onayS=onaylar().length;
   const r=(D.bugunRapor||[]),bugR=r.find(x=>x.gun===ymd(new Date())),dunR=r.find(x=>x.gun===ymd(gunEkle(new Date(),-1)));
   const para=yonetici()||C.rol==="kasa";
   const ad=(P.kullanici&&P.kullanici.email||"").split("@")[0];
@@ -559,7 +568,7 @@ sayfa("ana",{baslik:"Ana sayfa",ikon:"ana",
    ${abonelikSeridi()}
    <div class="izgara i4">
     <a class="stat" href="#salon"><span class="et">${ik("salon")}Dolu masa</span><span class="deger">${acikMasa.size}<span class="not" style="font-size:15px;font-weight:600"> / ${ml.length||"—"}</span></span><span class="alt">${telefon?telefon+" telefon bağlı":"Şu an bağlı telefon yok"}</span></a>
-    <a class="stat" href="#siparisler"><span class="et">${ik("siparis")}Bekleyen sipariş</span><span class="deger">${bekleyen}</span><span class="alt">${hazirS?`${hazirS} sipariş hazır, servis bekliyor`:"Servis bekleyen sipariş yok"}</span></a>
+    <a class="stat" href="#siparisler"><span class="et">${ik("siparis")}Bekleyen sipariş</span><span class="deger">${bekleyen}</span><span class="alt">${onayS?`${onayS} sipariş garson onayı bekliyor`:hazirS?`${hazirS} sipariş hazır, servis bekliyor`:"Servis bekleyen sipariş yok"}</span></a>
     <a class="stat" href="#salon"><span class="et">${ik("zil")}Çağrı ve hesap isteği</span><span class="deger">${cg.length}</span><span class="alt">${hesapS?`${hesapS} masa hesap istiyor`:"Hesap isteyen masa yok"}</span></a>
     ${para?`<a class="stat" href="${yonetici()?"#raporlar":"#odemeler"}"><span class="et">${ik("finans")}Bugünkü ciro</span><span class="deger">${tl(bugR?bugR.ciro:oz.ciro)}</span><span class="alt">Tahsil edilen ${tl(bugR?bugR.tahsilat:oz.odeme)}${dunR?` · Dün ${tlk(dunR.ciro)}`:""}</span></a>`
      :`<div class="stat"><span class="et">${ik("tik")}Bugün teslim edilen</span><span class="deger">${oz.teslim}</span><span class="alt">${oz.hz?`Ortalama hazırlık ${Math.round(oz.hz)} dk`:"—"}</span></div>`}
@@ -567,7 +576,7 @@ sayfa("ana",{baslik:"Ana sayfa",ikon:"ana",
    <div class="bosluk"></div>
    <div class="izgara i21 hizala">
     <div class="sutun">
-    <div class="kart"><div class="kart-bas"><div><h3>Şimdi ilgilenilmesi gerekenler</h3><p>Çağrılar, hazır siparişler, gecikmeler ve stok uyarıları</p></div><span class="rozet ${dl.length?"nar":"ok"}">${dl.length?dl.length+" konu":"Her şey yolunda"}</span></div>
+    <div class="kart"><div class="kart-bas"><div><h3>Şimdi ilgilenilmesi gerekenler</h3><p>${onayModu()!=="yok"?"Sipariş onayları, çağrılar":"Çağrılar"}, hazır siparişler, gecikmeler ve stok uyarıları</p></div><span class="rozet ${dl.length?"nar":"ok"}">${dl.length?dl.length+" konu":"Her şey yolunda"}</span></div>
      ${dl.length?dl.map(d=>`<div class="dikkat ${d.tur}"><span class="ik">${ik(d.ik)}</span><span style="min-width:0"><b>${esc(d.b)}</b><small>${esc(d.s)}</small></span><span class="btn-grup" style="margin-left:auto;flex-wrap:nowrap">${d.btn}</span></div>`).join(""):bosDurum("tik","Bekleyen bir şey yok","Yeni çağrı, sipariş ya da uyarı gelince burada belirir.")}</div>
     <div class="kart"><div class="kart-bas"><div><h3>Hızlı erişim</h3><p>Tüm ekranlar tek yerde</p></div></div><div class="hizli">${hizli.map(h=>`<a href="${esc(h[0])}" ${h[4]?'target="_blank" rel="noopener"':""}><span class="ik">${ik(h[1])}</span><span><b>${esc(h[2])}</b>${h[4]?" ↗":""}<br><small>${esc(h[3])}</small></span></a>`).join("")}</div></div>
     </div>
@@ -591,14 +600,16 @@ EYLEM.cagriTamam=el=>{const ev=AM.get("events",[]),e=ev.find(x=>String(x.id)===S
 // =====================================================================
 P.salonFiltre="tum";
 function masaKart(m){
-  const no=m.no,o=masaOzeti(no),dolu=o.os.length>0||!!m.acilis_id,uyar=o.cagri.length>0;
+  const no=m.no,o=masaOzeti(no),dolu=o.os.length>0||o.onay.length>0||!!m.acilis_id,uyar=o.cagri.length>0||o.onay.length>0;
   const dk=o.ilk?(Date.now()-o.ilk)/60000:m.acilis?(Date.now()-Date.parse(m.acilis))/60000:0;
-  const goster=o.kalemler.slice(0,5);
-  return `<button type="button" class="masa${dolu?" dolu":" bos-masa"}${uyar?" alarm":""}" data-e="masaAc" data-no="${esc(no)}" aria-label="Masa ${esc(no)}">
-   ${uyar?`<span class="zil">${ik(o.hesap?"odeme":"zil")}${o.hesap?"Hesap istiyor":"Garson çağırıyor"}</span>`:""}
-   <span class="masa-bas"><span><b>Masa ${esc(no)}</b><small>${dolu?(dk?sure(dk):"az önce")+(m.cihaz?` · ${m.cihaz} telefon`:"")+(o.kisiler.length?` · ${o.kisiler.length} kişi`:""):"Boş"}</small></span>
+  const onayK=o.onay.flatMap(s=>(s.items||[]).filter(i=>!i.x).map(it=>({it,durum:"onay"})));
+  const tumK=onayK.concat(o.kalemler),goster=tumK.slice(0,5);
+  const zil=[o.cagri.length?(o.hesap?"Hesap istiyor":"Garson çağırıyor"):"",o.onay.length?"Onay bekliyor":""].filter(Boolean).join(" · ");
+  return `<button type="button" class="masa${dolu?" dolu":" bos-masa"}${uyar?" alarm":""}" data-e="masaAc" data-no="${esc(no)}" aria-label="Masa ${esc(no)}${zil?": "+zil:""}">
+   ${uyar?`<span class="zil">${ik(o.cagri.length?(o.hesap?"odeme":"zil"):"siparis")}${zil}</span>`:""}
+   <span class="masa-bas"><span><b>Masa ${esc(no)}</b><small>${dolu?(dk?sure(dk):"az önce")+(m.cihaz?` · ${m.cihaz} telefon`:"")+(o.kisiler.length?` · ${o.kisiler.length} kişi`:""):"Boş"}${m.kapasite?` · ${m.kapasite} kişilik`:""}${m.onayli&&onayModu()==="ilk"?" · onaylı":""}</small></span>
    ${m.siparise_acik===false?`<span class="rozet koyu">${ik("kilit")}Kapalı</span>`:dolu?`<span class="rozet bilgi">Dolu</span>`:`<span class="rozet">Boş</span>`}</span>
-   ${o.kalemler.length?`<ul>${goster.map(k=>`<li><span>${k.it.q}× ${esc(kalemAd(k.it))}</span><span class="kd ${k.durum}">${KD[k.durum]}</span></li>`).join("")}${o.kalemler.length>5?`<li class="not">+${o.kalemler.length-5} kalem daha</li>`:""}</ul>`:`<span class="not">${dolu?"Oturum açık, henüz sipariş yok":"Sipariş yok"}</span>`}
+   ${tumK.length?`<ul>${goster.map(k=>`<li><span>${k.it.q}× ${esc(kalemAd(k.it))}</span><span class="kd ${k.durum}">${KD[k.durum]}</span></li>`).join("")}${tumK.length>5?`<li class="not">+${tumK.length-5} kalem daha</li>`:""}</ul>`:`<span class="not">${dolu?"Oturum açık, henüz sipariş yok":"Sipariş yok"}</span>`}
    ${o.kalemler.length?`<span class="masa-alt"><b class="sayi">${tl(o.toplam)}</b>${odRozet(o.odeme)}</span>`:""}
   </button>`;
 }
@@ -607,21 +618,26 @@ sayfa("salon",{baslik:"Salon",ikon:"salon",roller:["yonetici","kasa","garson"],
  ciz:()=>{
   const ml=(D.masaListesi&&D.masaListesi.length?D.masaListesi:[...new Set(V.orders.filter(o=>!o.closed).map(o=>+o.table))].sort((a,b)=>a-b).map(no=>({no,siparise_acik:true})));
   const ozet=ml.map(m=>({m,o:masaOzeti(m.no)}));
-  const doluMu=x=>x.o.os.length>0||!!x.m.acilis_id;
-  const say1={tum:ozet.length,dolu:ozet.filter(doluMu).length,bos:ozet.filter(x=>!doluMu(x)).length,uyari:ozet.filter(x=>x.o.cagri.length).length,odenmedi:ozet.filter(x=>x.o.kalan>0.001).length};
-  const f=P.salonFiltre,gor=ozet.filter(x=>f==="tum"||(f==="dolu"&&doluMu(x))||(f==="bos"&&!doluMu(x))||(f==="uyari"&&x.o.cagri.length)||(f==="odenmedi"&&x.o.kalan>0.001));
+  const doluMu=x=>x.o.os.length>0||x.o.onay.length>0||!!x.m.acilis_id,uyarMi=x=>x.o.cagri.length>0||x.o.onay.length>0;
+  const say1={tum:ozet.length,dolu:ozet.filter(doluMu).length,bos:ozet.filter(x=>!doluMu(x)).length,uyari:ozet.filter(uyarMi).length,odenmedi:ozet.filter(x=>x.o.kalan>0.001).length};
+  const f=P.salonFiltre,gor=ozet.filter(x=>f==="tum"||(f==="dolu"&&doluMu(x))||(f==="bos"&&!doluMu(x))||(f==="uyari"&&uyarMi(x))||(f==="odenmedi"&&x.o.kalan>0.001));
+  const bl=[...new Set(ml.map(m=>m.bolge).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"));
+  const uyariAd=onayModu()!=="yok"||onaylar().length?"Çağrı / onay":"Çağrı / hesap";
+  const izgara=!gor.length?bosDurum("salon","Bu filtrede masa yok",""):!bl.length?`<div class="masalar">${gor.map(x=>masaKart(x.m)).join("")}</div>`
+    :[...bl,null].map(b=>{const g=gor.filter(x=>(x.m.bolge||null)===b);if(!g.length)return "";const tum=ozet.filter(x=>(x.m.bolge||null)===b),kap=tum.reduce((s,x)=>s+(+x.m.kapasite||0),0);
+      return `<h3 class="bolge-bas">${esc(b||"Bölgesiz")}<span class="not">${tum.filter(doluMu).length} / ${tum.length} masa dolu${kap?` · ${kap} kişilik`:""}</span></h3><div class="masalar">${g.map(x=>masaKart(x.m)).join("")}</div>`}).join("");
   const acikTutar=ozet.reduce((s,x)=>s+x.o.kalan,0);
   return `<div class="sayfa-bas"><div><h2>Salon</h2><p>Masaların anlık durumu: siparişler, her kalemin mutfaktaki durumu, ödeme ve çağrılar. Ekran kendiliğinden güncellenir.</p></div>
    <div class="btn-grup"><a class="btn koyu" href="garson.html" target="_blank" rel="noopener">${ik("garson")}Garson ve kasa ekranı</a></div></div>
    <div class="izgara i4" style="margin-bottom:18px">
     <div class="stat"><span class="et">Dolu masa</span><span class="deger">${say1.dolu} <span class="not" style="font-size:15px">/ ${say1.tum}</span></span><span class="alt">Doluluk ${yuzde(say1.dolu,say1.tum)}</span></div>
     <div class="stat"><span class="et">Açık hesap</span><span class="deger">${tl(acikTutar)}</span><span class="alt">${say1.odenmedi} masada ödeme bekleniyor</span></div>
-    <div class="stat"><span class="et">Çağrı / hesap isteği</span><span class="deger">${say1.uyari}</span><span class="alt">${say1.uyari?"Kırmızı çerçeveli masalar":"Bekleyen çağrı yok"}</span></div>
+    <div class="stat"><span class="et">${uyariAd==="Çağrı / onay"?"Çağrı ve sipariş onayı":"Çağrı / hesap isteği"}</span><span class="deger">${say1.uyari}</span><span class="alt">${say1.uyari?"Kırmızı çerçeveli masalar":"Bekleyen çağrı yok"}</span></div>
     <div class="stat"><span class="et">Mutfakta</span><span class="deger">${V.orders.filter(o=>o.status==="new"||o.status==="prep").length}</span><span class="alt">${V.orders.filter(o=>o.status==="ready").length} sipariş servise hazır</span></div>
    </div>
-   <div class="araclar"><div class="cipler">${[["tum","Tümü"],["dolu","Dolu"],["bos","Boş"],["uyari","Çağrı / hesap"],["odenmedi","Ödeme bekleyen"]].map(c=>`<button class="cip${f===c[0]?" on":""}" data-e="salonFiltre" data-f="${c[0]}">${c[1]} · ${say1[c[0]]}</button>`).join("")}</div>
-    <div class="lejant sag"><span><span class="kd bekliyor">Bekliyor</span></span><span><span class="kd hazirlaniyor">Hazırlanıyor</span></span><span><span class="kd hazir">Hazır</span></span><span><span class="kd teslim">Teslim edildi</span></span></div></div>
-   ${gor.length?`<div class="masalar">${gor.map(x=>masaKart(x.m)).join("")}</div>`:bosDurum("salon","Bu filtrede masa yok","")}`;
+   <div class="araclar"><div class="cipler">${[["tum","Tümü"],["dolu","Dolu"],["bos","Boş"],["uyari",uyariAd],["odenmedi","Ödeme bekleyen"]].map(c=>`<button class="cip${f===c[0]?" on":""}" data-e="salonFiltre" data-f="${c[0]}">${c[1]} · ${say1[c[0]]}</button>`).join("")}</div>
+    <div class="lejant sag">${onayModu()!=="yok"?`<span><span class="kd onay">Onay bekliyor</span></span>`:""}<span><span class="kd bekliyor">Bekliyor</span></span><span><span class="kd hazirlaniyor">Hazırlanıyor</span></span><span><span class="kd hazir">Hazır</span></span><span><span class="kd teslim">Teslim edildi</span></span></div></div>
+   ${izgara}`;
  },
  sonra:()=>{clearInterval(P.salonZ);P.salonZ=setInterval(()=>{if(P.aktif!=="salon"){clearInterval(P.salonZ);return}masaListesiYukle(true).then(()=>cizPlanla(0))},20000)}
 });
@@ -629,21 +645,37 @@ EYLEM.salonFiltre=el=>{P.salonFiltre=el.dataset.f;ciz(true)};
 function masaCekmeceIc(no){
   const o=masaOzeti(no),m=(D.masaListesi||[]).find(x=>String(x.no)===String(no))||{no,siparise_acik:true};
   const kasa=["yonetici","kasa","garson"].includes(C.rol);
-  let h=`<p class="not" style="margin-top:0">${o.ilk?`İlk sipariş ${hm(o.ilk)} · ${sure((Date.now()-o.ilk)/60000)}`:m.acilis_id?"Oturum açık, sipariş yok":"Masa boş"}${m.cihaz?` · ${m.cihaz} telefon bağlı`:""}${m.siparise_acik===false?" · siparişe kapalı":""}</p>`;
+  let h=`<p class="not" style="margin-top:0">${o.ilk?`İlk sipariş ${hm(o.ilk)} · ${sure((Date.now()-o.ilk)/60000)}`:m.acilis_id?"Oturum açık, sipariş yok":"Masa boş"}${m.cihaz?` · ${m.cihaz} telefon bağlı`:""}${m.bolge?` · ${esc(m.bolge)}`:""}${m.kapasite?` · ${m.kapasite} kişilik`:""}${m.onayli&&onayModu()==="ilk"?" · onaylı masa":""}${m.siparise_acik===false?" · siparişe kapalı":""}</p>`;
+  if(o.onay.length)h+=o.onay.map(s=>`<div class="dikkat kritik"><span class="ik">${ik("siparis")}</span><span style="min-width:0"><b>Sipariş onay bekliyor · ${esc(s.who||"Misafir")}</b><small>${once(s.at)} · ${esc((s.items||[]).filter(i=>!i.x).map(i=>i.q+"× "+kalemAd(i)).join(", "))} · ${tl(siparisTutar(s))}${s.note?" · Not: "+esc(s.note):""}</small></span><span class="btn-grup" style="margin-left:auto;flex-wrap:nowrap">${onayDugmeleri(s)}</span></div>`).join("");
   if(o.cagri.length)h+=o.cagri.map(e=>`<div class="dikkat ${e.bill?"kritik":"uyari"}"><span class="ik">${ik(e.bill?"odeme":"zil")}</span><span><b>${e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırıyor")}</b><small>${once(e.at)}${e.who?" · "+esc(e.who):""}${e.note?" · "+esc(e.note):""}</small></span><button class="btn kucuk" data-e="cagriTamam" data-id="${esc(e.id)}">${e.bill?"Tamam":"Gidildi"}</button></div>`).join("");
   if(o.os.length){
     h+=o.os.map((s,ix)=>`<div style="margin:14px 0 6px;display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${ix+1}. sipariş · ${esc(s.who||"Misafir")} · ${hm(s.at)}</b>${sdRozet(s.status)}</div>
      <table class="tablo"><tbody>${(s.items||[]).map(it=>{const d=kalemDurumu(s,it);return `<tr><td>${it.q}× ${esc(kalemAd(it))}${it.nt?`<span class="alt">${esc(it.nt)}</span>`:""}${it.x?`<span class="alt">İptal: ${esc(it.x.reason||"")}</span>`:""}</td><td><span class="kd ${d}">${KD[d]}</span></td><td class="s">${it.x?"—":tl(fiyat(it)*it.q)}${it.paid?`<span class="alt" style="color:var(--ok)">ödendi</span>`:""}</td></tr>`}).join("")}</tbody></table>${s.note?`<p class="not">Not: ${esc(s.note)}</p>`:""}`).join("");
     h+=`<hr class="ayrac"><table class="tablo"><tbody><tr><td>Toplam</td><td class="s"><b>${tl(o.toplam)}</b></td></tr><tr><td>Ödenen</td><td class="s">${tl(o.odenen)}</td></tr><tr><td>Kalan</td><td class="s"><b>${tl(o.kalan)}</b> ${odRozet(o.odeme)}</td></tr></tbody></table>`;
-  }else h+=bosDurum("salon","Açık adisyon yok","");
+  }else if(!o.onay.length)h+=bosDurum("salon","Açık adisyon yok","");
   h+=`<div class="btn-grup" style="margin-top:18px">${kasa&&o.kalan>0?`<a class="btn ana" href="garson.html#masa=${esc(no)}" target="_blank" rel="noopener">${ik("odeme")}Ödeme al (kasa ekranı)</a>`:""}
    ${kasa?`<button class="btn" data-e="masaKilit" data-no="${esc(no)}" data-acik="${m.siparise_acik===false?1:0}">${ik("kilit")}${m.siparise_acik===false?"Siparişe aç":"Siparişe kapat"}</button>`:""}
-   ${kasa&&!o.os.length&&m.acilis_id?`<button class="btn" data-e="masaBosalt" data-no="${esc(no)}">Masayı boşalt</button>`:""}</div>
+   ${kasa&&onayModu()==="ilk"&&!m.onayli&&m.siparise_acik!==false&&D.masaListesi&&D.masaListesi.length?`<button class="btn" data-e="masaOnayliAc" data-no="${esc(no)}" title="Bu masadan gelen siparişler onay beklemeden mutfağa gider">${ik("tik")}Masayı onaylı aç</button>`:""}
+   ${kasa&&!o.os.length&&!o.onay.length&&m.acilis_id?`<button class="btn" data-e="masaBosalt" data-no="${esc(no)}">Masayı boşalt</button>`:""}</div>
    <p class="not" style="margin-top:14px">Ödeme işletmenin kendi kasasında / POS cihazında alınır. PaceQR yalnızca "ödendi" bilgisini kaydeder; mali fiş kasadan kesilir.</p>`;
   return h;
 }
 EYLEM.masaAc=el=>{const no=el.dataset.no;cekmece("Masa "+no,masaCekmeceIc(no));P.cekmeceYenile=()=>{const c=$("cekIc");if(c)c.innerHTML=masaCekmeceIc(no)};masaListesiYukle().then(()=>P.cekmeceYenile&&P.cekmeceYenile())};
 EYLEM.masaKilit=async el=>{const no=+el.dataset.no,ac=el.dataset.acik==="1";await islem(el,()=>rpc("masa_siparis_durumu",{p_no:no,p_acik:ac}),ac?`Masa ${no} siparişe açıldı`:`Masa ${no} siparişe kapatıldı`);await masaListesiYukle(true);ciz(true)};
+EYLEM.masaOnayliAc=async el=>{const no=+el.dataset.no;await islem(el,()=>rpc("masa_onayla",{p_no:no}),`Masa ${no} onaylı açıldı; siparişleri onay beklemeden mutfağa gider`).catch(()=>{});await masaListesiYukle(true);ciz(true)};
+// Sipariş onayı / ret (garson, kasa, yönetici). Ret: stok geri eklenir, misafire neden bildirilir (sunucuda)
+EYLEM.sipOnayla=async el=>{const id=String(el.dataset.id),o=V.orders.find(x=>String(x.id)===id);
+  try{await islem(el,()=>rpc("siparis_onayla",{p_siparis:id,p_kabul:true}),`Masa ${o?o.table:"?"}: sipariş onaylandı, mutfağa gitti`)}catch(e){return}
+  masaListesiYukle(true).then(()=>cizPlanla(0))};
+EYLEM.sipReddet=el=>{const id=String(el.dataset.id),o=V.orders.find(x=>String(x.id)===id);if(!o)return;
+  const m=modal(`<h3>Siparişi reddet</h3><p class="alt-yazi">Masa ${esc(o.table)} · ${esc(o.who||"Misafir")} · ${esc((o.items||[]).filter(i=>!i.x).map(i=>i.q+"× "+kalemAd(i)).join(", "))} · ${tl(siparisTutar(o))}. Ayrılan stok geri eklenir; misafirin telefonuna aşağıdaki neden gider.</p>
+   <div class="cipler" style="margin:4px 0 12px" role="group" aria-label="Hazır nedenler">${RET.map((r,i)=>`<button type="button" class="cip${i?"":" on"}" data-e="retSec" data-n="${esc(r)}">${esc(r)}</button>`).join("")}</div>
+   <div class="alan"><label class="et" for="retNeden">Neden (misafir görür)</label><input id="retNeden" maxlength="120" value="${esc(RET[0])}"></div>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn tehlike" id="retBtn">Reddet</button></div>`,{odaksiz:true});
+  m.querySelector("#retBtn").onclick=async e=>{const n=m.querySelector("#retNeden").value.trim()||RET[0];
+    try{await islem(e.target,()=>rpc("siparis_onayla",{p_siparis:id,p_kabul:false,p_neden:n}),`Masa ${o.table}: sipariş reddedildi, misafire bildirildi`)}catch(er){return}
+    modalKapat();masaListesiYukle(true)}};
+EYLEM.retSec=el=>{const m=el.closest(".modal");m.querySelectorAll("[data-e=retSec]").forEach(b=>b.classList.toggle("on",b===el));const i=m.querySelector("#retNeden");i.value=el.dataset.n;i.focus()};
 EYLEM.masaBosalt=async el=>{const no=+el.dataset.no;await islem(el,()=>rpc("masa_kapat",{p_no:no}),`Masa ${no} boşaltıldı`);await masaListesiYukle(true);ciz(true)};
 
 // =====================================================================
@@ -655,7 +687,7 @@ function siparisSatir(o){
   const dk=o.status==="served"||o.status==="ready"?(o.readyAt&&(o.readyAt-(o.startAt||o.at))/60000):(Date.now()-o.at)/60000;
   return `<tr class="tikla" data-e="siparisAc" data-id="${esc(o.id)}"><td class="sik">${hm(o.at)}</td><td><b>Masa ${esc(o.table)}</b><span class="alt">${esc(o.who||"Misafir")}</span></td>
    <td>${esc(k.map(i=>i.q+"× "+kalemAd(i)).join(", "))}${(o.items||[]).some(i=>i.x)?`<span class="alt" style="color:var(--kritik)">${(o.items||[]).filter(i=>i.x).length} kalem iptal</span>`:""}${(o.alg||[]).length?`<span class="alt">Alerji: ${esc(o.alg.join(", "))}</span>`:""}</td>
-   <td class="s sik">${tl(tut)}</td><td>${sdRozet(o.status)}</td><td>${o.closed?`<span class="rozet ok">Kapandı</span>`:odRozet(od)}</td><td class="s sik not">${dk?sure(dk):"—"}</td></tr>`;
+   <td class="s sik">${tl(tut)}</td><td>${sdRozet(o.status)}${o.status==="onay"&&onaylayabilir()?`<span class="btn-grup" style="margin-top:6px;flex-wrap:nowrap">${onayDugmeleri(o)}</span>`:""}</td><td>${o.closed?`<span class="rozet ok">Kapandı</span>`:odRozet(od)}</td><td class="s sik not">${dk?sure(dk):"—"}</td></tr>`;
 }
 function siparisTablo(liste){
   if(!liste.length)return bosDurum("siparis","Sipariş yok","Bu görünümde gösterilecek sipariş bulunmuyor.");
@@ -665,13 +697,13 @@ sayfa("siparisler",{baslik:"Siparişler",ikon:"siparis",roller:["yonetici","kasa
  ciz:()=>{
   const S=P.sip,ara=S.ara.toLocaleLowerCase("tr");
   const filtreAra=l=>!ara?l:l.filter(o=>(String(o.table)+" "+(o.who||"")+" "+(o.items||[]).map(kalemAd).join(" ")).toLocaleLowerCase("tr").includes(ara));
-  const aktif=V.orders.filter(o=>["new","prep","ready"].includes(o.status)).sort((a,b)=>a.at-b.at);
+  const aktif=V.orders.filter(o=>["onay","new","prep","ready"].includes(o.status)).sort((a,b)=>a.at-b.at);
   const bug=V.orders.filter(o=>o.at>=bugunBas()).sort((a,b)=>b.at-a.at);
   let govde="";
   if(S.sekme==="aktif")govde=`<div class="kart sifir">${siparisTablo(filtreAra(aktif))}</div>`;
   else if(S.sekme==="bugun"){
     const f=S.filtre,l=filtreAra(bug.filter(o=>f==="tum"||o.status===f||(f==="acik"&&!o.closed&&o.status!=="cancelled")));
-    govde=`<div class="araclar"><div class="cipler">${[["tum","Tümü"],["new","Yeni"],["prep","Hazırlanıyor"],["ready","Hazır"],["served","Teslim"],["cancelled","İptal"],["acik","Hesabı açık"]].map(c=>`<button class="cip${f===c[0]?" on":""}" data-e="sipFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div></div><div class="kart sifir">${siparisTablo(l)}</div>`;
+    govde=`<div class="araclar"><div class="cipler">${[["tum","Tümü"],...(onayModu()!=="yok"||bug.some(o=>o.status==="onay")?[["onay","Onay bekliyor"]]:[]),["new","Yeni"],["prep","Hazırlanıyor"],["ready","Hazır"],["served","Teslim"],["cancelled","İptal"],["acik","Hesabı açık"]].map(c=>`<button class="cip${f===c[0]?" on":""}" data-e="sipFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div></div><div class="kart sifir">${siparisTablo(l)}</div>`;
   }else{
     const g=S.gecmis;
     govde=`<div class="araclar"><button class="btn ikon" data-e="sipGun" data-n="-1" aria-label="Önceki gün">${ik("sol")}</button><input type="date" id="sipTarih" value="${esc(S.gun)}" max="${ymd(new Date())}" data-d="sipTarih" style="width:auto"><button class="btn ikon" data-e="sipGun" data-n="1" aria-label="Sonraki gün">${ik("sag")}</button><span class="sag"></span>${g&&g.liste&&g.liste.length?`<button class="btn" data-e="sipCsv">${ik("indir")}CSV indir</button>`:""}</div>
@@ -697,8 +729,9 @@ EYLEM.sipCsv=()=>{const g=P.sip.gecmis;if(!g||!g.liste)return;const s=[["tarih",
   g.liste.forEach(o=>(o.items||[]).forEach(it=>s.push([tarih(o.at),hm(o.at),o.table,o.who||"",kalemAd(it),it.q,fiyat(it),it.x?0:fiyat(it)*it.q,(SD[o.status]||[o.status])[0],it.x?"evet":"",it.paid?"evet":""])));
   csv(`paceqr-siparisler-${g.gun}.csv`,s)};
 function siparisCekmeceIc(o){
-  const z=[["Sipariş verildi",o.at],["Hazırlanmaya başlandı",o.startAt],["Hazır",o.readyAt],["Servis edildi",o.servedAt],["Hesap kapandı",o.closedAt],["İptal",o.cancelAt]].filter(x=>x[1]);
-  return `<p class="not" style="margin-top:0">Masa ${esc(o.table)} · ${esc(o.who||"Misafir")} · ${tarihSaat(o.at)}</p><div class="btn-grup" style="margin-bottom:12px">${sdRozet(o.status)}${o.closed?`<span class="rozet ok">Hesap kapandı</span>`:odRozet(siparisOdeme(o))}</div>
+  const z=[["Sipariş verildi",o.at],["Garson onayladı"+(o.onaylayan?" · "+o.onaylayan:""),o.onayAt],["Hazırlanmaya başlandı",o.startAt],["Hazır",o.readyAt],["Servis edildi",o.servedAt],["Hesap kapandı",o.closedAt],[!o.onayAt&&o.onaylayan?"Garson reddetti · "+o.onaylayan:"İptal",o.cancelAt]].filter(x=>x[1]);
+  return `<p class="not" style="margin-top:0">Masa ${esc(o.table)} · ${esc(o.who||"Misafir")} · ${tarihSaat(o.at)}</p><div class="btn-grup" style="margin-bottom:12px">${sdRozet(o.status)}${o.closed?`<span class="rozet ok">Hesap kapandı</span>`:o.status==="onay"?"":odRozet(siparisOdeme(o))}</div>
+   ${o.status==="onay"?`<div class="dikkat kritik"><span class="ik">${ik("siparis")}</span><span style="min-width:0"><b>Garson onayı bekliyor</b><small>Onaylanınca mutfağa gider; reddedilirse stok geri eklenir ve misafire bildirilir.</small></span><span class="btn-grup" style="margin-left:auto;flex-wrap:nowrap">${onayDugmeleri(o)}</span></div>`:""}
    <table class="tablo"><tbody>${(o.items||[]).map(it=>{const d=kalemDurumu(o,it);return `<tr><td>${it.q}× ${esc(kalemAd(it))}${it.nt?`<span class="alt">${esc(it.nt)}</span>`:""}${it.x?`<span class="alt">İptal nedeni: ${esc(it.x.reason||"—")}</span>`:""}</td><td><span class="kd ${d}">${KD[d]}</span></td><td class="s">${it.x?"—":tl(fiyat(it)*it.q)}${it.paid?`<span class="alt" style="color:var(--ok)">ödendi</span>`:""}</td></tr>`}).join("")}</tbody><tfoot><tr><td colspan="2">Toplam</td><td class="s">${tl(siparisTutar(o))}</td></tr></tfoot></table>
    ${o.note?`<p><b>Genel not:</b> ${esc(o.note)}</p>`:""}${(o.alg||[]).length?`<p><b>Alerji:</b> ${esc(o.alg.join(", "))}</p>`:""}
    <h4 style="margin:18px 0 8px">Zaman çizelgesi</h4><ul class="akis">${z.map(x=>`<li><span class="nok">${ik("saat")}</span><span><b>${esc(x[0])}</b></span><span class="zaman">${hm(x[1])}</span></li>`).join("")}</ul>`;
