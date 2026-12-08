@@ -45,6 +45,8 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
 .bl ul{list-style:none;margin:6px 0;padding:0;font-size:14px}.bl li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.bl li.pd2{color:var(--mute);text-decoration:line-through}
 .bl .tt{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;font-size:15px}.bl .tt b{font-weight:500}
 .bl button{width:100%;min-height:48px;margin-top:8px;background:none;border:1px solid var(--ink);font-size:15px}
+.bl .call button{background:var(--ink);color:var(--bg);margin-top:0}
+.bl .yt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.bl .yt span{grid-column:1/-1;font-size:13px;color:var(--mute)}.bl .yt button{margin-top:0;font-size:14px;padding:0 4px}
 .tbtn{min-height:48px;padding:0 14px;border-radius:0;background:var(--card2);font-size:15px;font-weight:400;flex:none;display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
 .tbtn.on{background:var(--card2);color:var(--ink)}
 .tbtn .sw{width:42px;height:24px;border-radius:12px;background:var(--line);position:relative;flex:none}.tbtn .sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25);transition:left .15s}
@@ -179,8 +181,8 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js"></script>
-<script src="canli.js" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208b"></script>
+<script src="canli.js?v=20261208b" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -326,14 +328,15 @@ function openBills(){const ts=[...new Set(S.orders.filter(o=>o.status==="served"
 // ---- garson çağrıları: müşteri "Garson çağır" deyince events'e type "waiter" düşer; "Gidildi" ile done:true olur ----
 const calls=()=>S.events.filter(e=>e.type==="waiter"&&!e.done&&Date.now()-e.at<3*3600000);
 const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} garson çağırıyor<span>${hm(e.at)}</span></h3><p>${esc(e.reason||String(e.text||"").replace(/^.*?:\s*/,""))}${e.note&&e.reason?` · ${esc(e.note)}`:""}${e.who?` <span class="muted">(${esc(e.who)})</span>`:""}</p><button data-call-done="${esc(e.id)}">Gidildi</button></div>`;
+const YONTEM=["Nakit","Kart","Yemek kartı"];
 function renderBills(){const bs=openBills(),cs=calls(),bt=new Set(bs.map(b=>String(b.t)));$("n-bill").textContent=bs.length;
  const lone=cs.filter(e=>!bt.has(String(e.table))).map(callHtml).join("");
  $("c-bill").innerHTML=lone+(bs.length?bs.map(b=>`<div class="bl"><h3>Masa ${esc(b.t)}<span>açılış ${hm(b.since)}</span></h3>${cs.filter(e=>String(e.table)===String(b.t)).map(callHtml).join("")}<ul>${b.its.map(x=>`<li class="${x.it.paid?"pd2":""}"><span>${x.it.q} × ${esc(P(x.it.id).n)}</span><span>${tl(fp(x.it)*x.it.q)}</span></li>`).join("")}</ul>
  <div class="tt"><span>Toplam</span><b>${tl(b.total)}</b></div>${b.paid?`<div class="tt" style="border:0"><span>Ödenen</span><span>${tl(b.paid)}</span></div>`:""}<div class="tt" style="border:0"><span>Kalan</span><b>${tl(b.rest)}</b></div>
- <button data-close-bill="${esc(b.t)}">Kasada ödendi</button></div>`).join(""):(lone?"":`<div class="empty" style="min-height:120px">Ödenmemiş adisyon yok</div>`))}
-function closeBill(t){load();const b=tableBill(t);if(!b.os.length)return;
+ ${b.rest>0?`<div class="yt"><span>Kalan ${tl(b.rest)} kasada ödendi:</span>${YONTEM.map(y=>`<button data-close-bill="${esc(b.t)}" data-mode="${y}">${y}</button>`).join("")}</div>`:`<button data-close-bill="${esc(b.t)}">Adisyonu kapat</button>`}</div>`).join(""):(lone?"":`<div class="empty" style="min-height:120px">Ödenmemiş adisyon yok</div>`))}
+function closeBill(t,mode){load();const b=tableBill(t);if(!b.os.length)return;
  act(`Masa ${t} adisyonu kapandı`,b.os.map(o=>o.id),()=>{b.os.forEach(o=>{const x=byO(o.id);x.closed=true;x.closedAt=Date.now();x.items.forEach(it=>{if(live(it))it.paid=true})});
-  if(b.rest>0)AM.event("panel",t,"payment",`Masa ${t}: ${tl(b.rest)} kasada ödendi`,{amount:b.rest,who:"Kasa"});
+  if(b.rest>0)AM.event("panel",t,"payment",`Masa ${t}: ${tl(b.rest)} kasada ödendi${mode?` (${mode})`:""}`,{amount:b.rest,who:"Kasa",mode:mode||"Belirtilmedi"});
   AM.event("panel",t,"closed",`Masa ${t} hesabı ödendi, adisyon kapandı (${tl(b.total)})`,{amount:b.total});S.events=AM.get("events",[])})}
 function completedToday(){const d=dayStart();return S.orders.filter(o=>o.readyAt&&o.readyAt>=d&&(o.status==="ready"||o.status==="served"))}
 function avgPrep(){const c=completedToday();return c.length?Math.round(c.reduce((s,o)=>s+(o.readyAt-o.at),0)/c.length/60000):null}
@@ -492,7 +495,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tic
  else if(d.cxi){const i=+d.cxi;cx.sel.has(i)?cx.sel.delete(i):cx.sel.add(i);renderCancel()}
  else if(d.cxr){cx.r=+d.cxr;renderCancel()}
  else if(d.cf){const [k,n]=d.cf.split(":");cfg[k]=Math.max(1,Math.min(90,cfg[k]+ +n));if(cfg.late<=cfg.warn)cfg.late=cfg.warn+1;saveCfg();openSettings();render()}
- else if(d.closeBill){closeBill(d.closeBill)}
+ else if(d.closeBill){closeBill(d.closeBill,d.mode)}
  else if(d.close!==undefined){closeAll()}
  else if(b.id==="cxOk"){doCancel()}
  else if(b.id==="rstOk"){AM.init(true);known=new Set();load();S.orders.forEach(o=>known.add(o.id));S.events.forEach(e=>seenEv.add(e.id));closeAll();render();toast("Demo sıfırlandı")}
