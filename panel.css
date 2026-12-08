@@ -413,3 +413,13 @@ svg.yildiz{width:14px;height:14px;color:#b7791f;vertical-align:-2px}
 .yetki td.fark::after{content:"";position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--nar)}
 .yt-not::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--nar);margin-right:6px;vertical-align:middle}
 .yt-not{margin:10px 0 0}
+/* Yedekten geri yükleme */
+.yg-bolumler{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:640px){.yg-bolumler{grid-template-columns:1fr}}
+.secim-kart.pasif{opacity:.55;cursor:default}
+.yg-onizleme{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fbf9f7}
+.yg-onizleme ul{margin:8px 0 0;padding:0;list-style:none}
+.yg-onizleme li{padding:6px 0;border-top:1px dashed var(--line);font-size:13.5px}
+.yg-onizleme li>span{display:block;font-weight:700;font-size:12.5px;color:var(--mut)}
+.yg-onizleme li.uyari>span{color:var(--nar)}
+.yg-onizleme .not{margin:8px 0 0}

@@ -663,7 +663,8 @@ sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
     <div class="alan" style="max-width:320px;margin-top:14px"><label class="et" for="ay_onay_tutar">Tutar sınırı (₺, isteğe bağlı)</label><input id="ay_onay_tutar" type="number" min="0" max="1000000" step="1" value="${esc(f.onay_tutar)}" data-i="ay" data-k="onay_tutar" placeholder="Örn. 2000"><p class="ipucu">Bu tutarı aşan sipariş, yukarıdaki seçim ne olursa olsun onaya düşer. Boş bırakırsanız sınır yok.</p></div>`)}
   ${bolum("vergi","Vergi ve fiş","Raporlardaki KDV hariç tutarlar ve adisyon notu için. PaceQR mali belge düzenlemez; fiş ve fatura kasanızdan kesilir.",`<div class="form2"><div class="alan"><label class="et" for="ay_kdv">KDV oranı (%)</label><input id="ay_kdv" type="number" min="0" max="50" step="1" value="${esc(f.kdv)}" data-i="ay" data-k="kdv"></div><div class="alan"><span class="et">Fiyatlar</span>${ayAnahtar("kdv_dahil","Menü fiyatlarına KDV dahil","")}</div></div>
     <div class="alan"><label class="et" for="ay_fis_notu">Adisyon notu</label><input id="ay_fis_notu" maxlength="160" value="${esc(f.fis_notu)}" data-i="ay" data-k="fis_notu" placeholder="Örn. Bizi tercih ettiğiniz için teşekkürler"><p class="ipucu">Garson ekranındaki adisyon özetinin altında görünür.</p></div>`)}
-  ${bolum("veri","Yedek ve ekranlar","",`<div class="dikkat bilgi"><span class="ik">${ik("indir")}</span><span><b>Tüm verilerin yedeği</b><small>Menü, masalar, siparişler ve bildirimler tek dosya. Haftada bir indirmeniz önerilir.</small></span><button class="btn kucuk" data-e="yedekAl">Yedek indir</button></div>
+  ${bolum("veri","Yedek ve ekranlar","",`<div class="dikkat bilgi"><span class="ik">${ik("indir")}</span><span><b>Tüm verilerin yedeği</b><small>Menü, masalar, ayarlar, ürün maliyetleri, çalışanlar, gelir-gider, siparişler ve bildirimler tek dosyada. Haftada bir indirmeniz önerilir.</small></span><button class="btn kucuk" data-e="yedekAl">Yedek indir</button></div>
+    ${CANLI?`<div class="dikkat bilgi" style="margin-top:8px"><span class="ik">${ik("yenile")}</span><span><b>Yedekten geri yükle</b><small>Yanlışlıkla silinen ürünü, masayı ya da kaydı, değişen fiyatı veya ayarı yedekteki haline döndürür. Önce neyin değişeceğini görürsünüz.</small></span><label class="btn kucuk" style="cursor:pointer">Yedek dosyası seç<input type="file" accept=".json,application/json" data-d="yedekDosya" hidden></label></div>`:""}
     <table class="tablo" style="margin-top:8px"><tbody>${[["Mutfak ekranı (tablet)","mutfak.html"],["Garson ve kasa ekranı (telefon)","garson.html"],["İşletme paneli","panel.html"],["Personel kayıt bağlantısı","panel.html?kayit=1"]].map(x=>{const u=new URL(x[1],location.href).href;return `<tr><td>${esc(x[0])}</td><td class="not" style="word-break:break-all">${esc(u)}</td><td class="s sik"><button class="btn kucuk" data-e="kopyala" data-metin="${esc(u)}">Kopyala</button> <a class="btn kucuk ince" href="${esc(u)}" target="_blank" rel="noopener">Aç</a></td></tr>`}).join("")}</tbody></table>`)}
   <div class="kaydet-cubugu" id="ayCubuk" ${P.ay.kirli?"":"hidden"}><span>Kaydedilmemiş değişiklikler var</span><button class="btn kucuk" data-e="ayVazgec">Vazgeç</button><button class="btn kucuk ana" data-e="ayKaydet">Kaydet</button></div>
   </div></div>`;
@@ -682,6 +683,83 @@ DEGIS.ayLogo=async el=>{const f=el.files[0];if(!f)return;const on=$("ayLogo");if
 EYLEM.ayLogoSil=()=>{P.ay.form.logo="";ayarKirli();ciz(true)};
 EYLEM.ayVazgec=()=>{P.ay.kirli=false;P.ay.form=null;ciz(true)};
 EYLEM.yedekAl=async el=>{el.disabled=true;const t=el.textContent;el.textContent="Hazırlanıyor…";try{const n=await C.yedekIndir();bildir(`Yedek indirildi: ${n.siparis} sipariş, ${n.menu} ürün, ${n.masa} masa`)}catch(e){hataGoster(e)}finally{el.disabled=false;el.textContent=t}};
+// Yedekten geri yükleme (sunucuda SQL 12, yalnızca yönetici): önce deneme ile neyin değişeceği gösterilir,
+// "Geri yükle" denince şimdiki durumun yedeği indirilir ve seçilen bölümler tek işlemde uygulanır
+const YG_BOLUM=[
+ ["menu","Menü","Ürün adı, fiyatı, açıklaması, kategorisi, alerjenleri ve resmi. Silinen ürün geri gelir. Stok, puan ve tükendi bugünkü gibi kalır.",y=>Array.isArray(y.menu_urunleri)&&y.menu_urunleri.length>0,true],
+ ["ayarlar","Ayarlar ve kategoriler","İşletme adı, alt başlık, kategoriler, logo, renk, saatler, KDV, sipariş onayı, Wi-Fi ve yetki tablosu.",y=>!!(y.isletme_kaydi&&typeof y.isletme_kaydi==="object"),true],
+ ["maliyet","Ürün maliyetleri","Maliyet ve marj hesabındaki ürün maliyetleri.",y=>Array.isArray(y.urun_maliyetleri),true],
+ ["masalar","Masalar","Silinen masa eski QR koduyla geri gelir; bölge ve kapasite yedekteki gibi olur.",y=>Array.isArray(y.masalar)&&y.masalar.length>0,true],
+ ["qr","Masaların QR kodları","Yanlışlıkla \"QR'ı yenile\" dendiyse basılı QR kodlar yeniden çalışır. QR'ı güvenlik için yenilediyseniz seçmeyin.",y=>Array.isArray(y.masalar)&&y.masalar.some(m=>m&&m.anahtar),false],
+ ["kayitlar","Silinmiş kayıtlar","Silinen çalışan, maaş ödemesi ve gelir-gider kayıtları geri eklenir; var olan kayıtlara dokunulmaz.",y=>["calisanlar","maas_odemeleri","finans_kayitlari"].some(k=>Array.isArray(y[k])),true]];
+const YG_AYAR={ad:"işletme adı",alt_baslik:"alt başlık",kategoriler:"kategoriler",google_place_id:"Google yorum kimliği",logo:"logo",renk:"renk",karsilama:"karşılama yazısı",
+ telefon:"telefon",adres:"adres",instagram:"Instagram",web:"web sitesi",wifi_ad:"Wi-Fi adı",wifi_sifre:"Wi-Fi şifresi",kdv:"KDV oranı",kdv_dahil:"KDV dahil",
+ saatler:"çalışma saatleri",puan_goster:"puanları göster",asistan_goster:"menü asistanı",fis_notu:"adisyon notu",stok_uyari:"stok uyarısı",
+ siparis_onay:"sipariş onayı",onay_tutar:"onay tutarı",hedef_hazirlik:"hazırlık hedefi",hedef_yanit:"çağrı yanıtı hedefi",yetkiler:"yetki tablosu"};
+P.yg=null;
+DEGIS.yedekDosya=async el=>{const f=el.files&&el.files[0];el.value="";if(!f||!yonetici())return;
+  if(f.size>20e6){bildir("Dosya çok büyük (en fazla 20 MB).",true);return}
+  let y;try{y=JSON.parse(await f.text())}catch(e){bildir("Dosya okunamadı. PaceQR panelinden indirilen .json yedeğini seçin.",true);return}
+  if(!y||typeof y!=="object"||y.uygulama!=="PaceQR"){bildir("Bu bir PaceQR yedeği değil.",true);return}
+  if(String(y.isletme_id)!==String(C.isletmeId)){bildir(`Bu yedek başka bir işletmeye ya da şubeye ait${y.isletme?` (${y.isletme})`:""}. Yalnızca bu şubeden indirilen yedek geri yüklenebilir.`,true);return}
+  const varl=YG_BOLUM.filter(b=>b[3](y)).map(b=>b[0]);
+  if(!varl.length){bildir("Bu yedekte geri yüklenecek bir şey yok.",true);return}
+  // Sunucuya yalnızca gereken kısımlar gider; siparişler ve bildirimler geri yüklenmez
+  const g={uygulama:"PaceQR",surum:y.surum||1,tarih:y.tarih,isletme_id:y.isletme_id,isletme:y.isletme};
+  ["isletme_kaydi","menu_urunleri","masalar","urun_maliyetleri","calisanlar","maas_odemeleri","finans_kayitlari"].forEach(k=>{if(y[k]!=null)g[k]=y[k]});
+  P.yg={y:g,dosya:f.name,var:varl,sec:new Set(YG_BOLUM.filter(b=>b[4]&&varl.includes(b[0])).map(b=>b[0])),sil:false,onizleme:null,mesgul:false};
+  const tarih=y.tarih&&!isNaN(new Date(y.tarih))?new Date(y.tarih).toLocaleString("tr-TR",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"}):"tarihsiz";
+  modal(`<h3>Yedekten geri yükle</h3><p class="alt-yazi"><b>${esc(f.name)}</b> · ${esc(tarih)} tarihli yedek${y.isletme?` · ${esc(y.isletme)}`:""}. "Geri yükle" demeden hiçbir şey değişmez.</p>
+   <div class="yg-bolumler" id="ygBolumler"></div>
+   <label class="secim" style="margin-top:10px"><input type="checkbox" data-d="ygSil"> <span>Yedekte olmayan ürünleri ve maliyetlerini sil (yedekten sonra eklenenler)</span></label>
+   <div id="ygOnizleme"></div><p class="hata-yazi" id="ygH" role="alert"></p>
+   <div class="modal-alt" id="ygAlt"></div>`,{genis:true,odaksiz:true,kapaninca:()=>{P.yg=null}});
+  ygGuncelle();
+};
+function ygGuncelle(){const G=P.yg;if(!G||!$("ygBolumler"))return;
+  $("ygBolumler").innerHTML=YG_BOLUM.map(b=>{const v=G.var.includes(b[0]),on=v&&G.sec.has(b[0]);
+    return `<label class="secim-kart${on?" on":""}${v?"":" pasif"}"><input type="checkbox" data-d="ygSec" value="${b[0]}" ${on?"checked":""} ${v?"":"disabled"}><span><b>${esc(b[1])}</b><small>${v?esc(b[2]):"Bu yedekte yok."}</small></span></label>`}).join("");
+  $("ygOnizleme").innerHTML=ygOnizlemeHtml();
+  const o=G.onizleme;
+  $("ygAlt").innerHTML=`<button class="btn" data-e="kapat">${o&&!o.degisiklik?"Kapat":"Vazgeç"}</button>`+
+    (o&&o.degisiklik>0?`<button class="btn tehlike" data-e="ygUygula" ${G.mesgul?"disabled":""}>Geri yükle</button>`
+      :o?"":`<button class="btn ana" data-e="ygDene" ${G.sec.size&&!G.mesgul?"":"disabled"}>${G.mesgul?"Hesaplanıyor…":"Değişiklikleri göster"}</button>`);
+}
+function ygOnizlemeHtml(){const G=P.yg,o=G&&G.onizleme;if(!o)return "";
+  if(!o.degisiklik)return `<div class="dikkat bilgi" style="margin-top:12px"><span class="ik">${ik("tik")}</span><span><b>Fark yok</b><small>Seçtiğiniz bölümler yedekteki haliyle aynı; geri yüklenecek bir şey yok.</small></span></div>`;
+  const liste=(l,f)=>l.slice(0,8).map(f).join(", ")+(l.length>8?` ve ${l.length-8} tane daha`:"");
+  const s=[],mn=o.menu||{},ml=o.maliyet||{},ms=o.masalar||{},k=o.kayitlar||{};
+  if(o.ayarlar&&o.ayarlar.alanlar&&o.ayarlar.alanlar.length)s.push(["Ayarlar",liste(o.ayarlar.alanlar,a=>esc(YG_AYAR[a]||a))]);
+  if(mn.degisen&&mn.degisen.length)s.push(["Menüde değişecek",liste(mn.degisen,x=>esc(x.eski_ad||x.n)+(x.eski_ad&&x.n!==x.eski_ad?" → "+esc(x.n):"")+((x.alanlar||[]).includes("p")?` (${tl(x.p_eski)} → ${tl(x.p_yeni)})`:""))]);
+  if(mn.eklenen&&mn.eklenen.length)s.push(["Menüye geri gelecek",liste(mn.eklenen,x=>esc(x.n))]);
+  if(mn.silinen&&mn.silinen.length)s.push(["Menüden silinecek",liste(mn.silinen,x=>esc(x.n)),1]);
+  if((ml.degisen||0)+(ml.eklenen||0))s.push(["Ürün maliyetleri",`${(ml.degisen||0)+(ml.eklenen||0)} ürünün maliyeti yedekteki gibi olacak`]);
+  if(ml.silinen)s.push(["Maliyeti silinecek",`${ml.silinen} ürün`,1]);
+  if(ms.eklenen&&ms.eklenen.length)s.push(["Geri gelecek masalar",liste(ms.eklenen,n=>"Masa "+n)]);
+  if(ms.degisen&&ms.degisen.length)s.push(["Bölgesi ya da kapasitesi değişecek",liste(ms.degisen,n=>"Masa "+n)]);
+  if(o.qr&&o.qr.degisen&&o.qr.degisen.length)s.push(["Eski QR koduna dönecek",liste(o.qr.degisen,n=>"Masa "+n)+". Bu masalarda şu an basılı olan yeni QR kodlar çalışmaz olur.",1]);
+  const kl=[k.calisan?k.calisan+" çalışan":"",k.maas?k.maas+" maaş ödemesi":"",k.finans?k.finans+" gelir-gider kaydı":""].filter(Boolean);
+  if(kl.length)s.push(["Geri gelecek kayıtlar",kl.join(", ")]);
+  return `<div class="yg-onizleme"><b>${o.degisiklik} değişiklik</b>${mn.ayni?`<span class="not"> · menüde ${mn.ayni} ürün aynı kalacak</span>`:""}
+   <ul>${s.map(x=>`<li${x[2]?' class="uyari"':""}><span>${esc(x[0])}</span>${x[1]}</li>`).join("")}</ul>
+   <p class="not">Geri yüklemeden önce şimdiki durumun yedeği bilgisayarınıza indirilir; vazgeçerseniz o dosyayı geri yükleyebilirsiniz.</p></div>`;
+}
+DEGIS.ygSec=el=>{const G=P.yg;if(!G)return;if(el.checked)G.sec.add(el.value);else G.sec.delete(el.value);G.onizleme=null;$("ygH").textContent="";ygGuncelle()};
+DEGIS.ygSil=el=>{const G=P.yg;if(!G)return;G.sil=el.checked;G.onizleme=null;$("ygH").textContent="";ygGuncelle()};
+EYLEM.ygDene=async()=>{const G=P.yg;if(!G||!G.sec.size||G.mesgul)return;G.mesgul=true;$("ygH").textContent="";ygGuncelle();
+  try{const r=await rpc("yedek_geri_yukle",{p_yedek:G.y,p_bolumler:[...G.sec],p_uygula:false,p_fazlalari_sil:G.sil});if(P.yg!==G)return;G.onizleme=r}
+  catch(e){if(P.yg===G)$("ygH").textContent=e.message||String(e)}
+  finally{G.mesgul=false;ygGuncelle()}};
+EYLEM.ygUygula=async()=>{const G=P.yg;if(!G||!G.onizleme||G.mesgul)return;G.mesgul=true;$("ygH").textContent="";ygGuncelle();
+  try{
+    try{await C.yedekIndir("geri-yukleme-oncesi")}catch(e){throw new Error("Şimdiki durumun yedeği alınamadı, geri yükleme yapılmadı. İnternet bağlantınızı kontrol edip tekrar deneyin.")}
+    const r=await rpc("yedek_geri_yukle",{p_yedek:G.y,p_bolumler:[...G.sec],p_uygula:true,p_fazlalari_sil:G.sil});
+    P.yg=null;modalKapat();
+    bildir(r&&r.degisiklik?`Yedek geri yüklendi: ${r.degisiklik} değişiklik. Şimdiki durumun yedeği indirildi.`:"Geri yüklenecek fark kalmamış.");
+    P.maliyet=null;P.ay.form=null;P.ay.kirli=false;D.masaListesi=null;
+    await Promise.all([C.isletmeYenile?C.isletmeYenile():null,C.yenile?C.yenile():null,masaListesiYukle(true),maliyetYukle(true)].map(p=>Promise.resolve(p).catch(()=>{})));
+    ciz(true);
+  }catch(e){if(P.yg===G){G.mesgul=false;$("ygH").textContent=e.message||String(e);ygGuncelle()}else hataGoster(e)}};
 EYLEM.ayKaydet=async el=>{
   const f=P.ay.form,i=C.isletme||{};
   if(!String(f.ad).trim()){bildir("İşletme adı boş olamaz",true);return}
@@ -707,7 +785,7 @@ EYLEM.ayKaydet=async el=>{
 // =====================================================================
 P.dn={liste:null,ara:"",tablo:"tum",gun:"30"};
 const TABLO_AD={siparisler:"Sipariş",menu_urunleri:"Menü",masalar:"Masa",masa_acilislari:"Masa açılışı",personel:"Personel",isletmeler:"İşletme",olaylar:"Ödeme ve olay",
-  finans_kayitlari:"Gelir-gider",calisanlar:"Çalışan",maas_odemeleri:"Maaş",urun_maliyetleri:"Maliyet",abonelikler:"Abonelik",abonelik_talepleri:"Plan talebi"};
+  finans_kayitlari:"Gelir-gider",calisanlar:"Çalışan",maas_odemeleri:"Maaş",urun_maliyetleri:"Maliyet",abonelikler:"Abonelik",abonelik_talepleri:"Plan talebi",yetkiler:"Yetkiler",yedek:"Yedek"};
 const KIM_AD=r=>ROLLER[r]||({musteri:"Müşteri",sistem:"Sistem",platform:"PaceQR ekibi"})[r]||r||"—";
 async function denetimYukle(){
   const g=+P.dn.gun||30;P.dn.liste=null;
