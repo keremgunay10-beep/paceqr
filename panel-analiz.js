@@ -152,7 +152,7 @@ function rpOzet(g){
   const hz=topla(hzl,"siparis")?topla(hzl,r=>r.ort_hazirlik_dk*r.siparis)/topla(hzl,"siparis"):null;
   return {ciro,ad,sip,ipt:topla(g,"iptal_tutar"),tah:topla(g,"tahsilat"),kalem:topla(g,"kalem"),ort:ad?ciro/ad:0,hz};
 }
-sayfa("raporlar",{baslik:"Satış raporları",ikon:"rapor",roller:["yonetici"],
+sayfa("raporlar",{baslik:"Satış raporları",ikon:"rapor",roller:["yonetici"],yetki:"rapor",
  yukle:raporYukle,
  ciz:()=>{
   const R=P.rp,v=R.veri;
@@ -227,7 +227,7 @@ function acikSaatler(){
     for(let m=Math.floor(b/60)*60;m<e;m+=60)k.add((m/60)%24)});
   return k;
 }
-sayfa("doluluk",{baslik:"Doluluk analizi",ikon:"doluluk",roller:["yonetici"],
+sayfa("doluluk",{baslik:"Doluluk analizi",ikon:"doluluk",roller:["yonetici"],yetki:"rapor",
  yukle:dolulukYukle,
  ciz:()=>{
   const v=P.dl.veri;
@@ -290,7 +290,7 @@ const ISTASYON={mutfak:"Mutfak",bar:"Bar"};
 const saatAralik=h=>pad(h)+":00–"+pad((h+1)%24)+":00";
 // Ortalama hedefe göre durum: renk tek başına değil, ikon ve yazıyla
 const hedefRozet=(v,h)=>v==null||v===""?"":+v>h?`<span class="rozet kritik">${ik("uyari")}Hedef üstü</span>`:`<span class="rozet ok">${ik("tik")}Hedefte</span>`;
-sayfa("hizmet",{baslik:"Hizmet hızı",ikon:"hiz",roller:["yonetici"],
+sayfa("hizmet",{baslik:"Hizmet hızı",ikon:"hiz",roller:["yonetici"],yetki:"rapor",
  yukle:hizmetYukle,
  ciz:()=>{
   const H=P.hz,v=H.veri;
@@ -518,14 +518,13 @@ sayfa("hesap",{baslik:"Hesabım ve abonelik",ikon:"hesap",
  yukle:hesapYukle,
  ciz:()=>{
   const u=P.kullanici||{},a=P.abonelik,pl=P.planlar||[],rol=C.rol;
-  const sira=["yonetici","kasa","garson","mutfak"].indexOf(rol)+1;
   const profil=`<div class="kart"><div class="kart-bas"><div><h3>Profil</h3><p>Giriş bilgileriniz</p></div></div>
     <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span class="avatar" style="width:52px;height:52px;font-size:20px">${esc((u.email||"?").charAt(0).toLocaleUpperCase("tr"))}</span><div><b style="font-size:16px">${esc(u.email||"")}</b><div class="not">${esc(ROLLER[rol]||rol||"")} · ${esc(AM.VENUE||"")}</div></div></div>
     <table class="tablo"><tbody><tr><td>Son giriş</td><td class="s">${u.last_sign_in_at?tarihSaat(u.last_sign_in_at):"—"}</td></tr><tr><td>Hesap açılışı</td><td class="s">${u.created_at?tarih(u.created_at):"—"}</td></tr><tr><td>E-posta onayı</td><td class="s">${u.email_confirmed_at?`<span class="rozet ok">Onaylı</span>`:`<span class="rozet uyari">Onaylanmadı</span>`}</td></tr></tbody></table>
     <div class="btn-grup" style="margin-top:14px"><button class="btn" data-e="sifreDegis">${ik("kilit")}Şifreyi değiştir</button><button class="btn" data-e="cikisHepsi">Tüm cihazlardan çıkış</button><button class="btn ince" data-e="cikis">${ik("cikis")}Çıkış yap</button></div></div>`;
-  const yetki=`<div class="kart"><div class="kart-bas"><div><h3>Yetkileriniz</h3><p>${esc(ROLLER[rol]||"")} rolü</p></div></div><ul class="akis">${YETKILER.map(y=>`<li><span class="nok ${y[sira]?"ok":""}">${ik(y[sira]?"tik":"carpi")}</span><span>${esc(y[0])}</span></li>`).join("")}</ul>
-    <p class="not">Rolünüzü işletme yöneticiniz değiştirebilir.</p></div>`;
-  if(!yonetici())return `<div class="sayfa-bas"><div><h2>Hesabım</h2><p>Giriş bilgileriniz ve yetkileriniz. PaceQR aboneliğini işletme yöneticiniz yönetir.</p></div></div><div class="izgara i2">${profil}${yetki}</div>`;
+  const ytListe=`<div class="kart"><div class="kart-bas"><div><h3>Yetkileriniz</h3><p>${esc(ROLLER[rol]||"")} rolü${P.subeler.length>1?` · ${esc(AM.VENUE||"")}`:""}</p></div></div><ul class="akis">${(C.YETKILER||[]).map(y=>{const v=yetki(y[0]);return `<li><span class="nok ${v?"ok":""}">${ik(v?"tik":"carpi")}</span><span>${esc(y[2])}</span></li>`}).join("")}${yonetici()?`<li><span class="nok ok">${ik("tik")}</span><span>Menü, fiyat, gelir-gider, çalışanlar, ayarlar, kullanıcılar ve şubeler</span></li>`:`<li><span class="nok">${ik("carpi")}</span><span>Menü, fiyat, gelir-gider, çalışanlar, ayarlar ve kullanıcılar (yalnızca yönetici)</span></li>`}</ul>
+    <p class="not">Rolünüzü ve yetkilerinizi işletme yöneticiniz değiştirebilir.</p></div>`;
+  if(!yonetici())return `<div class="sayfa-bas"><div><h2>Hesabım</h2><p>Giriş bilgileriniz ve yetkileriniz. PaceQR aboneliğini işletme yöneticiniz yönetir.</p></div></div><div class="izgara i2">${profil}${ytListe}</div>`;
   const ap=pl.find(p=>p.kod===(a&&a.plan))||{};
   const ab=a?AB_DURUM[a.durum]||[a.durum,""]:null;
   const kalan=a&&a.durum==="deneme"&&a.deneme_bitis?Math.ceil((yerel(a.deneme_bitis)-new Date())/864e5):null;
@@ -553,7 +552,7 @@ sayfa("hesap",{baslik:"Hesabım ve abonelik",ikon:"hesap",
      ${(P.hs.talep||[]).length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>Tarih</th><th>İstenen plan</th><th>Not</th><th>Durum</th></tr></thead><tbody>${P.hs.talep.map(t=>{const d=TALEP[t.durum]||[t.durum,""];return `<tr><td class="sik">${tarihSaat(t.olusturma)}</td><td><b>${esc(planAd(t.istenen_plan))}</b></td><td class="not">${esc(t.aciklama||"")}</td><td><span class="rozet ${d[1]}">${d[0]}</span></td></tr>`}).join("")}</tbody></table></div>`
       :bosDurum("posta","Talep yok","Bir plan seçtiğinizde talebiniz burada görünür.")}</div>
    </div><div class="bosluk"></div>
-   <div class="izgara i2">${yetki}<div class="kart"><div class="kart-bas"><div><h3>Veri ve gizlilik</h3><p>İşletmenizin verisi size aittir</p></div></div>
+   <div class="izgara i2">${ytListe}<div class="kart"><div class="kart-bas"><div><h3>Veri ve gizlilik</h3><p>İşletmenizin verisi size aittir</p></div></div>
     <p style="margin-top:0">Menü, masa, sipariş ve bildirim verilerinin tamamını tek dosya olarak indirebilirsiniz. Misafirlerden ad, telefon ya da e-posta istenmez; müşteri oturumları anonimdir.</p>
     <div class="btn-grup"><button class="btn" data-e="yedekAl">${ik("indir")}Verilerimi indir</button><a class="btn ince" href="gizlilik.html" target="_blank" rel="noopener">Gizlilik ve KVKK</a></div></div></div>`;
  }});
