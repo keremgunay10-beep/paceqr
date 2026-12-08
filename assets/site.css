@@ -249,7 +249,7 @@ input[type=range]{width:100%;height:30px;accent-color:#e0b45a;background:transpa
 .pc li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px}
 .pc li::before{content:"✓";color:var(--sage);font-weight:800}
 .pc.hl li::before{color:var(--gold)}
-.pc .btn{margin-top:auto;align-self:flex-start}
+.pc>.btn{margin-top:auto;align-self:flex-start}
 
 /* roadmap */
 .road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
