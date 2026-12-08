@@ -185,6 +185,10 @@
     ["yedek_cok_buyuk", "Yedek dosyası çok büyük."],
     ["bolum_secilmedi", "Geri yüklenecek en az bir bölüm seçin."],
     ["yedek_gecersiz", "Yedek dosyası okunamadı ya da bozuk. PaceQR panelinden indirilen dosyayı seçin."],
+    ["odenecek_kalem_yok", "Bu masada ödenecek kalem kalmadı; hesap başka bir cihazdan az önce alınmış olabilir."],
+    ["odenmemis_kalem_var", "Önce kalan tutarı ödendi işaretleyin."],
+    ["kalem_listesi_gecersiz", "Ödenecek kalem listesi geçersiz. Sayfayı yenileyip tekrar deneyin."],
+    ["deadlock detected", "Aynı anda çok işlem geldi. Lütfen tekrar deneyin."],
     ["Invalid login credentials", "E-posta ya da şifre hatalı."],
     ["Email not confirmed", "E-posta adresiniz henüz onaylanmamış. Gelen kutunuzdaki bağlantıya tıklayın."],
     ["User already registered", "Bu e-postayla zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
@@ -285,6 +289,14 @@
     AM.set = function (k, v) { var once = bellek[k]; bellek[k] = kopya(v); gonder(k, once, bellek[k]); };
     AM.onChange = function (fn) { dinleyiciler.push(fn); };
     AM.init = function () { /* canlı modda örnek veri yazılmaz; menü Supabase'ten gelir */ };
+    // Sunucu fonksiyonunun döndürdüğü güncel kaydı yerel belleğe yaz (gerçek zamanlı bildirimi beklemeden;
+    // sunucuya geri gönderilmez). Örn. mutfakta stok düğmesi: stok_hareketi yeni sayıyı döndürür.
+    C.yereleYaz = function (k, x) {
+      if (!x || x.id == null || !bellek[k]) return;
+      var i = bellek[k].findIndex(function (y) { return String(y.id) === String(x.id); });
+      if (i >= 0) { if (ayni(bellek[k][i], x)) return; bellek[k][i] = kopya(x); } else bellek[k].push(kopya(x));
+      sirala(k); bildir(k);
+    };
     C.yenile = yenile;
     // Yedek (yalnızca personel): işletmenin verisi tek bir dosyada. Yönetici dosyası ayarları, maliyetleri,
     // çalışanları ve gelir-gideri de içerir (diğer roller bu tabloları okuyamaz, boş geçilir).
@@ -387,7 +399,8 @@
       sira = sira.then(function () { return hazir; }).then(function () {
         var T = TABLO[k], isler = [];
         if (rol === "personel" && k === "menu") {
-          // Menü: var olan ürün güncellenir (stok, tükendi, resim; ad/fiyat yalnızca yönetici), yeni ürün eklenir
+          // Menü: var olan ürün güncellenir (tükendi, resim; ad/fiyat yalnızca yönetici), yeni ürün eklenir.
+          // Stok sayısı burada değişmez (SQL 13: sunucu yok sayar); stok_hareketi / stok_toplu ile değişir.
           degisen.forEach(function (p) { isler.push(sb.from(T).update({ veri: p[1] }).eq("isletme_id", isletmeId).eq("id", +p[1].id)); });
           if (eklenen.length) isler.push(sb.from(T).insert(eklenen.map(function (x) { return satir(k, x); })));
           if (silinen.length) isler.push(sb.from(T).delete().eq("isletme_id", isletmeId).in("id", silinen.map(Number)));
