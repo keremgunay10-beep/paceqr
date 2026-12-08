@@ -100,6 +100,21 @@ DEGIS.urunSatis=async el=>{
   try{await sorgu(C.sb.from("menu_urunleri").update({veri:Object.assign({},x,{off})}).eq("isletme_id",C.isletmeId).eq("id",id));bildir(`"${x.n}" ${off?"satışa kapatıldı":"satışa açıldı"}`);await C.yenile()}
   catch(e){el.checked=!off;hataGoster(e)}finally{el.disabled=false}
 };
+// "Yanına iyi gider": ürün başına en fazla 3 öneri (menü verisinde "yi"); müşteri menüsü sepete eklerken ve sepette gösterir
+function yiSecenek(x,secili){
+  const diger=V.menu.filter(y=>+y.id!==+x.id),kat=KATL(),gr=kat.map(k=>[k,diger.filter(y=>+y.c===+k.id)])
+    .concat([[{ad:"Diğer"},diger.filter(y=>!kat.some(k=>+k.id===+y.c))]]).filter(g=>g[1].length);
+  return gr.map(([k,l])=>`<optgroup label="${esc(k.ad)}">${l.map(y=>`<option value="${y.id}" ${+y.id===+secili?"selected":""}>${esc(y.n)}</option>`).join("")}</optgroup>`).join("");
+}
+// Son 60 günde aynı masa açılışında (yoksa aynı siparişte) birlikte sipariş edilen ürünler, en sık olandan
+async function yiOner(id){
+  const l=await sorgu(C.sb.from("siparisler").select("veri,acilis_id").eq("isletme_id",C.isletmeId).gte("olusturma",new Date(Date.now()-60*864e5).toISOString()).order("olusturma",{ascending:false}).limit(4000));
+  const grup=new Map();
+  (l||[]).forEach(r=>{const v=r.veri||{},k=r.acilis_id||v.id;if(!k||v.status==="cancelled")return;const g=grup.get(k)||new Set();(v.items||[]).forEach(i=>{if(!i.x&&i.id!=null)g.add(+i.id)});grup.set(k,g)});
+  const say=new Map(),top=new Map();
+  grup.forEach(g=>{g.forEach(u=>top.set(u,(top.get(u)||0)+1));if(!g.has(id))return;g.forEach(u=>{if(u!==id)say.set(u,(say.get(u)||0)+1)})});
+  return [...say].filter(([u,n])=>n>=2&&urun(u)).sort((a,b)=>b[1]-a[1]||(top.get(b[0])||0)-(top.get(a[0])||0)||a[0]-b[0]).slice(0,3).map(([u,n])=>({id:u,n:urun(u).n,masa:n}));
+}
 function urunFormu(x,varsayilanKat){
   const yeni=!x;
   x=x||{id:V.menu.reduce((m,y)=>Math.max(m,+y.id||0),0)+1,c:varsayilanKat!=null&&varsayilanKat!==""?+varsayilanKat:(KATL()[0]||{id:0}).id,n:"",d:"",p:"",st:20,off:false,a:[],t:[]};
@@ -120,6 +135,10 @@ function urunFormu(x,varsayilanKat){
     <div class="alan"><label class="et" for="fT">Etiketler</label><input id="fT" value="${esc((x.t||[]).join(", "))}" placeholder="hafif, vejetaryen, acı"><p class="ipucu">Virgülle ayırın. Menü asistanı öneri yaparken kullanır.</p></div>
    </div>
    <div class="alan"><label class="et" for="fD">Açıklama</label><textarea id="fD" maxlength="240" rows="2" placeholder="Müşteri menüsünde ürün adının altında görünür">${esc(x.d||"")}</textarea></div>
+   <div class="alan"><span class="et">Yanına iyi gider</span>
+    <div class="form3 yi-sec">${[0,1,2].map(i=>`<select class="fYi" aria-label="Yanına iyi gider, ${i+1}. öneri"><option value="">—</option>${yiSecenek(x,(x.yi||[])[i])}</select>`).join("")}</div>
+    <p class="ipucu" id="fYiYazi">Müşteri bu ürünü sepete ekleyince ve sepetinde bu ürünler önerilir; en fazla 3 ürün. Tükenen ya da müşterinin alerjisine uymayan öneri gösterilmez.</p>
+    ${yeni?"":`<button type="button" class="btn kucuk ince" id="fYiOner">${ik("yildiz")}Siparişlere göre öner</button>`}</div>
    <div class="form2">
     <div class="alan"><label class="et" for="fIc">İçindekiler (bileşenler)</label><textarea id="fIc" maxlength="400" rows="2" placeholder="Örn. dana kıyma, soğan, ekmek içi, baharat">${esc(x.ic||"")}</textarea><p class="ipucu">Müşteri menüsünde ürün ayrıntısında gösterilir.</p></div>
     <div class="alan"><label class="et" for="fK">Enerji (kcal / porsiyon)</label><input id="fK" type="number" min="0" max="5000" step="1" value="${esc(x.kcal==null?"":x.kcal)}" placeholder="İsteğe bağlı"></div>
@@ -134,6 +153,12 @@ function urunFormu(x,varsayilanKat){
   $("fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;on.innerHTML=`<div class="cark"></div>`;
     try{img=await C.resimYukle(await kucult(f,800),x.id);on.innerHTML=`<img src="${esc(img)}" alt="">`;sil.hidden=false}catch(er){on.innerHTML=img?`<img src="${esc(img)}" alt="">`:ik("tabak");hataGoster(er)}e.target.value=""};
   sil.onclick=()=>{img="";on.innerHTML=ik("tabak");sil.hidden=true};
+  if($("fYiOner"))$("fYiOner").onclick=async ev=>{const b=ev.currentTarget,y=$("fYiYazi");b.disabled=true;y.textContent="Siparişler inceleniyor…";
+    try{const l=await yiOner(+x.id),sec=[...mdl.querySelectorAll(".fYi")];
+      if(!l.length){y.textContent="Son 60 günde bu ürünle birlikte yeterince sipariş yok. Önerileri elle seçebilirsiniz.";return}
+      sec.forEach((e,i)=>{e.value=l[i]?String(l[i].id):""});
+      y.textContent=`Son 60 günde ${x.n||"bu ürün"} ile en çok birlikte sipariş edilenler: ${l.map(o=>`${o.n} (${o.masa} masa)`).join(", ")}. Kaydetmeyi unutmayın.`}
+    catch(er){y.textContent="Siparişler okunamadı: "+(er.message||er)}finally{b.disabled=false}};
   $("fKaydet").onclick=async ev=>{
     const btn=ev.currentTarget,yaz=t=>{$("fHata").textContent=t||""};yaz("");
     const n=$("fN").value.trim(),pS=$("fP").value,p=Number(pS),stS=$("fS").value,mS=$("fM")?$("fM").value.trim():"",kS=$("fK").value;
@@ -145,6 +170,8 @@ function urunFormu(x,varsayilanKat){
     const veri=Object.assign({},g,{id:x.id,n,d:$("fD").value.trim(),p:Math.round(p*100)/100,c:+$("fC").value,off:!$("fOn").checked,
       a:[...mdl.querySelectorAll(".fA:checked")].map(i=>i.value).concat((g.a||[]).filter(k=>!(k in AM.ALG))),
       t:$("fT").value.split(",").map(s=>s.trim()).filter(Boolean).slice(0,10),ic:$("fIc").value.trim(),img});
+    const yi=[...new Set([...mdl.querySelectorAll(".fYi")].map(e=>+e.value).filter(v=>v>0&&v!==+x.id))].slice(0,3);
+    if(yi.length)veri.yi=yi;else delete veri.yi;
     if(kS!==""&&+kS>=0)veri.kcal=Math.round(+kS);else delete veri.kcal;
     if(!veri.ic)delete veri.ic;if(!veri.img)delete veri.img;
     const stY=stS===""?null:Math.round(+stS);
