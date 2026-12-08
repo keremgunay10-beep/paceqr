@@ -94,7 +94,7 @@ function tazele(){
 }
 const urun=id=>V.urun.get(+id);
 const fiyat=it=>it&&it.p!=null?+it.p:(+((urun(it.id)||{}).p)||0);
-const kalemAd=it=>it.n||(urun(it.id)||{}).n||("Ürün #"+it.id);
+const kalemAd=it=>{const n=it.n||(urun(it.id)||{}).n||("Ürün #"+it.id),y=window.PQ_SEC?PQ_SEC(it,urun(it.id)):"";return y?`${n} (${y})`:n};
 const KD={onay:"Onay bekliyor",bekliyor:"Bekliyor",hazirlaniyor:"Hazırlanıyor",hazir:"Hazır",teslim:"Teslim edildi",iptal:"İptal"};
 const SD={onay:["Onay bekliyor","nar"],new:["Yeni","bilgi"],prep:["Hazırlanıyor","uyari"],ready:["Hazır","bilgi"],served:["Teslim edildi","ok"],cancelled:["İptal","kritik"]};
 function kalemDurumu(o,it){
