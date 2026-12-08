@@ -115,6 +115,32 @@ async function yiOner(id){
   grup.forEach(g=>{g.forEach(u=>top.set(u,(top.get(u)||0)+1));if(!g.has(id))return;g.forEach(u=>{if(u!==id)say.set(u,(say.get(u)||0)+1)})});
   return [...say].filter(([u,n])=>n>=2&&urun(u)).sort((a,b)=>b[1]-a[1]||(top.get(b[0])||0)-(top.get(a[0])||0)||a[0]-b[0]).slice(0,3).map(([u,n])=>({id:u,n:urun(u).n,masa:n}));
 }
+// Ürün seçenekleri (SQL 15): {ad, tip:"tek"|"cok", z:zorunlu, ops:[{ad, f:ek fiyat}]}
+const SEC_HAZIR={"Boy":{ad:"Boy",tip:"tek",z:true,ops:[{ad:"Küçük",f:0},{ad:"Orta",f:0},{ad:"Büyük",f:0}]},
+  "Şeker":{ad:"Şeker",tip:"tek",z:true,ops:[{ad:"Şekersiz",f:0},{ad:"Az şekerli",f:0},{ad:"Orta",f:0},{ad:"Şekerli",f:0}]},
+  "Pişirme":{ad:"Pişirme",tip:"tek",z:true,ops:[{ad:"Az pişmiş",f:0},{ad:"Orta",f:0},{ad:"İyi pişmiş",f:0}]},
+  "Ekstra":{ad:"Ekstra",tip:"cok",z:false,ops:[{ad:"Ekstra peynir",f:0},{ad:"Ekstra sos",f:0}]}};
+const secOpYazi=o=>o.ad+(+o.f>0?" = "+String(+o.f).replace(".",","):"");
+function secGrupHtml(g){g=g||{};return `<div class="sec-grup" style="border:1px solid var(--cizgi,#ddd);border-radius:10px;padding:10px;margin-bottom:8px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input class="sgAd" maxlength="40" value="${esc(g.ad||"")}" placeholder="Grup adı (ör. Boy)" aria-label="Seçenek grubu adı" style="flex:1;min-width:140px">
+  <select class="sgTip" aria-label="Seçim türü"><option value="tek" ${g.tip!=="cok"?"selected":""}>Tek seçim</option><option value="cok" ${g.tip==="cok"?"selected":""}>Birden çok seçim</option></select>
+  <label class="secim"><input type="checkbox" class="sgZ" ${g.z?"checked":""}>Zorunlu</label><button type="button" class="btn kucuk ince" data-sec-sil aria-label="Grubu sil">${ik("cop")}</button></div>
+  <textarea class="sgOps" rows="3" maxlength="900" placeholder="Her satıra bir seçenek&#10;Küçük&#10;Büyük = 20" aria-label="Seçenekler" style="margin-top:8px;width:100%">${esc((g.ops||[]).map(secOpYazi).join("\n"))}</textarea></div>`}
+function secOku(mdl){const liste=[];
+  for(const el of mdl.querySelectorAll("#fSec .sec-grup")){
+    const ad=el.querySelector(".sgAd").value.trim(),ops=[];
+    for(const sat of el.querySelector(".sgOps").value.split("\n").map(t=>t.trim()).filter(Boolean)){
+      const m=/^(.*?)(?:\s*[=+]\s*(\d+(?:[.,]\d+)?)\s*(?:₺|tl)?)?$/i.exec(sat),oa=(m?m[1]:sat).trim(),f=m&&m[2]?Math.round(parseFloat(m[2].replace(",","."))*100)/100:0;
+      if(!oa)return {hata:`"${sat}" satırında seçenek adı yok.`};
+      if(ops.some(o=>o.ad.toLocaleLowerCase("tr")===oa.toLocaleLowerCase("tr")))return {hata:`"${ad||"Seçenek"}" grubunda "${oa}" iki kez yazılmış.`};
+      ops.push({ad:oa.slice(0,40),f})}
+    if(!ad&&!ops.length)continue;
+    if(!ad)return {hata:"Her seçenek grubuna bir ad verin (ör. Boy)."};
+    if(!ops.length)return {hata:`"${ad}" grubuna en az bir seçenek yazın.`};
+    if(ops.length>15)return {hata:`"${ad}" grubunda en fazla 15 seçenek olabilir.`};
+    liste.push({ad:ad.slice(0,40),tip:el.querySelector(".sgTip").value==="cok"?"cok":"tek",z:el.querySelector(".sgZ").checked,ops})}
+  if(liste.length>8)return {hata:"En fazla 8 seçenek grubu olabilir."};
+  return {liste}}
 function urunFormu(x,varsayilanKat){
   const yeni=!x;
   x=x||{id:V.menu.reduce((m,y)=>Math.max(m,+y.id||0),0)+1,c:varsayilanKat!=null&&varsayilanKat!==""?+varsayilanKat:(KATL()[0]||{id:0}).id,n:"",d:"",p:"",st:20,off:false,a:[],t:[]};
@@ -139,6 +165,9 @@ function urunFormu(x,varsayilanKat){
     <div class="form3 yi-sec">${[0,1,2].map(i=>`<select class="fYi" aria-label="Yanına iyi gider, ${i+1}. öneri"><option value="">—</option>${yiSecenek(x,(x.yi||[])[i])}</select>`).join("")}</div>
     <p class="ipucu" id="fYiYazi">Müşteri bu ürünü sepete ekleyince ve sepetinde bu ürünler önerilir; en fazla 3 ürün. Tükenen ya da müşterinin alerjisine uymayan öneri gösterilmez.</p>
     ${yeni?"":`<button type="button" class="btn kucuk ince" id="fYiOner">${ik("yildiz")}Siparişlere göre öner</button>`}</div>
+   ${yonetici()?`<div class="alan"><span class="et">Seçenekler (boy, şeker, ekstra…)</span><div id="fSec">${(x.sec||[]).map(secGrupHtml).join("")}</div>
+    <div class="btn-grup">${Object.keys(SEC_HAZIR).map(k=>`<button type="button" class="btn kucuk ince" data-sec-hazir="${k}">${ik("arti")}${esc(k)}</button>`).join("")}<button type="button" class="btn kucuk ince" data-sec-hazir="">${ik("arti")}Boş grup</button></div>
+    <p class="ipucu">Müşteri ürünü sepete eklerken seçer. Her satıra bir seçenek yazın; ek ücret varsa "Büyük = 20" gibi. "Zorunlu" grupta müşteri seçmeden sepete ekleyemez. Fiyat sunucuda hesaplanır; stok ürün başınadır.</p></div>`:""}
    <div class="form2">
     <div class="alan"><label class="et" for="fIc">İçindekiler (bileşenler)</label><textarea id="fIc" maxlength="400" rows="2" placeholder="Örn. dana kıyma, soğan, ekmek içi, baharat">${esc(x.ic||"")}</textarea><p class="ipucu">Müşteri menüsünde ürün ayrıntısında gösterilir.</p></div>
     <div class="alan"><label class="et" for="fK">Enerji (kcal / porsiyon)</label><input id="fK" type="number" min="0" max="5000" step="1" value="${esc(x.kcal==null?"":x.kcal)}" placeholder="İsteğe bağlı"></div>
@@ -149,6 +178,9 @@ function urunFormu(x,varsayilanKat){
    <p class="hata-yazi" id="fHata" role="alert"></p>
    <div class="modal-alt">${yeni?"":`<button class="btn tehlike" data-e="urunSil" data-id="${x.id}" style="margin-right:auto">${ik("cop")}Sil</button>`}<button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="fKaydet">${yeni?"Ürünü ekle":"Kaydet"}</button></div>`,{genis:true});
   YAZ.fMarj();
+  mdl.addEventListener("click",ev=>{const h=ev.target.closest("[data-sec-hazir]"),d=ev.target.closest("[data-sec-sil]");
+    if(h){const k=$("fSec");if(k.children.length>=8){$("fHata").textContent="En fazla 8 seçenek grubu eklenebilir.";return}k.insertAdjacentHTML("beforeend",secGrupHtml(SEC_HAZIR[h.dataset.secHazir]||{ad:"",tip:"tek",z:false,ops:[]}));const a=k.lastElementChild.querySelector(h.dataset.secHazir?".sgOps":".sgAd");if(a)a.focus()}
+    if(d)d.closest(".sec-grup").remove()});
   const on=$("fImgOn"),sil=$("fImgSil");
   $("fImg").onchange=async e=>{const f=e.target.files[0];if(!f)return;on.innerHTML=`<div class="cark"></div>`;
     try{img=await C.resimYukle(await kucult(f,800),x.id);on.innerHTML=`<img src="${esc(img)}" alt="">`;sil.hidden=false}catch(er){on.innerHTML=img?`<img src="${esc(img)}" alt="">`:ik("tabak");hataGoster(er)}e.target.value=""};
@@ -166,12 +198,14 @@ function urunFormu(x,varsayilanKat){
     if(pS===""||!(p>=0)){yaz("Satış fiyatını yazın.");$("fP").focus();return}
     if(mS!==""&&!(+mS>=0)){yaz("Maliyet geçersiz.");return}
     if(stS!==""&&!(+stS>=0)){yaz("Stok 0 ya da daha büyük olmalı.");return}
+    const secO=$("fSec")?secOku(mdl):null;if(secO&&secO.hata){yaz(secO.hata);return}
     const g=yeni?{}:(urun(x.id)||x); // en güncel sunucu verisi (stok bu arada satışla değişmiş olabilir)
     const veri=Object.assign({},g,{id:x.id,n,d:$("fD").value.trim(),p:Math.round(p*100)/100,c:+$("fC").value,off:!$("fOn").checked,
       a:[...mdl.querySelectorAll(".fA:checked")].map(i=>i.value).concat((g.a||[]).filter(k=>!(k in AM.ALG))),
       t:$("fT").value.split(",").map(s=>s.trim()).filter(Boolean).slice(0,10),ic:$("fIc").value.trim(),img});
     const yi=[...new Set([...mdl.querySelectorAll(".fYi")].map(e=>+e.value).filter(v=>v>0&&v!==+x.id))].slice(0,3);
     if(yi.length)veri.yi=yi;else delete veri.yi;
+    if(secO){if(secO.liste.length)veri.sec=secO.liste;else delete veri.sec}
     if(kS!==""&&+kS>=0)veri.kcal=Math.round(+kS);else delete veri.kcal;
     if(!veri.ic)delete veri.ic;if(!veri.img)delete veri.img;
     const stY=stS===""?null:Math.round(+stS);

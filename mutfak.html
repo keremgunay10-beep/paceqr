@@ -82,6 +82,7 @@ button:focus-visible{outline:4px solid var(--yel);outline-offset:2px}
 .it .stn{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:0;padding:0 6px;margin-left:8px;vertical-align:middle}
 .it.done .nm{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mute)}.it.done .q{color:var(--mute)}
 
+.nm .sec{display:block;font-size:.82em;font-weight:600;color:var(--accent,#b45309);margin-top:1px}
 .nt{grid-column:2/4;background:var(--note);color:var(--noteink);border-radius:0;padding:1px 8px;font-size:14px;font-weight:400;justify-self:start}
 .gn{background:var(--note);color:var(--noteink);border-radius:0;padding:4px 10px;font-size:14px;margin-top:6px}
 .xs{margin-top:6px;color:var(--mute);font-size:13px;border:1px dashed var(--line);border-radius:0;padding:2px 8px;display:inline-block}
@@ -182,8 +183,8 @@ select.tbtn{border:0;color:inherit;font:inherit;font-size:15px;max-width:220px;c
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208k"></script>
-<script src="canli.js?v=20261208k" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208l"></script>
+<script src="canli.js?v=20261208l" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -268,6 +269,8 @@ applyTheme();
 let S={menu:[],orders:[],events:[]},station="all",view="orders",known=new Set(),flashUntil={};
 function load(){S.menu=AM.get("menu",[]);S.orders=AM.get("orders",[]);S.events=AM.get("events",[])}
 const P=id=>S.menu.find(x=>x.id===id)||{id,n:"Ürün #"+id,c:1,st:0};
+const secY=it=>window.PQ_SEC?PQ_SEC(it,P(it.id)):"";
+const secM=it=>{const y=secY(it);return y?`<span class="sec">${esc(y)}</span>`:""};
 // Fiyat: siparişteki (sunucunun yazdığı) fiyat; yoksa menü fiyatı
 const fp=it=>(it&&it.p!=null?+it.p:(+P(it.id).p||0));
 const stOf=it=>AM.station(P(it.id).c);
@@ -307,7 +310,7 @@ function card(o){
  return `<article class="card ${tcls(o)}${fl?" flash":""}" data-oid="${o.id}" data-at="${o.at}">${ai?`<span class="dotA" title="Alerji uyarısı" aria-label="Alerji uyarısı"></span>`:""}<div class="cc">
   <div class="top" data-table="${o.table}"><div class="tno">MASA ${esc(o.table)}</div><div class="tm">${mmss(Date.now()-varis(o))}</div></div>
   <div class="sub" data-table="${o.table}"><b>${esc(o.who)}</b><span>${hm(o.at)}</span>${k>1?`<span class="tag">Masanın ${k}. siparişi</span>`:""}${payInfo(o)}</div>${ai}
-  <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${tik?" tap":""}" ${tik?`data-tick="${o.id}:${i}"`:`data-table="${o.table}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
+  <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${tik?" tap":""}" ${tik?`data-tick="${o.id}:${i}"`:`data-table="${o.table}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${secM(it)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
   ${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}
   ${others?`<div class="xs">${station==="mutfak"?"Barda":"Mutfakta"} da kalem var</div>`:""}
   ${ileri||ipt?`<div class="acts">${ipt?`<button class="big b-x" data-act="cancel:${o.id}">İptal</button>`:`<span></span>`}${btn}</div>`:""}
@@ -440,7 +443,7 @@ $("undoBtn").onclick=()=>{if(!undoSnap)return;const {before}=undoSnap;load();
  AM.set("menu",S.menu);AM.set("orders",S.orders);AM.set("events",S.events);
  undoSnap=null;clearTimeout(undoT);$("undo").classList.remove("open");render();toast("İşlem geri alındı")};
 const byO=id=>S.orders.find(o=>o.id===id);
-const itemsTxt=o=>o.items.filter(live).map(it=>`${it.q} × ${P(it.id).n}`).join(", ");
+const itemsTxt=o=>o.items.filter(live).map(it=>`${it.q} × ${P(it.id).n}${secY(it)?" ("+secY(it)+")":""}`).join(", ");
 function doStart(id){const o=byO(id);if(!o)return;act(`Masa ${o.table} hazırlanıyor`,[id],()=>{const x=byO(id);x.status="prep";x.startAt=Date.now()})}
 function doReady(id){const o=byO(id);if(!o)return;act(`Masa ${o.table} hazır`,[id],()=>{const x=byO(id);x.status="ready";x.readyAt=Date.now();x.items.forEach(it=>{if(live(it)){if(!it.doneAt)it.doneAt=x.readyAt;it.done=true}});
  AM.event("musteri",x.table,"ready","Siparişiniz hazır, geliyor",{who:x.who,order:x.id,items:itemsTxt(x)});
@@ -470,7 +473,7 @@ function doCancel(){const {id,sel,r}=cx;load();const o=byO(id);if(!o||!sel.size|
 // ---- masa detayı ----
 const SLBL={new:"Yeni",prep:"Hazırlanıyor",ready:"Hazır"};
 function openTable(t){load();const os=S.orders.filter(o=>String(o.table)===String(t)&&OPEN.includes(o.status)).sort((a,b)=>a.at-b.at);
- $("modal").innerHTML=`<h2>Masa ${esc(t)} · açık kalemler</h2>${os.map((o,k)=>`<div class="ord"><div class="sub" style="margin-top:0"><b>${k+1}. sipariş · ${esc(o.who)}</b><span>${hm(o.at)}</span><span class="tag">${SLBL[o.status]}</span></div><ul class="its">${o.items.filter(live).map(it=>`<li class="it${it.done?" done":""}"><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}<span class="stn">${STN[stOf(it)]}</span></span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}</div>`).join("")||`<p class="muted">Bu masanın açık siparişi yok.</p>`}<div class="row"><button class="big b-sv" data-close>Kapat</button></div>`;openModal()}
+ $("modal").innerHTML=`<h2>Masa ${esc(t)} · açık kalemler</h2>${os.map((o,k)=>`<div class="ord"><div class="sub" style="margin-top:0"><b>${k+1}. sipariş · ${esc(o.who)}</b><span>${hm(o.at)}</span><span class="tag">${SLBL[o.status]}</span></div><ul class="its">${o.items.filter(live).map(it=>`<li class="it${it.done?" done":""}"><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${secM(it)}<span class="stn">${STN[stOf(it)]}</span></span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}</div>`).join("")||`<p class="muted">Bu masanın açık siparişi yok.</p>`}<div class="row"><button class="big b-sv" data-close>Kapat</button></div>`;openModal()}
 // ---- ayarlar / sıfırla ----
 function openSettings(){$("modal").innerHTML=`<h2>Ayarlar</h2><div class="lbl">Süre renkleri (dakika)</div>
  <div class="num"><button class="big b-soft" data-cf="warn:-1">−</button><b>${cfg.warn}</b><button class="big b-soft" data-cf="warn:1">+</button><span>dk sonra <span style="color:var(--yel)">sarı</span></span></div>

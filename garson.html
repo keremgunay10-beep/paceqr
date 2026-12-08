@@ -145,8 +145,8 @@ main{padding:12px 12px 70px;max-width:1180px;margin:0 auto}
 <main id="icerik"><p class="bos">Yükleniyor…</p></main>
 <div id="sheet" hidden><div id="sheetIc" role="dialog" aria-modal="true" aria-labelledby="sheetBaslik"></div></div>
 <div id="toast" role="status" hidden></div>
-<script src="ayarlar.js?v=20261208k"></script>
-<script src="canli.js?v=20261208k" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208l"></script>
+<script src="canli.js?v=20261208l" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -238,7 +238,7 @@ if(!["masalar","cagri","servis"].includes(sekme))sekme="masalar";if(!FILTRE.some
 let ses=yerel("paceqr.garson.ses","1")!=="0",tema=yerel("paceqr.garson.tema","acik"),bolge=yerel("paceqr.garson.bolge","");
 const P=id=>S.menu.find(x=>String(x.id)===String(id))||{id,n:"Ürün #"+id,p:0};
 const fp=it=>(it&&it.p!=null?+it.p:(+P(it.id).p||0));
-const ad=it=>it.n||P(it.id).n;
+const ad=it=>{const n=it.n||P(it.id).n,y=window.PQ_SEC?PQ_SEC(it,P(it.id)):"";return y?`${n} (${y})`:n};
 function yukle(){S.menu=AM.get("menu",[]);S.orders=AM.get("orders",[]);S.events=AM.get("events",[])}
 function siparisDegistir(fn){const os=AM.get("orders",[]);fn(os);AM.set("orders",os);S.orders=AM.get("orders",[])}
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2800)}

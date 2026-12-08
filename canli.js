@@ -14,6 +14,18 @@
 //   <script src="ayarlar.js"></script>
 //   <script src="canli.js" data-rol="musteri"></script>   (ya da data-rol="personel")
 // =====================================================================
+// Ürün seçenekleri (SQL 15): kalemdeki "o" sunucuda [{g:"Boy",a:"Büyük",f:20}], müşteri gönderirken [[grup, seçenek]].
+// Tüm ekranlar seçimin yazısını buradan alır (demo modunda da tanımlıdır).
+window.PQ_SEC = function (it, urun) {
+  var o = it && Array.isArray(it.o) ? it.o : [];
+  return o.map(function (x) {
+    if (Array.isArray(x)) {
+      var g = urun && Array.isArray(urun.sec) ? urun.sec[x[0]] : null, op = g && Array.isArray(g.ops) ? g.ops[x[1]] : null;
+      return op ? String(op.ad || "") : "";
+    }
+    return x && x.a ? String(x.a) : "";
+  }).filter(Boolean).join(", ");
+};
 (function () {
   "use strict";
   var AYAR = window.AKILLIMASA_AYAR || {};
@@ -185,6 +197,8 @@
     ["yedek_cok_buyuk", "Yedek dosyası çok büyük."],
     ["bolum_secilmedi", "Geri yüklenecek en az bir bölüm seçin."],
     ["yedek_gecersiz", "Yedek dosyası okunamadı ya da bozuk. PaceQR panelinden indirilen dosyayı seçin."],
+    ["secenek_eksik", "Bu üründe zorunlu bir seçim eksik (ör. boy). Ürünü sepetten çıkarıp seçimle yeniden ekleyin."],
+    ["secenek_gecersiz", "Ürün seçenekleri değişmiş. Ürünü sepetten çıkarıp yeniden ekleyin."],
     ["odenecek_kalem_yok", "Bu masada ödenecek kalem kalmadı; hesap başka bir cihazdan az önce alınmış olabilir."],
     ["odenmemis_kalem_var", "Önce kalan tutarı ödendi işaretleyin."],
     ["kalem_listesi_gecersiz", "Ödenecek kalem listesi geçersiz. Sayfayı yenileyip tekrar deneyin."],
