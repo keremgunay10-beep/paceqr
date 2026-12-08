@@ -26,7 +26,7 @@
   var q = new URLSearchParams(location.search.replace(/&amp;|%26amp%3B/gi, "&"));
   var SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
   var TABLO = { menu: "menu_urunleri", orders: "siparisler", events: "olaylar" };
-  var OLAY_SINIRI = 150;
+  var OLAY_SINIRI = 1000; // yoğun günde de açık masaların ödeme/çağrı olayları bellekte kalsın
 
   var C = (window.AMCanli = {
     aktif: !!(AYAR.supabaseUrl && AYAR.anahtar),
