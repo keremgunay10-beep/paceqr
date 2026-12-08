@@ -226,7 +226,7 @@ EYLEM.menuCsv=()=>csv(`paceqr-menu-${ymd(new Date())}.csv`,[["id","kategori","ur
 // STOK TAKİBİ
 // =====================================================================
 P.st={sekme:"urun",ara:"",filtre:"tum",hareket:null,hFiltre:"tum",hUrun:""};
-const NEDEN={satis:["Satış","bilgi"],iade:["İptal iadesi",""],giris:["Giriş","ok"],sayim:["Sayım","koyu"],fire:["Fire","kritik"],duzeltme:["Düzeltme",""]};
+const NEDEN={satis:["Satış","bilgi"],iade:["İptal iadesi",""],giris:["Giriş","ok"],gunluk:["Günlük porsiyon","ok"],sayim:["Sayım","koyu"],fire:["Fire","kritik"],duzeltme:["Düzeltme",""]};
 const nedenAnahtar=h=>h.neden==="satis"&&+h.degisim>0?"iade":h.neden;
 async function stokHareketYukle(){
   try{P.st.hareket=await sorgu(C.sb.from("stok_hareketleri").select("id,urun_id,urun_adi,degisim,sonra,neden,aciklama,kim_rol,zaman").eq("isletme_id",C.isletmeId).order("zaman",{ascending:false}).limit(500));P.st.hHata=null}
@@ -254,7 +254,7 @@ function stokUrunTablo(){
   const mal=yonetici()&&P.maliyet;
   return `<div class="kart sifir"><div class="tablo-kap"><table class="tablo"><thead><tr><th>Ürün</th><th>Kategori</th><th class="s">Stok</th><th>Durum</th>${mal?`<th class="s">Değer</th>`:""}<th class="s">İşlem</th></tr></thead><tbody>${l.map(x=>{const d=stokDurum(x),m=maliyet(x.id);
     return `<tr><td><div class="urun-ad"><span class="ph">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:ik("tabak")}</span><b>${esc(x.n)}</b></div></td><td>${esc(katAd(x.c))}</td>
-     <td class="s"><b class="sayi" style="font-size:16px">${esc(x.st==null?"—":x.st)}</b></td><td>${d[2]?`<span class="rozet ${d[2]}">${d[1]}</span>`:d[0]==="kapali"?`<span class="rozet">${d[1]}</span>`:`<span class="not">${d[1]}</span>`}</td>
+     <td class="s"><b class="sayi" style="font-size:16px">${esc(x.st==null?"—":x.st)}</b>${x.gp!=null?`<span class="alt">günlük ${esc(x.gp)}</span>`:""}</td><td>${d[2]?`<span class="rozet ${d[2]}">${d[1]}</span>`:d[0]==="kapali"?`<span class="rozet">${d[1]}</span>`:`<span class="not">${d[1]}</span>`}</td>
      ${mal?`<td class="s sik">${m==null?`<span class="not">—</span>`:tl(Math.max(0,+x.st||0)*m)}</td>`:""}
      <td class="s sik"><button class="btn kucuk ikon" data-e="stokHizli" data-id="${x.id}" data-n="-1" aria-label="${esc(x.n)} stoğunu 1 azalt" ${(+x.st||0)<=0?"disabled":""}>−</button> <button class="btn kucuk ikon" data-e="stokHizli" data-id="${x.id}" data-n="1" aria-label="${esc(x.n)} stoğunu 1 artır">+</button> <button class="btn kucuk" data-e="stokModal" data-id="${x.id}" data-n="giris">Giriş</button> <button class="btn kucuk" data-e="stokModal" data-id="${x.id}" data-n="sayim">Sayım</button> <button class="btn kucuk ince" data-e="stokModal" data-id="${x.id}" data-n="fire">Fire</button></td></tr>`}).join("")}</tbody></table></div></div>`;
 }
@@ -270,14 +270,14 @@ function stokGovde(){
   const S=P.st;
   if(S.sekme==="urun")return `<div class="araclar"><input type="search" placeholder="Ürün ara" value="${esc(S.ara)}" data-i="stokAra" style="max-width:260px" aria-label="Stokta ara"><div class="cipler">${[["tum","Tümü"],["bitti","Tükenen"],["az","Azalan"],["var","Yeterli"],["kapali","Satışa kapalı"]].map(c=>`<button class="cip${S.filtre===c[0]?" on":""}" data-e="stokFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div></div><div id="stokTablo">${stokUrunTablo()}</div>`;
   const ad=new Map();(S.hareket||[]).forEach(x=>ad.set(String(x.urun_id),(urun(x.urun_id)||{}).n||x.urun_adi||("#"+x.urun_id)));
-  return `<div class="araclar"><div class="cipler">${[["tum","Tümü"],["satis","Satış"],["giris","Giriş"],["sayim","Sayım"],["fire","Fire"],["duzeltme","Düzeltme"],["iade","İptal iadesi"]].map(c=>`<button class="cip${S.hFiltre===c[0]?" on":""}" data-e="stokHFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div>
+  return `<div class="araclar"><div class="cipler">${[["tum","Tümü"],["satis","Satış"],["giris","Giriş"],["gunluk","Günlük"],["sayim","Sayım"],["fire","Fire"],["duzeltme","Düzeltme"],["iade","İptal iadesi"]].map(c=>`<button class="cip${S.hFiltre===c[0]?" on":""}" data-e="stokHFiltre" data-f="${c[0]}">${c[1]}</button>`).join("")}</div>
    <select data-d="stokHUrun" style="width:auto;max-width:240px" aria-label="Ürüne göre süz"><option value="">Tüm ürünler</option>${[...ad.entries()].sort((a,b)=>a[1].localeCompare(b[1],"tr")).map(([id,n])=>`<option value="${esc(id)}" ${S.hUrun===id?"selected":""}>${esc(n)}</option>`).join("")}</select>
    <span class="sag"></span><button class="btn" data-e="stokHareketCsv">${ik("indir")}CSV</button><button class="btn ince ikon" data-e="stokHYenile" aria-label="Yenile">${ik("yenile")}</button></div>${stokHareketTablo()}`;
 }
 sayfa("stok",{baslik:"Stok takibi",ikon:"stok",roller:["yonetici","kasa","mutfak"],
  yukle:async()=>{await Promise.all([stokHareketYukle(),maliyetYukle()])},
  ciz:()=>`<div class="sayfa-bas"><div><h2>Stok takibi</h2><p>Siparişte stok kendiliğinden düşer; iptal edilen kalem geri eklenir. Mal kabulü, sayım ve fireyi buradan girin; her hareket kimin yaptığıyla kaydedilir.</p></div>
-   <div class="btn-grup"><a class="btn" href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}Mutfak ekranı</a><button class="btn ana" data-e="stokModal" data-n="giris">${ik("arti")}Stok girişi</button></div></div>
+   <div class="btn-grup"><a class="btn" href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}Mutfak ekranı</a><button class="btn" data-e="stokToplu" data-n="sayim">${ik("tik")}Toplu sayım</button><button class="btn" data-e="stokToplu" data-n="gunluk">${ik("saat")}Günü başlat</button><button class="btn ana" data-e="stokModal" data-n="giris">${ik("arti")}Stok girişi</button></div></div>
    <div id="stokOzet">${stokOzet()}</div><div class="bosluk"></div>
    <div class="sekmeler" role="tablist">${[["urun","Ürünler"],["hareket","Hareketler"]].map(t=>`<button role="tab" class="${P.st.sekme===t[0]?"on":""}" data-e="stokSekme" data-s="${t[0]}">${t[1]}</button>`).join("")}</div>
    <div id="stokGovde">${stokGovde()}</div>`,
@@ -296,6 +296,39 @@ EYLEM.stokHizli=async el=>{
 };
 EYLEM.stokHareketCsv=()=>{const h=P.st.hareket||[];csv(`paceqr-stok-hareketleri-${ymd(new Date())}.csv`,[["zaman","urun","hareket","degisim","sonra","kim","aciklama"]].concat(h.map(x=>[tarihSaat(x.zaman),(urun(x.urun_id)||{}).n||x.urun_adi||x.urun_id,(NEDEN[nedenAnahtar(x)]||[x.neden])[0],x.degisim,x.sonra,ROLLER[x.kim_rol]||x.kim_rol||"",x.aciklama||""])))};
 EYLEM.stokModal=el=>stokModal(el.dataset.id,el.dataset.n);
+// Günü başlat (günlük porsiyon) ve toplu sayım: tek işlemde birçok ürünün stoğu yeni değere ayarlanır
+EYLEM.stokToplu=el=>topluStokModal(el.dataset.n);
+function topluStokModal(tur){
+  if(!V.menu.length){bildir("Menüde ürün yok",true);return}
+  const gunluk=tur==="gunluk",l=V.menu.slice().sort((a,b)=>(+a.c||0)-(+b.c||0)||String(a.n).localeCompare(String(b.n),"tr"));
+  const gpVar=l.some(x=>x.gp!=null),varsayilanYaz=gunluk&&yonetici();
+  const m=modal(`<h3>${gunluk?"Günü başlat: günlük porsiyon":"Toplu sayım"}</h3>
+   <p class="alt-yazi">${gunluk?"Gün başında hazırladığınız porsiyon sayısını yazın; stok bu sayıya ayarlanır (üstüne eklenmez). Boş bıraktığınız ürün değişmez.":"Saydığınız miktarı yazın; stok bu sayıya ayarlanır ve fark hareketlere “sayım” olarak düşer. Değişmeyen ürün kaydedilmez."}</p>
+   ${gunluk&&!gpVar?`<p class="ipucu">${varsayilanYaz?"Sayıları bir kez girip aşağıdaki kutuyu işaretlerseniz her gün hazır gelir.":"Yönetici her ürün için varsayılan günlük porsiyon kaydedebilir; o zaman sayılar burada hazır gelir."}</p>`:""}
+   <div class="toplu-liste"><table class="tablo"><thead><tr><th>Ürün</th><th class="s">Şu an</th><th class="s">${gunluk?"Bugün":"Sayılan"}</th></tr></thead><tbody>${l.map(x=>`<tr><td>${esc(x.n)}<span class="alt">${esc(katAd(x.c))}${x.off?" · satışa kapalı":""}</span></td><td class="s">${esc(x.st==null?"—":x.st)}</td><td class="s"><input type="number" min="0" max="100000" step="1" inputmode="numeric" data-id="${x.id}" value="${gunluk?(x.gp!=null?esc(x.gp):""):esc(x.st==null?"":x.st)}" aria-label="${esc(x.n)}: ${gunluk?"bugünkü porsiyon":"sayılan miktar"}"></td></tr>`).join("")}</tbody></table></div>
+   ${varsayilanYaz?`<label class="secim"><input type="checkbox" id="tsVar" ${gpVar?"":"checked"}> <span>Bu sayıları her ürünün varsayılan günlük porsiyonu olarak kaydet</span></label>`:""}
+   <p class="not" id="tsOzet"></p><p class="hata-yazi" id="tsH" role="alert"></p>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="tsB">${gunluk?"Stokları ayarla":"Sayımı kaydet"}</button></div>`,{genis:true,odaksiz:true});
+  const topla=()=>{const d=[],gp=[];let hata=null;
+    m.querySelectorAll("input[data-id]").forEach(i=>{if(i.value.trim()==="")return;const v=+i.value,x=urun(i.dataset.id);if(!x)return;
+      if(!Number.isInteger(v)||v<0||v>100000){hata=hata||`${x.n}: 0 ile 100.000 arasında tam sayı yazın.`;return}
+      if(v!==(+x.st||0))d.push({id:+x.id,st:v});
+      if(gunluk&&(x.gp==null||+x.gp!==v))gp.push({id:+x.id,gp:v})});
+    return {d,gp,hata}};
+  const ozet=()=>{const t=topla();m.querySelector("#tsOzet").textContent=t.hata?"":t.d.length?`${t.d.length} üründe stok değişecek`:"Henüz değişen stok yok"};
+  m.querySelector(".toplu-liste").addEventListener("input",ozet);ozet();
+  m.querySelector("#tsB").onclick=async e=>{
+    const t=topla(),h=m.querySelector("#tsH"),kutu=m.querySelector("#tsVar"),gpYaz=!!(kutu&&kutu.checked&&t.gp.length);
+    if(t.hata){h.textContent=t.hata;return}
+    if(!t.d.length&&!gpYaz){h.textContent=gunluk?"Değişecek stok yok.":"Sayım mevcut stokla aynı; değişiklik yok.";return}
+    e.target.disabled=true;
+    try{
+      const n=t.d.length?await rpc("stok_toplu",{p_liste:t.d,p_neden:gunluk?"gunluk":"sayim",p_aciklama:null}):0;
+      const g=gpYaz?await rpc("gunluk_porsiyon_ayarla",{p_liste:t.gp}):0;
+      modalKapat();bildir(`${gunluk?"Günlük porsiyon":"Sayım"}: ${n} ürünün stoğu güncellendi${g?` · ${g} ürüne varsayılan kaydedildi`:""}`);
+      await C.yenile();await stokHareketYukle();cizPlanla(0);
+    }catch(er){e.target.disabled=false;h.textContent=er.message}};
+}
 function stokModal(id,neden){
   if(!V.menu.length){bildir("Menüde ürün yok",true);return}
   let n=neden||"giris";const x=id!=null&&id!==""?urun(id):null;
@@ -329,7 +362,8 @@ function stokModal(id,neden){
 // =====================================================================
 P.ms={liste:null};
 async function masalarYukle(){
-  try{const [l]=await Promise.all([sorgu(C.sb.from("masalar").select("no,anahtar,siparise_acik").eq("isletme_id",C.isletmeId).order("no")),masaListesiYukle(true)]);P.ms.liste=l||[]}
+  // select("*"): bölge ve kapasite sütunları (Güncelleme 8) varsa gelir, yoksa sayfa yine çalışır
+  try{const [l]=await Promise.all([sorgu(C.sb.from("masalar").select("*").eq("isletme_id",C.isletmeId).order("no")),masaListesiYukle(true)]);P.ms.liste=l||[]}
   catch(e){P.ms.liste=P.ms.liste||[];hataGoster(e)}
 }
 sayfa("masalar",{baslik:"Masalar ve QR kodları",ikon:"qr",roller:["yonetici"],
@@ -337,23 +371,24 @@ sayfa("masalar",{baslik:"Masalar ve QR kodları",ikon:"qr",roller:["yonetici"],
  ciz:()=>{
   const l=P.ms.liste;if(!l)return yukleniyor();
   const durum=no=>(D.masaListesi||[]).find(x=>+x.no===+no)||{};
-  const dolu=l.filter(m=>masaOzeti(m.no).os.length||durum(m.no).acilis_id).length,kapali=l.filter(m=>m.siparise_acik===false).length,tel=(D.masaListesi||[]).reduce((s,m)=>s+(+m.cihaz||0),0);
+  const dolu=l.filter(m=>{const o=masaOzeti(m.no);return o.os.length||o.onay.length||durum(m.no).acilis_id}).length,kapali=l.filter(m=>m.siparise_acik===false).length,tel=(D.masaListesi||[]).reduce((s,m)=>s+(+m.cihaz||0),0);
+  const bolgeVar=l.length&&("bolge" in l[0]),bl=[...new Set(l.map(m=>m.bolge).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr")),kap=l.reduce((s,m)=>s+(+m.kapasite||0),0);
   return `<div class="sayfa-bas"><div><h2>Masalar ve QR kodları</h2><p>Her masanın QR kodunda tahmin edilemeyen bir anahtar var; numarayı değiştirerek başka masaya sipariş verilemez. QR'ı yenilerseniz eski kod çalışmaz, yenisini yazdırıp masaya koyun.</p></div>
-   <div class="btn-grup"><button class="btn" data-e="masaEkle">${ik("arti")}Masa ekle</button><button class="btn ana" data-e="qrHepsi" ${l.length?"":"disabled"}>${ik("yazdir")}Tüm QR kartlarını yazdır</button></div></div>
+   <div class="btn-grup"><button class="btn" data-e="masaEkle">${ik("arti")}Masa ekle</button>${bolgeVar?`<button class="btn" data-e="masaToplu" ${l.length?"":"disabled"}>${ik("salon")}Bölge ve kapasite</button>`:""}<button class="btn ana" data-e="qrHepsi" ${l.length?"":"disabled"}>${ik("yazdir")}Tüm QR kartlarını yazdır</button></div></div>
    <div class="izgara i4" style="margin-bottom:18px">
-    <div class="stat"><span class="et">${ik("qr")}Masa</span><span class="deger">${l.length}</span><span class="alt">QR kodlu masa</span></div>
+    <div class="stat"><span class="et">${ik("qr")}Masa</span><span class="deger">${l.length}</span><span class="alt">${bl.length?`${bl.length} bölge${kap?` · ${kap} kişilik`:""}`:kap?`${kap} kişilik oturma`:"QR kodlu masa"}</span></div>
     <a class="stat" href="#salon"><span class="et">${ik("salon")}Şu an dolu</span><span class="deger">${dolu}</span><span class="alt">Doluluk ${yuzde(dolu,l.length)}</span></a>
     <div class="stat"><span class="et">${ik("kilit")}Siparişe kapalı</span><span class="deger">${kapali}</span><span class="alt">${kapali?"Bu masalardan sipariş alınmaz":"Tüm masalar açık"}</span></div>
     <div class="stat"><span class="et">${ik("telefon")}Bağlı telefon</span><span class="deger">${tel}</span><span class="alt">Menüyü şu an açık tutan</span></div></div>
-   ${l.length?`<div class="kart sifir"><div class="tablo-kap"><table class="tablo"><thead><tr><th>Masa</th><th>Şu an</th><th>Siparişe açık</th><th class="s">QR kod</th></tr></thead><tbody>${l.map(m=>{const o=masaOzeti(m.no),d=durum(m.no);
-    return `<tr><td><b>Masa ${m.no}</b></td><td>${o.os.length?`<span class="rozet bilgi">Dolu</span> <span class="not">${tl(o.toplam)}</span> ${odRozet(o.odeme)}`:d.acilis_id?`<span class="rozet">Oturum açık</span>${d.cihaz?` <span class="not">${d.cihaz} telefon</span>`:""}`:`<span class="not">Boş</span>`}</td>
+   ${l.length?`<div class="kart sifir"><div class="tablo-kap"><table class="tablo"><thead><tr><th>Masa</th>${bolgeVar?`<th>Bölge</th><th>Kapasite</th>`:""}<th>Şu an</th><th>Siparişe açık</th><th class="s">QR kod</th></tr></thead><tbody>${l.map(m=>{const o=masaOzeti(m.no),d=durum(m.no);
+    return `<tr><td><b>Masa ${m.no}</b></td>${bolgeVar?`<td><input class="kucuk-girdi" maxlength="40" list="bolgeListe" value="${esc(m.bolge||"")}" placeholder="Örn. Bahçe" data-d="masaBolge" data-no="${m.no}" aria-label="Masa ${m.no} bölgesi"></td><td><input class="kucuk-girdi" type="number" min="1" max="60" value="${esc(m.kapasite||"")}" placeholder="—" data-d="masaKapasite" data-no="${m.no}" aria-label="Masa ${m.no} kapasitesi (kişi)"></td>`:""}<td>${o.onay.length?`<span class="rozet nar">Onay bekliyor</span> `:""}${o.os.length?`<span class="rozet bilgi">Dolu</span> <span class="not">${tl(o.toplam)}</span> ${odRozet(o.odeme)}`:d.acilis_id?`<span class="rozet">Oturum açık</span>${d.cihaz?` <span class="not">${d.cihaz} telefon</span>`:""}`:`<span class="not">Boş</span>`}</td>
      <td><label class="anahtar"><input type="checkbox" data-d="masaAcik" data-no="${m.no}" ${m.siparise_acik!==false?"checked":""} aria-label="Masa ${m.no} siparişe açık"><i></i></label></td>
-     <td class="s sik"><button class="btn kucuk" data-e="qrGoster" data-no="${m.no}">${ik("qr")}Göster</button> <button class="btn kucuk" data-e="qrTek" data-no="${m.no}">${ik("yazdir")}Yazdır</button> <button class="btn kucuk ince" data-e="qrYenile" data-no="${m.no}">${ik("yenile")}Yenile</button> <button class="btn kucuk ince ikon" data-e="masaSil" data-no="${m.no}" aria-label="Masa ${m.no} sil">${ik("cop")}</button></td></tr>`}).join("")}</tbody></table></div></div>`
+     <td class="s sik"><button class="btn kucuk" data-e="qrGoster" data-no="${m.no}">${ik("qr")}Göster</button> <button class="btn kucuk" data-e="qrTek" data-no="${m.no}">${ik("yazdir")}Yazdır</button> <button class="btn kucuk ince" data-e="qrYenile" data-no="${m.no}">${ik("yenile")}Yenile</button> <button class="btn kucuk ince ikon" data-e="masaSil" data-no="${m.no}" aria-label="Masa ${m.no} sil">${ik("cop")}</button></td></tr>`}).join("")}</tbody></table></div></div>${bolgeVar?`<datalist id="bolgeListe">${bl.map(b=>`<option value="${esc(b)}">`).join("")}</datalist>`:""}`
    :`<div class="kart">${bosDurum("qr","Henüz masa yok","Masa ekleyin; her masa için QR kod kendiliğinden oluşur.",`<button class="btn ana" data-e="masaEkle">${ik("arti")}Masa ekle</button>`)}</div>`}
    <div class="uyari-serit bilgi" style="margin-top:18px">${ik("bilgi")}<span>QR kartlarını A4 kâğıda iki sütun halinde basın, lamine edip masaya yapıştırın. Müşteri telefonla okutunca menü o masaya bağlı açılır; garson çağırma ve hesap isteme de o masadan gelir.</span></div>`;
  }});
 const masaBul=no=>(P.ms.liste||[]).find(x=>+x.no===+no);
-function qrYazdir(liste){const v=AM.VENUE||"",b=$("baski");b.innerHTML=liste.map(m=>`<div class="qk"><h4>${esc(v)}</h4><div class="m">Masa ${m.no}</div>${qrSvg(qrAdres(m),4)}<p>Menü ve sipariş için telefon kameranızla okutun</p><small>PaceQR</small></div>`).join("");setTimeout(()=>print(),120)}
+function qrYazdir(liste){const v=AM.VENUE||"",b=$("baski");b.innerHTML=liste.map(m=>`<div class="qk"><h4>${esc(v)}${m.bolge?" · "+esc(m.bolge):""}</h4><div class="m">Masa ${m.no}</div>${qrSvg(qrAdres(m),4)}<p>Menü ve sipariş için telefon kameranızla okutun</p><small>PaceQR</small></div>`).join("");setTimeout(()=>print(),120)}
 EYLEM.qrHepsi=()=>qrYazdir(P.ms.liste||[]);
 EYLEM.qrTek=el=>{const m=masaBul(el.dataset.no);if(m)qrYazdir([m])};
 EYLEM.qrGoster=el=>{
@@ -364,6 +399,47 @@ EYLEM.qrGoster=el=>{
 EYLEM.qrYenile=el=>{const no=+el.dataset.no;onay(`Masa ${no} QR kodu yenilensin mi?`,"Eski QR kod hemen çalışmaz olur. Yenisini yazdırıp masaya koymanız gerekir. QR'ın fotoğrafı başkasının elindeyse ya da kart kaybolduysa kullanın.","QR'ı yenile",async()=>{await rpc("masa_qr_yenile",{p_no:no});await masalarYukle();bildir(`Masa ${no}: yeni QR hazır`);ciz(true);setTimeout(()=>EYLEM.qrGoster({dataset:{no}}),60)})};
 EYLEM.masaSil=el=>{const no=+el.dataset.no;onay(`Masa ${no} silinsin mi?`,"Masanın QR kodu çalışmaz olur. Açık adisyonu olan masa silinemez. Geçmiş siparişler ve raporlar korunur.","Masayı sil",async()=>{await rpc("masa_sil",{p_no:no});await masalarYukle();bildir(`Masa ${no} silindi`);ciz(true)})};
 DEGIS.masaAcik=async el=>{const no=+el.dataset.no,ac=el.checked;el.disabled=true;try{await rpc("masa_siparis_durumu",{p_no:no,p_acik:ac});const m=masaBul(no);if(m)m.siparise_acik=ac;bildir(`Masa ${no} ${ac?"siparişe açıldı":"siparişe kapatıldı"}`);masaListesiYukle(true)}catch(e){el.checked=!ac;hataGoster(e)}finally{el.disabled=false}};
+// Bölge ve kapasite: satırda yazınca kaydedilir (boş bırakmak kaldırır)
+DEGIS.masaBolge=async el=>{const no=+el.dataset.no,v=el.value.trim(),m=masaBul(no);if(m&&(m.bolge||"")===v)return;el.disabled=true;
+  try{await rpc("masa_bilgi_ayarla",{p_nolar:[no],p_bolge:v,p_kapasite:null});if(m)m.bolge=v||null;bildir(v?`Masa ${no}: bölge "${v}"`:`Masa ${no}: bölge kaldırıldı`);masaListesiYukle(true);cizPlanla(0)}
+  catch(e){el.value=m&&m.bolge||"";hataGoster(e)}finally{el.disabled=false}};
+DEGIS.masaKapasite=async el=>{const no=+el.dataset.no,m=masaBul(no),v=el.value===""?0:Math.round(+el.value);
+  if(!(v>=0&&v<=60)){bildir("Kapasite 1 ile 60 kişi arasında olmalı",true);el.value=m&&m.kapasite||"";return}
+  if(m&&(+m.kapasite||0)===v)return;el.disabled=true;
+  try{await rpc("masa_bilgi_ayarla",{p_nolar:[no],p_bolge:null,p_kapasite:v});if(m)m.kapasite=v||null;bildir(v?`Masa ${no}: ${v} kişilik`:`Masa ${no}: kapasite kaldırıldı`);masaListesiYukle(true);cizPlanla(0)}
+  catch(e){el.value=m&&m.kapasite||"";hataGoster(e)}finally{el.disabled=false}};
+// "1-8, 12" → [1,…,8,12]
+function masaAraligi(metin){
+  const out=new Set();let gecersiz=null;
+  String(metin||"").replace(/\s*[-–]\s*/g,"-").split(/[,;\s]+/).filter(Boolean).forEach(t=>{let r;
+    if(/^\d+$/.test(t))out.add(+t);
+    else if((r=/^(\d+)-(\d+)$/.exec(t))){let a=+r[1],b=+r[2];if(a>b)[a,b]=[b,a];if(b-a<=500){for(let i=a;i<=b;i++)out.add(i)}else gecersiz=t}
+    else gecersiz=t});
+  return {nolar:[...out].sort((a,b)=>a-b),gecersiz};
+}
+EYLEM.masaToplu=()=>{
+  const l=P.ms.liste||[],olanlar=new Set(l.map(m=>+m.no)),bl=[...new Set(l.map(m=>m.bolge).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),"tr"));
+  const m=modal(`<h3>Bölge ve kapasite</h3><p class="alt-yazi">Birden çok masaya aynı bölgeyi (Salon, Bahçe, Teras…) ya da kişi kapasitesini verin. Garson ekranı ve salon görünümü masaları bölgelere göre gruplar. Boş bıraktığınız alan değişmez.</p>
+   <div class="alan"><label class="et" for="tbM">Masalar</label><input id="tbM" placeholder="Örn. 1-8, 12, 15" autocomplete="off"><p class="ipucu" id="tbOn">Masa numaralarını virgülle, aralıkları tireyle yazın.</p></div>
+   <div class="form2"><div class="alan"><label class="et" for="tbB">Bölge</label><input id="tbB" maxlength="40" list="tbBL" placeholder="Değişmesin"><datalist id="tbBL">${bl.map(b=>`<option value="${esc(b)}">`).join("")}</datalist></div>
+    <div class="alan"><label class="et" for="tbK">Kapasite (kişi)</label><input id="tbK" type="number" min="1" max="60" placeholder="Değişmesin"></div></div>
+   <label class="secim"><input type="checkbox" id="tbSil"> <span>Seçili masaların bölge ve kapasitesini kaldır</span></label>
+   <p class="hata-yazi" id="tbH" role="alert"></p><div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="tbU">Uygula</button></div>`);
+  const sec=()=>{const r=masaAraligi(m.querySelector("#tbM").value),olan=r.nolar.filter(n=>olanlar.has(n)),yok=r.nolar.filter(n=>!olanlar.has(n));
+    m.querySelector("#tbOn").textContent=r.gecersiz?`Anlaşılmayan: "${r.gecersiz}"`:r.nolar.length?`${olan.length} masa seçildi${yok.length?` · böyle masa yok: ${yok.slice(0,6).join(", ")}${yok.length>6?"…":""}`:""}`:"Masa numaralarını virgülle, aralıkları tireyle yazın.";
+    return {r,olan}};
+  m.querySelector("#tbM").oninput=sec;
+  m.querySelector("#tbSil").onchange=e=>{["#tbB","#tbK"].forEach(q=>m.querySelector(q).disabled=e.target.checked)};
+  m.querySelector("#tbU").onclick=async e=>{
+    const {r,olan}=sec(),h=m.querySelector("#tbH"),sil=m.querySelector("#tbSil").checked,b=m.querySelector("#tbB").value.trim(),kv=m.querySelector("#tbK").value,k=kv===""?null:Math.round(+kv);
+    if(r.gecersiz){h.textContent="Masa listesini kontrol edin.";return}
+    if(!olan.length){h.textContent="En az bir var olan masa yazın.";return}
+    if(!sil&&k!=null&&!(k>=1&&k<=60)){h.textContent="Kapasite 1 ile 60 kişi arasında olmalı.";return}
+    if(!sil&&!b&&k==null){h.textContent="Bölge ya da kapasite yazın.";return}
+    e.target.disabled=true;
+    try{const n=await rpc("masa_bilgi_ayarla",{p_nolar:olan,p_bolge:sil?"":(b||null),p_kapasite:sil?0:k});await masalarYukle();modalKapat();bildir(`${n} masa güncellendi`);ciz(true)}
+    catch(er){e.target.disabled=false;h.textContent=er.message}};
+};
 EYLEM.masaEkle=()=>{
   const l=P.ms.liste||[],enb=l.reduce((m,x)=>Math.max(m,+x.no),0);
   const m=modal(`<h3>Masa ekle</h3><p class="alt-yazi">Toplam masa sayısını yazın; 1'den bu sayıya kadar eksik olan masalar eklenir, var olanlar değişmez. Şu an ${l.length} masa var${enb?` (en büyük numara ${enb})`:""}.</p>
@@ -430,7 +506,7 @@ function ayarFormu(){
   return {ad:i.ad||AM.VENUE||"",alt:i.alt_baslik||"",place:i.google_place_id||"",logo:a.logo||"",renk:a.renk||"",karsilama:a.karsilama||"",
     telefon:a.telefon||"",adres:a.adres||"",instagram:a.instagram||"",web:a.web||"",wifi_ad:a.wifi_ad||"",wifi_sifre:a.wifi_sifre||"",
     kdv:a.kdv==null?10:+a.kdv,kdv_dahil:a.kdv_dahil!==false,fis_notu:a.fis_notu||"",puan_goster:a.puan_goster!==false,asistan_goster:a.asistan_goster!==false,
-    stok_uyari:a.stok_uyari==null?3:+a.stok_uyari,saatler:(()=>{const k=JSON.parse(JSON.stringify(a.saatler||{}));Object.values(k).forEach(x=>{if(x&&x.bit==="24:00")x.bit="00:00";if(x&&x.bas==="24:00")x.bas="00:00"});return k})()};
+    stok_uyari:a.stok_uyari==null?3:+a.stok_uyari,siparis_onay:["ilk","hepsi"].includes(a.siparis_onay)?a.siparis_onay:"yok",onay_tutar:a.onay_tutar==null||+a.onay_tutar===0?"":+a.onay_tutar,saatler:(()=>{const k=JSON.parse(JSON.stringify(a.saatler||{}));Object.values(k).forEach(x=>{if(x&&x.bit==="24:00")x.bit="00:00";if(x&&x.bas==="24:00")x.bas="00:00"});return k})()};
 }
 function ayarKirli(){if(P.ay.kirli)return;P.ay.kirli=true;const b=$("ayCubuk");if(b)b.hidden=false}
 const ayGirdi=(k,et,tip,ek)=>`<div class="alan"><label class="et" for="ay_${k}">${et}</label><input id="ay_${k}" type="${tip||"text"}" value="${esc(P.ay.form[k])}" data-i="ay" data-k="${k}" ${ek||""}></div>`;
@@ -441,7 +517,7 @@ sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
   if(!P.ay.form||!P.ay.kirli)P.ay.form=ayarFormu();const f=P.ay.form,s=f.saatler;
   const bolum=(id,baslik,aciklama,ic)=>`<section class="kart" id="ay-${id}"><div class="kart-bas"><div><h3>${baslik}</h3>${aciklama?`<p>${aciklama}</p>`:""}</div></div>${ic}</section>`;
   return `<div class="sayfa-bas"><div><h2>Ayarlar ve özelleştirme</h2><p>İşletme bilgileri, menünün görünümü, çalışma saatleri, vergi ve menü seçenekleri. Kaydettiğiniz anda müşteri menüsüne, mutfak ve garson ekranlarına yansır.</p></div><a class="btn" href="${esc(menuAdres(true))}" target="_blank" rel="noopener">${ik("telefon")}Menüyü önizle</a></div>
-  <div class="ayar-duzen"><nav class="ayar-nav" aria-label="Ayar bölümleri">${[["isletme","İşletme"],["gorunum","Görünüm"],["iletisim","İletişim ve Wi-Fi"],["saatler","Çalışma saatleri"],["menu","Müşteri menüsü"],["vergi","Vergi ve fiş"],["veri","Yedek ve ekranlar"]].map(x=>`<a href="#ayarlar" data-e="ayGit" data-b="${x[0]}">${x[1]}</a>`).join("")}</nav>
+  <div class="ayar-duzen"><nav class="ayar-nav" aria-label="Ayar bölümleri">${[["isletme","İşletme"],["gorunum","Görünüm"],["iletisim","İletişim ve Wi-Fi"],["saatler","Çalışma saatleri"],["menu","Müşteri menüsü"],["onay","Sipariş onayı"],["vergi","Vergi ve fiş"],["veri","Yedek ve ekranlar"]].map(x=>`<a href="#ayarlar" data-e="ayGit" data-b="${x[0]}">${x[1]}</a>`).join("")}</nav>
   <div style="min-width:0">
   ${bolum("isletme","İşletme bilgileri","Menünün üstünde ve tüm ekranlarda görünen ad",`<div class="form2">${ayGirdi("ad","İşletme adı","text",'maxlength="80"')}${ayGirdi("alt","Alt başlık","text",'maxlength="120" placeholder="Örn. Nilüfer · Ev yemekleri"')}</div>
     ${ayGirdi("place","Google Place ID (isteğe bağlı)","text",'placeholder="ChIJ…" spellcheck="false"')}<p class="ipucu" style="margin-top:-8px">Dolu olursa, puan veren misafire "Google'da da değerlendirin" bağlantısı gösterilir. Google'a otomatik puan gönderilmez.</p>
@@ -457,6 +533,8 @@ sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
     <div class="btn-grup" style="margin-top:12px"><button class="btn kucuk" data-e="aySaatKopya">Pazartesi saatlerini tüm günlere uygula</button></div><p class="ipucu">Kapanış açılıştan önceyse gece yarısını geçtiği kabul edilir (örn. 10:00–02:00).</p>`)}
   ${bolum("menu","Müşteri menüsü","Menüde hangi bölümlerin görüneceği",`${ayAnahtar("puan_goster","Ürün puanlarını göster","Misafirlerin verdiği yıldızlar ürünlerin yanında görünür")}${ayAnahtar("asistan_goster","Menü asistanını göster","\"Ne yesem?\" önerileri (pilot özellik)")}
     <div class="alan" style="max-width:260px"><label class="et" for="ay_stok_uyari">Az stok eşiği (porsiyon)</label><input id="ay_stok_uyari" type="number" min="0" max="999" value="${esc(f.stok_uyari)}" data-i="ay" data-k="stok_uyari"><p class="ipucu">Stok bu sayıya inince panelde ve mutfakta uyarı çıkar.</p></div>`)}
+  ${bolum("onay","Sipariş onayı","Masadan uzakta okutulan ya da kopyalanan QR'dan gelen siparişlere karşı. Seçtiğiniz durumda sipariş mutfağa gitmeden garson onayına düşer; garson masaya bakıp onaylar ya da reddeder. Reddedilen siparişin stoğu geri eklenir ve misafire bildirilir.",`<div class="secenekler" role="radiogroup" aria-label="Sipariş onayı">${[["yok","Kapalı","Siparişler doğrudan mutfağa gider (varsayılan)."],["ilk","Masanın ilk siparişi","Yeni oturan masanın ilk siparişini garson onaylar, sonrakiler doğrudan gider. Garson masayı önceden “onaylı” da açabilir."],["hepsi","Tüm siparişler","Her sipariş garson onayından geçer. Yoğun saatlerde mutfağa gidişi geciktirebilir."]].map(o=>`<label class="secim-kart${f.siparis_onay===o[0]?" on":""}"><input type="radio" name="ayOnay" value="${o[0]}" data-d="ayOnay" ${f.siparis_onay===o[0]?"checked":""}><span><b>${o[1]}</b><small>${o[2]}</small></span></label>`).join("")}</div>
+    <div class="alan" style="max-width:320px;margin-top:14px"><label class="et" for="ay_onay_tutar">Tutar sınırı (₺, isteğe bağlı)</label><input id="ay_onay_tutar" type="number" min="0" max="1000000" step="1" value="${esc(f.onay_tutar)}" data-i="ay" data-k="onay_tutar" placeholder="Örn. 2000"><p class="ipucu">Bu tutarı aşan sipariş, yukarıdaki seçim ne olursa olsun onaya düşer. Boş bırakırsanız sınır yok.</p></div>`)}
   ${bolum("vergi","Vergi ve fiş","Raporlardaki KDV hariç tutarlar ve adisyon notu için. PaceQR mali belge düzenlemez; fiş ve fatura kasanızdan kesilir.",`<div class="form2"><div class="alan"><label class="et" for="ay_kdv">KDV oranı (%)</label><input id="ay_kdv" type="number" min="0" max="50" step="1" value="${esc(f.kdv)}" data-i="ay" data-k="kdv"></div><div class="alan"><span class="et">Fiyatlar</span>${ayAnahtar("kdv_dahil","Menü fiyatlarına KDV dahil","")}</div></div>
     <div class="alan"><label class="et" for="ay_fis_notu">Adisyon notu</label><input id="ay_fis_notu" maxlength="160" value="${esc(f.fis_notu)}" data-i="ay" data-k="fis_notu" placeholder="Örn. Bizi tercih ettiğiniz için teşekkürler"><p class="ipucu">Garson ekranındaki adisyon özetinin altında görünür.</p></div>`)}
   ${bolum("veri","Yedek ve ekranlar","",`<div class="dikkat bilgi"><span class="ik">${ik("indir")}</span><span><b>Tüm verilerin yedeği</b><small>Menü, masalar, siparişler ve bildirimler tek dosya. Haftada bir indirmeniz önerilir.</small></span><button class="btn kucuk" data-e="yedekAl">Yedek indir</button></div>
@@ -467,6 +545,7 @@ sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
 EYLEM.ayGit=el=>{const b=$("ay-"+el.dataset.b);if(b)b.scrollIntoView({behavior:"smooth",block:"start"})};
 YAZ.ay=el=>{P.ay.form[el.dataset.k]=el.type==="number"?(el.value===""?"":+el.value):el.value;ayarKirli()};
 DEGIS.ayC=el=>{P.ay.form[el.dataset.k]=el.checked;ayarKirli()};
+DEGIS.ayOnay=el=>{P.ay.form.siparis_onay=el.value;document.querySelectorAll("#ay-onay .secim-kart").forEach(k=>k.classList.toggle("on",k.contains(el)));ayarKirli()};
 DEGIS.aySaat=el=>{const g=el.dataset.g,a=el.dataset.a,s=P.ay.form.saatler;s[g]=s[g]||{acik:true,bas:"09:00",bit:"23:00"};
   if(a==="acik"){s[g].acik=el.checked;const sat=el.closest(".gun");sat.querySelectorAll("input[type=time]").forEach(i=>i.disabled=!el.checked);el.nextElementSibling.nextElementSibling.textContent=el.checked?"Açık":"Kapalı"}else s[g][a]=el.value;ayarKirli()};
 EYLEM.aySaatKopya=()=>{const s=P.ay.form.saatler,p=s["1"]||{acik:true,bas:"09:00",bit:"23:00"};GUN_SIRA.forEach(g=>{s[g]=Object.assign({},p)});ayarKirli();P.ay.kirli=true;ciz(true)};
@@ -482,6 +561,7 @@ EYLEM.ayKaydet=async el=>{
   if(!String(f.ad).trim()){bildir("İşletme adı boş olamaz",true);return}
   if(f.renk&&!/^#[0-9a-f]{6}$/i.test(f.renk)){bildir("Renk kodu #RRGGBB biçiminde olmalı",true);return}
   if(f.kdv!==""&&!(+f.kdv>=0&&+f.kdv<=50)){bildir("KDV oranı 0 ile 50 arasında olmalı",true);return}
+  if(f.onay_tutar!==""&&!(+f.onay_tutar>=0&&+f.onay_tutar<=1000000)){bildir("Onay tutarı 0 ile 1.000.000 ₺ arasında olmalı",true);return}
   if(f.web&&!/^https?:\/\//i.test(f.web))f.web="https://"+f.web;
   const bos=v=>{v=String(v==null?"":v).trim();return v===""?null:v};
   el.disabled=true;
@@ -490,7 +570,8 @@ EYLEM.ayKaydet=async el=>{
       await rpc("isletme_ayarla",{p_ad:f.ad.trim(),p_alt_baslik:f.alt.trim(),p_kategoriler:null,p_google_place_id:f.place.trim()});
     await rpc("isletme_ayar_kaydet",{p_ayarlar:{logo:bos(f.logo),renk:bos(f.renk),karsilama:bos(f.karsilama),telefon:bos(f.telefon),adres:bos(f.adres),
       instagram:bos(String(f.instagram).replace(/^@/,"")),web:bos(f.web),wifi_ad:bos(f.wifi_ad),wifi_sifre:bos(f.wifi_sifre),kdv:f.kdv===""?null:+f.kdv,kdv_dahil:!!f.kdv_dahil,
-      fis_notu:bos(f.fis_notu),puan_goster:!!f.puan_goster,asistan_goster:!!f.asistan_goster,stok_uyari:Math.max(0,Math.round(+f.stok_uyari||0)),saatler:f.saatler}});
+      fis_notu:bos(f.fis_notu),puan_goster:!!f.puan_goster,asistan_goster:!!f.asistan_goster,stok_uyari:Math.max(0,Math.round(+f.stok_uyari||0)),saatler:f.saatler,
+      siparis_onay:f.siparis_onay,onay_tutar:f.onay_tutar===""||+f.onay_tutar===0?null:Math.round(+f.onay_tutar)}});
     await isletmeTazele();P.ay.kirli=false;P.ay.form=null;bildir("Ayarlar kaydedildi; tüm ekranlara yansıdı");ciz(true);
   }catch(e){hataGoster(e)}finally{if(document.body.contains(el))el.disabled=false}
 };

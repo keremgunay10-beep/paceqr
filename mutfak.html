@@ -181,8 +181,8 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208c"></script>
-<script src="canli.js?v=20261208c" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208d"></script>
+<script src="canli.js?v=20261208d" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -282,7 +282,7 @@ function algInfo(o){
 }
 // ödeme: müşteri telefondan ödeyince akillimasa.events'e type:"payment" (amount) ve kalemlere paid:true yazar; hesap tamamen kapanınca siparişler closed:true olur
 function payInfo(o){
- const tos=S.orders.filter(p=>String(p.table)===String(o.table)&&p.status!=="cancelled");
+ const tos=S.orders.filter(p=>String(p.table)===String(o.table)&&p.status!=="cancelled"&&p.status!=="onay");
  if(o.closed)return `<span class="pay ok">Hesap ödendi</span>`;
  const since=Math.min(...tos.filter(p=>!p.closed).map(p=>p.at));
  const amt=S.events.filter(e=>e.type==="payment"&&String(e.table)===String(o.table)&&e.at>=since).reduce((s,e)=>s+(+e.amount||0),0);
@@ -290,7 +290,9 @@ function payInfo(o){
  return amt>0?`<span class="pay part">Masa kısmen ödedi · ${amt.toLocaleString("tr-TR")} ₺</span>`:"";
 }
 function nth(o){return S.orders.filter(p=>p.table===o.table&&OPEN.includes(p.status)&&p.at<=o.at).length}
-function tcls(o){const m=(Date.now()-o.at)/60000;if(o.status==="ready")return "";return m>=cfg.late?"late":m>=cfg.warn?"warn":""}
+// Mutfağa varış: sipariş garson onayına düştüyse onay anı (onayAt), değilse sipariş anı
+const varis=o=>o.onayAt||o.at;
+function tcls(o){const m=(Date.now()-varis(o))/60000;if(o.status==="ready")return "";return m>=cfg.late?"late":m>=cfg.warn?"warn":""}
 function card(o){
  const its=vis(o);if(!its.length)return "";
  const others=station!=="all"&&o.items.some(it=>live(it)&&stOf(it)!==station);
@@ -298,7 +300,7 @@ function card(o){
  const btn=o.status==="new"?`<button class="big b-go" data-act="start:${o.id}">Başla</button>`:o.status==="prep"?`<button class="big b-ok" data-act="ready:${o.id}">Hazır</button>`:`<button class="big b-sv" data-act="served:${o.id}">Servis edildi</button>`;
  const ai=algInfo(o);
  return `<article class="card ${tcls(o)}${fl?" flash":""}" data-oid="${o.id}" data-at="${o.at}">${ai?`<span class="dotA" title="Alerji uyarısı" aria-label="Alerji uyarısı"></span>`:""}<div class="cc">
-  <div class="top" data-table="${o.table}"><div class="tno">MASA ${esc(o.table)}</div><div class="tm">${mmss(Date.now()-o.at)}</div></div>
+  <div class="top" data-table="${o.table}"><div class="tno">MASA ${esc(o.table)}</div><div class="tm">${mmss(Date.now()-varis(o))}</div></div>
   <div class="sub" data-table="${o.table}"><b>${esc(o.who)}</b><span>${hm(o.at)}</span>${k>1?`<span class="tag">Masanın ${k}. siparişi</span>`:""}${payInfo(o)}</div>${ai}
   <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${o.status==="prep"?" tap":""}" ${o.status==="prep"?`data-tick="${o.id}:${i}"`:`data-table="${o.table}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
   ${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}
@@ -309,7 +311,7 @@ function card(o){
 const EMPTY={new:"Bekleyen sipariş yok 👌",prep:"Şu an hazırlanan yok",ready:"Servis bekleyen yok"};
 function renderCols(){
  ["new","prep","ready"].forEach(s=>{
-  const os=S.orders.filter(o=>o.status===s&&vis(o).length).sort((a,b)=>a.at-b.at);
+  const os=S.orders.filter(o=>o.status===s&&vis(o).length).sort((a,b)=>varis(a)-varis(b));
   $("n-"+s).textContent=os.length;
   $("c-"+s).innerHTML=os.length?os.map(card).join(""):`<div class="empty">${EMPTY[s]}</div>`;
  });
@@ -317,7 +319,7 @@ function renderCols(){
 }
 function arrows(){["new","prep","ready"].forEach(s=>{const c=$("c-"+s),b=document.querySelectorAll(`[data-sc^="${s}:"]`);b[0].disabled=c.scrollTop<=2;b[1].disabled=c.scrollTop+c.clientHeight>=c.scrollHeight-2})}
 function tableBill(t){
- const os=S.orders.filter(o=>String(o.table)===String(t)&&o.status!=="cancelled"&&!o.closed);
+ const os=S.orders.filter(o=>String(o.table)===String(t)&&o.status!=="cancelled"&&o.status!=="onay"&&!o.closed);
  const its=[];os.forEach(o=>o.items.forEach(it=>{if(live(it))its.push({o,it})}));
  const total=its.reduce((s,x)=>s+fp(x.it)*x.it.q,0);
  const since=os.length?Math.min(...os.map(o=>o.at)):0;
@@ -342,7 +344,7 @@ function closeBill(t,mode){load();const b=tableBill(t);if(!b.os.length)return;
   if(b.rest>0)AM.event("panel",t,"payment",`Masa ${t}: ${tl(b.rest)} kasada ödendi${mode?` (${mode})`:""}`,{amount:b.rest,who:"Kasa",mode:mode||"Belirtilmedi"});
   AM.event("panel",t,"closed",`Masa ${t} hesabı ödendi, adisyon kapandı (${tl(b.total)})`,{amount:b.total});S.events=AM.get("events",[])})}
 function completedToday(){const d=dayStart();return S.orders.filter(o=>o.readyAt&&o.readyAt>=d&&(o.status==="ready"||o.status==="served"))}
-function avgPrep(){const c=completedToday();return c.length?Math.round(c.reduce((s,o)=>s+(o.readyAt-o.at),0)/c.length/60000):null}
+function avgPrep(){const c=completedToday();return c.length?Math.round(c.reduce((s,o)=>s+(o.readyAt-varis(o)),0)/c.length/60000):null}
 function renderHead(){
  $("sPend").textContent=S.orders.filter(o=>(o.status==="new"||o.status==="prep")&&vis(o).length).length;
  const a=avgPrep();$("sAvg").textContent=a==null?"–":a+" dk";
@@ -368,7 +370,7 @@ function renderHist(){
  const avgV=list=>{const v=list.map(r=>r.venue).filter(Boolean);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:null};
  const portions=Object.values(cnt).reduce((s,v)=>s+v,0);
  $("hist").innerHTML=`<div class="kpis"><div class="kpi"><b>${c.length}</b><span>tamamlanan sipariş</span></div><div class="kpi"><b>${a==null?"–":a+" dk"}</b><span>ortalama hazırlık (sipariş → hazır)</span></div><div class="kpi"><b>${portions}</b><span>hazırlanan kalem</span></div><div class="kpi"><b>${cx.length}</b><span>iptal edilen kalem</span></div></div>
- <div class="box"><h2>Bugün tamamlanan siparişler</h2>${c.length?`<table><thead><tr><th>Hazır</th><th>Masa</th><th>Misafir</th><th>Kalemler</th><th style="text-align:right">Süre</th></tr></thead><tbody>${c.map(o=>`<tr><td class="n">${hm(o.readyAt)}</td><td>${esc(o.table)}</td><td>${esc(o.who)}</td><td>${o.items.filter(live).map(it=>`${it.q} × ${esc(P(it.id).n)}`).join(", ")}</td><td class="n">${Math.round((o.readyAt-o.at)/60000)} dk</td></tr>`).join("")}</tbody></table>`:`<p class="muted">Bugün henüz tamamlanan sipariş yok.</p>`}</div>
+ <div class="box"><h2>Bugün tamamlanan siparişler</h2>${c.length?`<table><thead><tr><th>Hazır</th><th>Masa</th><th>Misafir</th><th>Kalemler</th><th style="text-align:right">Süre</th></tr></thead><tbody>${c.map(o=>`<tr><td class="n">${hm(o.readyAt)}</td><td>${esc(o.table)}</td><td>${esc(o.who)}</td><td>${o.items.filter(live).map(it=>`${it.q} × ${esc(P(it.id).n)}`).join(", ")}</td><td class="n">${Math.round((o.readyAt-varis(o))/60000)} dk</td></tr>`).join("")}</tbody></table>`:`<p class="muted">Bugün henüz tamamlanan sipariş yok.</p>`}</div>
  <div style="display:grid;gap:14px;align-content:start">
   <div class="box"><h2>En çok hazırlanan 5 ürün</h2>${top.length?top.map(([id,q])=>`<div class="bar5"><span>${esc(P(+id).n)}</span><b>${q}</b><i style="width:${Math.max(4,q/mx*100)}%"></i></div>`).join(""):`<p class="muted">Henüz veri yok.</p>`}</div>
   <div class="box"><h2>İptal edilen kalemler</h2>${cx.length?`<table><tbody>${cx.map(({o,it})=>`<tr><td class="n">${hm(it.x.at)}</td><td>Masa ${esc(o.table)} · ${it.q} × ${esc(P(it.id).n)}</td><td>${esc(it.x.reason)}</td></tr>`).join("")}</tbody></table>`:`<p class="muted">Bugün iptal yok.</p>`}</div>
@@ -383,11 +385,12 @@ function renderStock(){
  $("stock").innerHTML=KATS.map(k=>`<h3>${esc(k.ad)}</h3>`+S.menu.filter(x=>k.id==="?"?!KIDS.has(x.c):x.c===k.id).map(x=>`<div class="sr${x.off?" isoff":""}"><div class="sn">${esc(x.n)}<small>${STN[AM.station(x.c)]}</small></div><div class="sc${x.st<=0?" z":""}">${x.st}</div><button class="st" data-sd="${x.id}:-1" aria-label="${esc(x.n)} bir azalt">−1</button><button class="st" data-sd="${x.id}:1" aria-label="${esc(x.n)} bir artır">+1</button><button class="st" data-sd="${x.id}:5" aria-label="${esc(x.n)} beş artır">+5</button><button class="off" data-off="${x.id}" role="switch" aria-checked="${!!x.off}"><span>${x.off?"Tükendi: menüde satışa kapalı":x.st<=0?"Stok 0: menüde Tükendi görünüyor":"Satışta"}</span><span style="display:flex;align-items:center;gap:12px">Tükendi<span class="sw"></span></span></button><div class="im"><div class="th">${x.img?`<img src="${esc(x.img)}" alt="">`:"Resim yok"}</div><label>${x.img?"Resmi değiştir":"Resim ekle"}<input type="file" accept="image/*" data-imgup="${x.id}" aria-label="${esc(x.n)} için resim seç"></label>${x.img?`<button data-imgdel="${x.id}">Kaldır</button>`:""}</div></div>`).join("")).join("");
 }
 let seenEv=new Set();
+const bilinen=()=>S.orders.forEach(o=>{if(o.status!=="onay")known.add(o.id)});
 function render(){
  S.events.forEach(e=>{if(!seenEv.has(e.id)){seenEv.add(e.id);if(e.type==="payment"||e.type==="closed"||e.type==="rating")toast(e.text,6000);if(e.type==="waiter"&&!e.done){toast(e.text,8000);bip()}}});
  // yeni gelen siparişleri yakala: ding + 3 sn parlama
  let fresh=false;
- S.orders.forEach(o=>{if(!known.has(o.id)){known.add(o.id);if(o.status==="new"&&Date.now()-o.at<60000){flashUntil[o.id]=Date.now()+3000;fresh=true}}});
+ S.orders.forEach(o=>{if(o.status==="onay"||known.has(o.id))return;known.add(o.id);if(o.status==="new"&&Date.now()-varis(o)<60000){flashUntil[o.id]=Date.now()+3000;fresh=true}});
  if(fresh){ding();setTimeout(()=>view==="orders"&&renderCols(),3100)}
  renderHead();renderAgg();
  if(view==="orders"){renderCols();renderBills()}else renderHist();
@@ -501,7 +504,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tic
  else if(d.closeBill){closeBill(d.closeBill,d.mode)}
  else if(d.close!==undefined){closeAll()}
  else if(b.id==="cxOk"){doCancel()}
- else if(b.id==="rstOk"){AM.init(true);known=new Set();load();S.orders.forEach(o=>known.add(o.id));S.events.forEach(e=>seenEv.add(e.id));closeAll();render();toast("Demo sıfırlandı")}
+ else if(b.id==="rstOk"){AM.init(true);known=new Set();load();bilinen();S.events.forEach(e=>seenEv.add(e.id));closeAll();render();toast("Demo sıfırlandı")}
 });
 $("shade").onclick=closeAll;
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeAll()});
@@ -515,11 +518,11 @@ $("rstBtn").onclick=openReset;
 addEventListener("resize",arrows);
 // ---- canlılık: saat ve sayaçlar her saniye ----
 function beat(){const d=new Date();$("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes());
- document.querySelectorAll(".card[data-at]").forEach(c=>{const o=byO(c.dataset.oid);if(!o)return;c.querySelector(".tm").textContent=mmss(Date.now()-o.at);const k=tcls(o);c.classList.toggle("warn",k==="warn");c.classList.toggle("late",k==="late")})}
+ document.querySelectorAll(".card[data-at]").forEach(c=>{const o=byO(c.dataset.oid);if(!o)return;c.querySelector(".tm").textContent=mmss(Date.now()-varis(o));const k=tcls(o);c.classList.toggle("warn",k==="warn");c.classList.toggle("late",k==="late")})}
 setInterval(beat,1000);
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>wl=null)}}catch(e){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")wake()});
-AM.onChange(k=>{load();if(k==="ilk"){S.orders.forEach(o=>known.add(o.id));S.events.forEach(e=>seenEv.add(e.id))}render();if(cx)renderCancel()});
+AM.onChange(k=>{load();if(k==="ilk"){bilinen();S.events.forEach(e=>seenEv.add(e.id))}render();if(cx)renderCancel()});
 if(window.AMCanli&&AMCanli.aktif)cfg.sim=false; // canlı modda sahte sipariş üretilmez
 // ---- yemek resmi: küçült, yükle (canlıda Supabase Storage, demoda tarayıcı hafızası) ----
 function kucult(file,max){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error("resim")),"image/jpeg",0.82)};im.onerror=()=>no(new Error("Resim okunamadı"));im.src=u})}
@@ -529,7 +532,7 @@ document.addEventListener("change",async e=>{const t=e.target;if(!t.dataset||!t.
   load();const m=S.menu.find(x=>x.id===id);m.img=url;AM.set("menu",S.menu);load();renderStock();toast(`${m.n}: resim eklendi, müşteri menüsünde görünüyor`)}
  catch(err){console.error(err);toast("Resim yüklenemedi: "+(err.message||err),6000)}});
 // başlangıç
-AM.init(false);load();S.orders.forEach(o=>known.add(o.id));S.events.forEach(e=>seenEv.add(e.id));
+AM.init(false);load();bilinen();S.events.forEach(e=>seenEv.add(e.id));
 $("sndBtn").classList.toggle("on",cfg.sound);$("sndBtn").setAttribute("aria-pressed",cfg.sound);
 render();beat();setSim(cfg.sim);wake();
 }

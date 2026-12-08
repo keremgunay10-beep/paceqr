@@ -374,3 +374,17 @@ svg.yildiz{width:14px;height:14px;color:#b7791f;vertical-align:-2px}
 .menu-tablo td{overflow-wrap:anywhere}
 @media(max-width:760px){.izgara.i4{grid-template-columns:repeat(2,minmax(0,1fr))}.izgara.i4 .stat .deger{font-size:24px}}
 @media(max-width:560px){.masalar{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}.masalar .masa.dolu,.masalar .masa.alarm{grid-column:1/-1}.masalar .masa.bos-masa{min-height:0}}
+/* Sipariş onayı ve masa bölgeleri (Güncelleme 8) */
+.kd.onay{background:var(--narA);color:var(--narK)}
+.bolge-bas{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px;font-size:15px;font-weight:800;letter-spacing:-.01em}
+.bolge-bas:first-of-type{margin-top:4px}
+.bolge-bas .not{font-weight:600;font-size:12.5px}
+.secenekler{display:grid;gap:8px}
+.secim-kart{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;background:#fff}
+.secim-kart.on{border-color:var(--nar);box-shadow:0 0 0 3px var(--narA)}
+.secim-kart input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--nar);flex:none}
+.secim-kart b{display:block;font-weight:700}.secim-kart small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.tablo input.kucuk-girdi{width:110px;padding:6px 8px;font-size:13px}.tablo input.kucuk-girdi[type=number]{width:72px}
+.toplu-liste{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:8px 0 10px}
+.toplu-liste .tablo td,.toplu-liste .tablo th{padding:7px 10px}
+.toplu-liste input{width:86px;padding:6px 8px}
