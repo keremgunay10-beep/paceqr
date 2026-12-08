@@ -181,8 +181,8 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center;color:inherit
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208b"></script>
-<script src="canli.js?v=20261208b" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208c"></script>
+<script src="canli.js?v=20261208c" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -321,7 +321,10 @@ function tableBill(t){
  const its=[];os.forEach(o=>o.items.forEach(it=>{if(live(it))its.push({o,it})}));
  const total=its.reduce((s,x)=>s+fp(x.it)*x.it.q,0);
  const since=os.length?Math.min(...os.map(o=>o.at)):0;
- const paid=S.events.filter(e=>e.type==="payment"&&String(e.table)===String(t)&&e.at>=since).reduce((s,e)=>s+(+e.amount||0),0);
+ // Ödenen: kalemlerdeki "paid" işaretleri (garson/kasa böyle yazar) ile ödeme olaylarının toplamından büyüğü (demo'da bölüşüm ödemeleri yalnızca olaydır)
+ const evPaid=S.events.filter(e=>e.type==="payment"&&String(e.table)===String(t)&&e.at>=since).reduce((s,e)=>s+(+e.amount||0),0);
+ const itPaid=its.filter(x=>x.it.paid).reduce((s,x)=>s+fp(x.it)*x.it.q,0);
+ const paid=Math.max(evPaid,itPaid);
  return {os,its,total,paid:Math.min(paid,total),rest:Math.max(0,total-paid),since};
 }
 function openBills(){const ts=[...new Set(S.orders.filter(o=>o.status==="served"&&!o.closed).map(o=>String(o.table)))];return ts.map(t=>Object.assign({t},tableBill(t))).filter(b=>b.its.length).sort((a,b)=>a.since-b.since)}
