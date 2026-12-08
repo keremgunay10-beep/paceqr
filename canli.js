@@ -35,6 +35,8 @@
     masa: +q.get("masa") || null,
     // Kopyalarken eklenen tırnak, boşluk vb. temizlenir (anahtar yalnızca harf/rakam)
     masaAnahtari: (q.get("k") || "").replace(/[^0-9a-z]/gi, "").toLowerCase(),
+    // Panelden açılan salt okunur menü önizlemesi (sipariş verilemez, masaya oturulmaz)
+    onizleme: rol === "musteri" && q.get("onizleme") === "1",
     durum: "kapali", // kapali | baglaniyor | canli | hata
     bagla: function () {}
   });
@@ -98,6 +100,29 @@
     ["kategori_gecersiz", "Kategori listesi geçersiz."],
     ["rol_gecersiz", "Geçersiz rol."],
     ["masa_yok", "Masa bulunamadı."],
+    ["eposta_gecersiz", "E-posta adresini kontrol edin."],
+    ["eposta_onayli_degil", "Önce e-postanıza gelen onay bağlantısına tıklayın, sonra tekrar giriş yapın."],
+    ["zaten_isletmede", "Bu hesap zaten bir işletmeye bağlı."],
+    ["slug_kullanimda", "Bu bağlantı adı kullanılıyor; başka bir ad deneyin."],
+    ["slug_gecersiz", "Bağlantı adı 3-40 karakter olmalı; yalnızca küçük harf, rakam ve tire kullanın."],
+    ["masa_sayisi_gecersiz", "Masa sayısı 1 ile 300 arasında olmalı."],
+    ["renk_gecersiz", "Renk kodu geçersiz."],
+    ["kdv_gecersiz", "KDV oranı 0 ile 50 arasında olmalı."],
+    ["logo_gecersiz", "Logo yüklenemedi."],
+    ["saat_gecersiz", "Çalışma saatlerini SS:DD biçiminde yazın."],
+    ["ayar_cok_uzun", "Ayarlar çok uzun."],
+    ["neden_gecersiz", "Geçersiz stok hareketi."],
+    ["urun_yok", "Ürün bulunamadı."],
+    ["plan_yok", "Bu plan artık sunulmuyor."],
+    ["calisan_yok", "Çalışan bulunamadı."],
+    ["tarih_araligi_gecersiz", "Tarih aralığını kontrol edin (en fazla 400 gün)."],
+    ["ad_bos", "Ad boş olamaz."],
+    ["giris_gerekli", "Önce giriş yapın."],
+    ["Invalid login credentials", "E-posta ya da şifre hatalı."],
+    ["Email not confirmed", "E-posta adresiniz henüz onaylanmamış. Gelen kutunuzdaki bağlantıya tıklayın."],
+    ["User already registered", "Bu e-postayla zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
+    ["Password should be", "Şifre en az 8 karakter olmalı."],
+    ["rate limit", "Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar deneyin."],
     ["row-level security", "Bu işlem için yetkiniz yok."],
     ["duplicate key", "Bu numara zaten kullanılıyor."],
     ["Failed to fetch", "İnternet bağlantısı yok gibi görünüyor."]
@@ -140,7 +165,7 @@
           var email = f.e.value.trim(), sifre = f.s.value;
           if (kayit) {
             if (sifre.length < 8) { yaz("Şifre en az 8 karakter olmalı."); return; }
-            sb.auth.signUp({ email: email, password: sifre }).then(function (r) {
+            sb.auth.signUp({ email: email, password: sifre, options: { emailRedirectTo: location.href.split("#")[0] } }).then(function (r) {
               if (r.error) { yaz("Hesap oluşturulamadı: " + r.error.message); return; }
               if (!r.data.session) { yaz("Hesap oluşturuldu. E-postanıza gelen onay bağlantısına tıklayın, sonra yöneticinize e-postanızı iletin."); return; }
               d.remove(); bitti();
@@ -217,6 +242,7 @@
     function isletmeUygula(isl) {
       if (!isl) return;
       C.isletme = isl;
+      AM.AYAR = isl.ayarlar || {};
       if (isl.ad) AM.VENUE = isl.ad;
       if (isl.alt_baslik != null) AM.ALT = isl.alt_baslik;
       var k = Array.isArray(isl.kategoriler) && isl.kategoriler.length ? isl.kategoriler : null;
@@ -254,6 +280,7 @@
       yeni.forEach(function (x, id) { if (!eski.has(id)) eklenen.push(x); else if (!ayni(x, eski.get(id))) degisen.push([eski.get(id), x]); });
       eski.forEach(function (x, id) { if (!yeni.has(id)) silinen.push(id); });
       if (!eklenen.length && !degisen.length && !silinen.length) return;
+      if (C.onizleme) return; // önizleme salt okunur
 
       sira = sira.then(function () { return hazir; }).then(function () {
         var T = TABLO[k], isler = [];
@@ -296,6 +323,12 @@
 
     function yenile() {
       var gun = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+      // Önizlemede yalnızca menü okunur (sipariş ve olaylar personele ve masaya özel)
+      if (C.onizleme) return sb.from(TABLO.menu).select("veri").eq("isletme_id", isletmeId).order("id").then(function (r) {
+        if (r.error) throw r.error;
+        bellek.menu = r.data.map(function (x) { return x.veri; });
+        bildir("menu");
+      });
       return Promise.all([
         sb.from(TABLO.menu).select("veri").eq("isletme_id", isletmeId).order("id"),
         sb.from(TABLO.orders).select("veri").eq("isletme_id", isletmeId).or("kapali.eq.false,olusturma.gte." + gun).order("olusturma"),
@@ -313,6 +346,7 @@
     function canliDinle() {
       kanal = sb.channel("isletme-" + isletmeId);
       Object.keys(TABLO).forEach(function (k) {
+        if (C.onizleme && k !== "menu") return;
         kanal.on("postgres_changes", { event: "*", schema: "public", table: TABLO[k], filter: "isletme_id=eq." + isletmeId }, function (p) {
           if (p.eventType === "DELETE") {
             var id = p.old && String(p.old.id);
@@ -324,6 +358,10 @@
           }
           bildir(k);
         });
+      });
+      // İşletme adı, kategoriler, renk, logo, saatler değişince ekranlar anında güncellenir
+      kanal.on("postgres_changes", { event: "UPDATE", schema: "public", table: "isletmeler", filter: "id=eq." + isletmeId }, function (p) {
+        if (p.new && p.new.id) { isletmeUygula(p.new); bildir("isletme"); }
       });
       var ilk = true;
       kanal.subscribe(function (s) {
@@ -371,9 +409,19 @@
     }).then(function (r) {
       var oturum = r.data && r.data.session;
       if (rol === "personel") {
+        // Sayfa kendi giriş ekranını verebilir (panel): window.PaceQRGiris(sb, mesaj) -> Promise
+        var giris = window.PaceQRGiris || girisFormu;
         var dene = function (mesaj) {
-          return (oturum ? Promise.resolve() : girisFormu(sb, mesaj)).then(function () {
+          return (oturum ? Promise.resolve() : giris(sb, mesaj)).then(function () {
             return sb.rpc("benim_isletmem");
+          }).then(function (x) {
+            if (!x.error && x.data && x.data.length) return x;
+            // İşletmesi yoksa: bekleyen personel davetini kabul et; o da yoksa sayfa yeni işletme kurdurabilir
+            return sb.rpc("davet_kabul").then(function (d) {
+              if (d && !d.error && d.data) return sb.rpc("benim_isletmem");
+              if (window.PaceQRIsletmeYok) return window.PaceQRIsletmeYok(sb).then(function () { return sb.rpc("benim_isletmem"); });
+              return x;
+            });
           }).then(function (x) {
             if (x.error || !x.data || !x.data.length) {
               oturum = null;
@@ -387,6 +435,13 @@
           });
         };
         return dene();
+      }
+      // Önizleme (panelden): oturum açılmaz, masaya oturulmaz; menü ve işletme bilgisi canlı izlenir
+      if (C.onizleme) {
+        return sb.from("isletmeler").select("*").eq("slug", C.isletmeSlug).maybeSingle().then(function (i) {
+          if (i.error || !i.data) throw new Error("isletme_bulunamadi");
+          isletmeId = i.data.id; C.isletmeId = isletmeId; isletmeUygula(i.data);
+        });
       }
       // Müşteri: görünmez (anonim) oturum + QR'daki masa anahtarıyla masaya otur
       if (!C.masa || !C.masaAnahtari) throw new Error("qr_eksik");
@@ -415,7 +470,9 @@
       C.durum = "hata";
       var m = String((e && e.message) || e);
       // Sonundaki kısa kod (QR-1, QR-2, S-1) personelin sorunu ayırt etmesi için
-      durumYaz(m.indexOf("qr_eksik") >= 0
+      durumYaz(m.indexOf("isletme_bulunamadi") >= 0
+        ? "İşletme bulunamadı. Bağlantıyı kontrol edin."
+        : m.indexOf("qr_eksik") >= 0
         ? "Bu QR kod geçersiz. Lütfen masadaki QR'ı yeniden okutun ya da garsondan yardım isteyin. (QR-1: bağlantıda masa ya da anahtar yok)"
         : m.indexOf("masa_anahtari_gecersiz") >= 0
         ? "Bu QR kod geçersiz. Lütfen masadaki QR'ı yeniden okutun ya da garsondan yardım isteyin. (QR-2: masa anahtarı eşleşmedi)"
