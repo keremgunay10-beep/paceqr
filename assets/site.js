@@ -104,7 +104,7 @@ const FE=[
   ['lock','Güvenli masa bağlantısı','Her masanın tahmin edilemez bir anahtarı vardır; fiyatlar sunucuda hesaplanır, sahte sipariş engellenir.'],
   ['cloud','Bulutta, yedekli','Kurulum gerekmez, her cihazdan açılır. Mutfak ekranından tek dokunuşla yedek indirilir.'],
   ['star','Yönetmeliğe hazır menü','Alerjen bilgisi hazır, bileşen bilgisi 2026 sonu zorunluluğu için menüye eklenir.'],
-  ['menu','İşletme paneli','Menü, masa ve QR yönetimi tek yerde. Pilot işletmelerle birlikte geliyor.','Pilotla']]
+  ['menu','İşletme paneli','Menü, masa ve QR yönetimi tek yerde; QR kodlarınızı panelden yazdırırsınız.']]
 ];
 const fg=$('#fg');
 const renderF=k=>{fg.innerHTML=FE[k].map(f=>`<div class="fc"><svg viewBox="0 0 24 24" aria-hidden="true">${ic[f[0]]}</svg><h3>${f[1]}${f[3]?` <span class="soon">${f[3]}</span>`:''}</h3><p class="mut">${f[2]}</p></div>`).join('');fg.setAttribute('aria-labelledby','tb-'+k)};
