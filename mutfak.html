@@ -182,8 +182,8 @@ select.tbtn{border:0;color:inherit;font:inherit;font-size:15px;max-width:220px;c
 <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
-<script src="ayarlar.js?v=20261208i"></script>
-<script src="canli.js?v=20261208i" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208j"></script>
+<script src="canli.js?v=20261208j" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -344,7 +344,14 @@ function renderBills(){const bs=openBills(),cs=calls(),bt=new Set(bs.map(b=>Stri
  $("c-bill").innerHTML=lone+(bs.length?bs.map(b=>`<div class="bl"><h3>Masa ${esc(b.t)}<span>açılış ${hm(b.since)}</span></h3>${cs.filter(e=>String(e.table)===String(b.t)).map(callHtml).join("")}<ul>${b.its.map(x=>`<li class="${x.it.paid?"pd2":""}"><span>${x.it.q} × ${esc(P(x.it.id).n)}</span><span>${tl(fp(x.it)*x.it.q)}</span></li>`).join("")}</ul>
  <div class="tt"><span>Toplam</span><b>${tl(b.total)}</b></div>${b.paid?`<div class="tt" style="border:0"><span>Ödenen</span><span>${tl(b.paid)}</span></div>`:""}<div class="tt" style="border:0"><span>Kalan</span><b>${tl(b.rest)}</b></div>
  ${!yetki("odeme")?`<p class="muted" style="margin:8px 0 0;font-size:14px">Adisyonu kasa ya da garson kapatır.</p>`:b.rest>0?`<div class="yt"><span>Kalan ${tl(b.rest)} kasada ödendi:</span>${YONTEM.map(y=>`<button data-close-bill="${esc(b.t)}" data-mode="${y}">${y}</button>`).join("")}</div>`:`<button data-close-bill="${esc(b.t)}">Adisyonu kapat</button>`}</div>`).join(""):(lone?"":`<div class="empty" style="min-height:120px">Ödenmemiş adisyon yok</div>`))}
-function closeBill(t,mode){load();const b=tableBill(t);if(!b.os.length)return;
+function closeBill(t,mode,btn){load();const b=tableBill(t);if(!b.os.length)return;
+ // Canlıda ödeme ve kapanış sunucuda (odeme_al): kartta görülen ödenmemiş kalemler ödenir, tek ödeme kaydı yazılır,
+ // adisyon ve hesap istekleri kapanır. Başka cihaz az önce aldıysa ödeme iki kez yazılmaz.
+ if(CANLI_M()){if(btn){if(btn.disabled)return;btn.disabled=true}
+  const kalem=b.its.filter(x=>!x.it.paid).map(x=>({s:String(x.o.id),i:x.o.items.indexOf(x.it)}));kendiOdeme.set(String(t),Date.now());
+  AMCanli.rpc("odeme_al",{p_masa:+t,p_kalemler:kalem,p_yontem:mode||null,p_kapat:true})
+   .then(r=>toast(r&&r.kapandi?(r.tutar>0?`Masa ${t}: ${tl(r.tutar)} ${r.yontem} · adisyon kapandı`:`Masa ${t} adisyonu kapandı`):`Masa ${t}: ${tl(r?r.tutar:0)} ödendi; yeni sipariş geldiği için adisyon açık`,5000))
+   .catch(er=>{kendiOdeme.delete(String(t));toast(er.message,5000);if(btn)btn.disabled=false});return}
  act(`Masa ${t} adisyonu kapandı`,b.os.map(o=>o.id),()=>{b.os.forEach(o=>{const x=byO(o.id);x.closed=true;x.closedAt=Date.now();x.items.forEach(it=>{if(live(it))it.paid=true})});
   if(b.rest>0)AM.event("panel",t,"payment",`Masa ${t}: ${tl(b.rest)} kasada ödendi${mode?` (${mode})`:""}`,{amount:b.rest,who:"Kasa",mode:mode||"Belirtilmedi"});
   AM.event("panel",t,"closed",`Masa ${t} hesabı ödendi, adisyon kapandı (${tl(b.total)})`,{amount:b.total});S.events=AM.get("events",[])})}
@@ -391,9 +398,11 @@ function renderStock(){
  $("stock").innerHTML=KATS.map(k=>`<h3>${esc(k.ad)}</h3>`+S.menu.filter(x=>k.id==="?"?!KIDS.has(x.c):x.c===k.id).map(x=>`<div class="sr${x.off?" isoff":""}"><div class="sn">${esc(x.n)}<small>${STN[AM.station(x.c)]}</small></div><div class="sc${x.st<=0?" z":""}">${x.st}</div><button class="st" data-sd="${x.id}:-1" aria-label="${esc(x.n)} bir azalt"${stY}>−1</button><button class="st" data-sd="${x.id}:1" aria-label="${esc(x.n)} bir artır"${stY}>+1</button><button class="st" data-sd="${x.id}:5" aria-label="${esc(x.n)} beş artır"${stY}>+5</button><button class="off" data-off="${x.id}" role="switch" aria-checked="${!!x.off}"${tkY}><span>${x.off?"Tükendi: menüde satışa kapalı":x.st<=0?"Stok 0: menüde Tükendi görünüyor":"Satışta"}</span><span style="display:flex;align-items:center;gap:12px">Tükendi<span class="sw"></span></span></button><div class="im"><div class="th">${x.img?`<img src="${esc(x.img)}" alt="">`:"Resim yok"}</div><label>${x.img?"Resmi değiştir":"Resim ekle"}<input type="file" accept="image/*" data-imgup="${x.id}" aria-label="${esc(x.n)} için resim seç"></label>${x.img?`<button data-imgdel="${x.id}">Kaldır</button>`:""}</div></div>`).join("")).join("");
 }
 let seenEv=new Set();
+const kendiOdeme=new Map(); // bu ekranın az önce aldığı ödemeler (masa → zaman): kendi işlemimizin bildirimi ikinci kez gösterilmez
 const bilinen=()=>S.orders.forEach(o=>{if(o.status!=="onay")known.add(o.id)});
 function render(){
- S.events.forEach(e=>{if(!seenEv.has(e.id)){seenEv.add(e.id);if(e.type==="payment"||e.type==="closed"||e.type==="rating")toast(e.text,6000);if(e.type==="waiter"&&!e.done){toast(e.text,8000);bip()}}});
+ S.events.forEach(e=>{if(!seenEv.has(e.id)){seenEv.add(e.id);const kendi=(e.type==="payment"||e.type==="closed")&&Date.now()-(kendiOdeme.get(String(e.table))||0)<15000;
+  if(!kendi&&(e.type==="payment"||e.type==="closed"||e.type==="rating"))toast(e.text,6000);if(e.type==="waiter"&&!e.done){toast(e.text,8000);bip()}}});
  // yeni gelen siparişleri yakala: ding + 3 sn parlama
  let fresh=false;
  S.orders.forEach(o=>{if(o.status==="onay"||known.has(o.id))return;known.add(o.id);if(o.status==="new"&&Date.now()-varis(o)<60000){flashUntil[o.id]=Date.now()+3000;fresh=true}});
@@ -500,7 +509,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tic
  else if(d.tick){const [o,i]=d.tick.split(":");tick(o,+i)}
  else if(d.table){openTable(d.table)}
  else if(d.sc){const [s,dir]=d.sc.split(":");const c=$("c-"+s);c.scrollBy({top:+dir*c.clientHeight*.8})}
- else if(d.sd){const [id,n]=d.sd.split(":").map(Number);load();const m=S.menu.find(x=>x.id===id);m.st=Math.max(0,m.st+n);AM.set("menu",S.menu);render()}
+ else if(d.sd){const [id,n]=d.sd.split(":").map(Number);
+  // Canlıda stok sunucuda değişir (o anki sayıya eklenir; arada satış olsa da kaybolmaz)
+  if(CANLI_M()){if(b.disabled)return;b.disabled=true;AMCanli.rpc("stok_hareketi",{p_urun:id,p_degisim:n,p_neden:"duzeltme",p_aciklama:"Mutfak ekranı"})
+    .then(st=>{const m=AM.get("menu",[]).find(x=>x.id===id);if(m&&AMCanli.yereleYaz)AMCanli.yereleYaz("menu",Object.assign(m,{st}));load();render()})
+    .catch(er=>toast(er.message,5000)).then(()=>{b.disabled=false});return}
+  load();const m=S.menu.find(x=>x.id===id);m.st=Math.max(0,m.st+n);AM.set("menu",S.menu);render()}
  else if(d.callDone){if(window.AMCanli&&AMCanli.aktif){b.disabled=true;AMCanli.rpc("cagri_kapat",{p_id:String(d.callDone)}).then(()=>toast("Çağrı kapatıldı")).catch(er=>{b.disabled=false;toast(er.message)});return}
   load();const e=S.events.find(x=>x.id===d.callDone);if(e){e.done=true;e.doneAt=Date.now();e.doneBy="Mutfak";AM.set("events",S.events)}load();render()}
  else if(d.imgdel){const id=+d.imgdel;load();const m=S.menu.find(x=>x.id===id);delete m.img;AM.set("menu",S.menu);load();renderStock();toast(`${m.n}: resim kaldırıldı`)}
@@ -508,7 +522,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button,[data-tic
  else if(d.cxi){const i=+d.cxi;cx.sel.has(i)?cx.sel.delete(i):cx.sel.add(i);renderCancel()}
  else if(d.cxr){cx.r=+d.cxr;renderCancel()}
  else if(d.cf){const [k,n]=d.cf.split(":");cfg[k]=Math.max(1,Math.min(90,cfg[k]+ +n));if(cfg.late<=cfg.warn)cfg.late=cfg.warn+1;saveCfg();openSettings();render()}
- else if(d.closeBill){closeBill(d.closeBill,d.mode)}
+ else if(d.closeBill){closeBill(d.closeBill,d.mode,b)}
  else if(d.close!==undefined){closeAll()}
  else if(b.id==="cxOk"){doCancel()}
  else if(b.id==="rstOk"){AM.init(true);known=new Set();load();bilinen();S.events.forEach(e=>seenEv.add(e.id));closeAll();render();toast("Demo sıfırlandı")}

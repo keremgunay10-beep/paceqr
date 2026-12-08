@@ -145,8 +145,8 @@ main{padding:12px 12px 70px;max-width:1180px;margin:0 auto}
 <main id="icerik"><p class="bos">Yükleniyor…</p></main>
 <div id="sheet" hidden><div id="sheetIc" role="dialog" aria-modal="true" aria-labelledby="sheetBaslik"></div></div>
 <div id="toast" role="status" hidden></div>
-<script src="ayarlar.js?v=20261208i"></script>
-<script src="canli.js?v=20261208i" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208j"></script>
+<script src="canli.js?v=20261208j" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -323,9 +323,20 @@ function servisEt(id){
   AM.event("panel",x.table,"served",`Masa ${x.table} servis edildi`,{order:x.id});
   yukle();toast(`Masa ${x.table} servis edildi`);ciz();
 }
+// Canlıda ödeme sunucuda alınır (odeme_al): ekranda görülen kalemler gönderilir, sunucu yalnızca hâlâ ödenmemiş
+// olanları "ödendi" yapar ve tek ödeme kaydı yazar. İki cihaz aynı anda alırsa ödeme iki kez yazılmaz.
+function odeSunucu(no,kalemler,yontem,sessiz){
+  const k=String(no)+":odeme";if(islemde.has(k))return;islemde.add(k);
+  AMCanli.rpc("odeme_al",{p_masa:+no,p_kalemler:kalemler,p_yontem:yontem||null,p_kapat:true}).then(r=>{
+    secili.clear();
+    if(r&&r.kapandi){toast(r.tutar>0?`${tl(r.tutar)} ${r.yontem} · Masa ${no} hesabı kapandı`:`Masa ${no} hesabı kapandı`);sheetKapat();masaListesi()}
+    else toast(`${tl(r?r.tutar:0)} ${yontem} ile ödendi`);
+  }).catch(e=>toast(e.message)).then(()=>{islemde.delete(k);yukle();ciz()});
+}
 function ode(no,yontem,hepsi){
   const h=masaHesabi(no),sec=h.kal.filter(k=>!k.it.paid&&(hepsi||secili.has(k.key)));
   if(!sec.length){toast("Ödenecek kalem seçin");return}
+  if(CANLI){odeSunucu(no,sec.map(k=>({s:String(k.o.id),i:k.i})),yontem);return}
   const tutar=sec.reduce((s,k)=>s+k.tutar,0),keys=new Set(sec.map(k=>k.key));
   siparisDegistir(os=>os.forEach(o=>(o.items||[]).forEach((it,i)=>{if(keys.has(o.id+":"+i))it.paid=true})));
   AM.event("panel",no,"payment",`Masa ${no}: ${tl(tutar)} kasada ödendi (${yontem})`,{amount:tutar,mode:yontem,who:"Kasa"});
@@ -337,6 +348,7 @@ function ode(no,yontem,hepsi){
 function kapat(no,sessiz){
   const h=masaHesabi(no);if(!h.os.length)return;
   if(h.kal.some(k=>!k.it.paid)){toast("Önce kalan tutarı ödendi işaretleyin");return}
+  if(CANLI){odeSunucu(no,[],null);return}
   const ids=new Set(h.os.map(o=>o.id)),now=Date.now();
   siparisDegistir(os=>os.forEach(o=>{if(ids.has(o.id)){o.closed=true;o.closedAt=now}}));
   AM.event("panel",no,"closed",`Masa ${no} hesabı ödendi, adisyon kapandı (${tl(h.toplam)})`,{amount:h.toplam});

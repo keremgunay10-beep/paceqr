@@ -175,12 +175,14 @@ function urunFormu(x,varsayilanKat){
     if(kS!==""&&+kS>=0)veri.kcal=Math.round(+kS);else delete veri.kcal;
     if(!veri.ic)delete veri.ic;if(!veri.img)delete veri.img;
     const stY=stS===""?null:Math.round(+stS);
+    // Stok sayısı sunucunundur (SQL 13): yeni üründe ilk stok yazılır; var olan üründe değiştiyse sayım olarak stok_toplu ile
     if(yeni){veri.st=stY==null?0:stY;veri.r=0;veri.rc=0}
-    else if(stY!=null&&String(stY)!==String(st0==null?"":st0))veri.st=stY;
+    const stSay=!yeni&&stY!=null&&String(stY)!==String(st0==null?"":st0);
     btn.disabled=true;
     try{
       if(yeni)await sorgu(C.sb.from("menu_urunleri").insert({isletme_id:C.isletmeId,id:x.id,veri}));
       else await sorgu(C.sb.from("menu_urunleri").update({veri}).eq("isletme_id",C.isletmeId).eq("id",x.id));
+      if(stSay)await rpc("stok_toplu",{p_liste:[{id:+x.id,st:stY}],p_neden:"sayim",p_aciklama:"Ürün formundan"});
       if(yonetici()){
         if(mS!==""&&+mS!==m0){await sorgu(C.sb.from("urun_maliyetleri").upsert({isletme_id:C.isletmeId,urun_id:x.id,maliyet:Math.round(+mS*100)/100,guncelleme:new Date().toISOString()},{onConflict:"isletme_id,urun_id"}));if(P.maliyet)P.maliyet.set(x.id,Math.round(+mS*100)/100)}
         else if(mS===""&&m0!=null){await sorgu(C.sb.from("urun_maliyetleri").delete().eq("isletme_id",C.isletmeId).eq("urun_id",x.id));if(P.maliyet)P.maliyet.delete(x.id)}
