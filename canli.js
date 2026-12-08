@@ -176,6 +176,15 @@
     ["kalem_degistirilemez", "Sipariş kalemlerini (ürün, adet, fiyat) ve masayı yalnızca yönetici düzeltebilir."],
     ["durum_gecersiz", "Sipariş bu duruma getirilemez."],
     ["yetki_gecersiz", "Yetki tablosu kaydedilemedi. Sayfayı yenileyip tekrar deneyin."],
+    ["yedek_baska_isletme", "Bu yedek başka bir işletmeye ya da şubeye ait. Yalnızca bu şubeden indirilen yedek geri yüklenebilir."],
+    ["yedek_menu_bos", "Yedekte menü yok; menü geri yüklenemez."],
+    ["yedek_ayar_yok", "Bu yedekte işletme ayarları yok (eski biçim). Menü ve masalar geri yüklenebilir."],
+    ["yedek_maliyet_yok", "Bu yedekte ürün maliyetleri yok."],
+    ["yedek_masa_yok", "Bu yedekte masa listesi yok."],
+    ["yedek_kayit_yok", "Bu yedekte çalışan, maaş ya da gelir-gider kaydı yok."],
+    ["yedek_cok_buyuk", "Yedek dosyası çok büyük."],
+    ["bolum_secilmedi", "Geri yüklenecek en az bir bölüm seçin."],
+    ["yedek_gecersiz", "Yedek dosyası okunamadı ya da bozuk. PaceQR panelinden indirilen dosyayı seçin."],
     ["Invalid login credentials", "E-posta ya da şifre hatalı."],
     ["Email not confirmed", "E-posta adresiniz henüz onaylanmamış. Gelen kutunuzdaki bağlantıya tıklayın."],
     ["User already registered", "Bu e-postayla zaten bir hesap var. Giriş yapın ya da şifrenizi sıfırlayın."],
@@ -277,8 +286,10 @@
     AM.onChange = function (fn) { dinleyiciler.push(fn); };
     AM.init = function () { /* canlı modda örnek veri yazılmaz; menü Supabase'ten gelir */ };
     C.yenile = yenile;
-    // Yedek (yalnızca personel): işletmenin tüm verisini tek bir dosya olarak indirir
-    C.yedekIndir = function () {
+    // Yedek (yalnızca personel): işletmenin verisi tek bir dosyada. Yönetici dosyası ayarları, maliyetleri,
+    // çalışanları ve gelir-gideri de içerir (diğer roller bu tabloları okuyamaz, boş geçilir).
+    // Panel > Ayarlar > "Yedekten geri yükle" bu dosyayı aynı şubeye geri yükler (SQL 12).
+    C.yedekVerisi = function () {
       function hepsi(T, sira) {
         var sonuc = [];
         function sayfa(i) {
@@ -290,16 +301,32 @@
         }
         return sayfa(0);
       }
+      function belki(T, sira) { return hepsi(T, sira).catch(function () { return null; }); }
       return hazir.then(function () {
-        return Promise.all([hepsi("menu_urunleri", "id"), hepsi("masalar", "no"), hepsi("siparisler", "id"), hepsi("olaylar", "id")]);
+        return Promise.all([hepsi("menu_urunleri", "id"), hepsi("masalar", "no"), hepsi("siparisler", "id"), hepsi("olaylar", "id"),
+          sb.from("isletmeler").select("id,slug,ad,alt_baslik,kategoriler,google_place_id,ayarlar,saat_dilimi").eq("id", isletmeId).maybeSingle()
+            .then(function (r) { return r.error ? null : r.data; }),
+          belki("urun_maliyetleri", "urun_id"), belki("calisanlar", "id"), belki("maas_odemeleri", "id"), belki("finans_kayitlari", "id")]);
       }).then(function (r) {
-        var veri = { uygulama: "PaceQR", tarih: new Date().toISOString(), isletme_id: isletmeId, isletme: AM.VENUE,
+        var veri = { uygulama: "PaceQR", surum: 2, tarih: new Date().toISOString(), isletme_id: isletmeId, isletme: AM.VENUE,
+          isletme_kaydi: r[4] || undefined,
           menu_urunleri: r[0], masalar: r[1], siparisler: r[2], olaylar: r[3] };
+        if (C.rol === "yonetici") {
+          if (r[5]) veri.urun_maliyetleri = r[5];
+          if (r[6]) veri.calisanlar = r[6];
+          if (r[7]) veri.maas_odemeleri = r[7];
+          if (r[8]) veri.finans_kayitlari = r[8];
+        }
+        return veri;
+      });
+    };
+    C.yedekIndir = function (onEk) {
+      return C.yedekVerisi().then(function (veri) {
         var a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([JSON.stringify(veri, null, 1)], { type: "application/json" }));
-        a.download = "paceqr-yedek-" + new Date().toISOString().slice(0, 10) + ".json";
+        a.download = "paceqr-yedek-" + (onEk ? onEk + "-" : "") + new Date().toISOString().slice(0, 10) + ".json";
         document.body.appendChild(a); a.click(); a.remove();
-        return { menu: r[0].length, masa: r[1].length, siparis: r[2].length, olay: r[3].length };
+        return { menu: veri.menu_urunleri.length, masa: veri.masalar.length, siparis: veri.siparisler.length, olay: veri.olaylar.length };
       });
     };
     // Yemek resmi yükleme (yalnızca personel): Supabase Storage "menu-resimleri" kovası
