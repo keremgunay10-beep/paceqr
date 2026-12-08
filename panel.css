@@ -98,6 +98,23 @@ input[type=color]{width:46px;height:40px;padding:3px;border:1px solid var(--line
 .isletme-kutu .logo img{width:100%;height:100%;object-fit:cover}
 .isletme-kutu b{display:block;font-size:14px;line-height:1.25;color:#fff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .isletme-kutu small{display:block;font-size:12px;color:var(--cmut)}
+button.isletme-kutu{width:calc(100% - 8px);font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s}
+button.isletme-kutu:hover:not(:disabled){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14)}
+button.isletme-kutu:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.isletme-kutu:disabled{cursor:default;opacity:1}
+.isletme-kutu .degis{width:18px;height:18px;flex:none;color:var(--cmut)}
+/* şube seçimi */
+.sube-liste{display:flex;flex-direction:column;gap:8px;margin-bottom:4px}
+.sube-sec{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.sube-sec:hover:not(:disabled){border-color:var(--nar);background:#fffaf7}
+.sube-sec:focus-visible{outline:2px solid var(--nar);outline-offset:2px}
+.sube-sec.on{border-color:var(--nar);box-shadow:0 0 0 3px var(--narA)}
+.sube-sec:disabled{opacity:.6;cursor:progress}
+.sube-sec .logo{width:36px;height:36px;border-radius:9px;background:var(--esp);color:#fff;display:grid;place-items:center;font-weight:800;flex:none}
+.sube-sec .ad{flex:1;min-width:0}.sube-sec .ad b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sube-sec .ad small{display:block;color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sube-sec .ok-ikon{width:18px;height:18px;color:var(--mut);flex:none}
+.tablo tr.secili td{background:#fffaf7}
 .nav{display:flex;flex-direction:column;gap:1px}
 .nav h6{margin:14px 10px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#9c8b7e}
 .nav a{display:flex;align-items:center;gap:11px;padding:8px 10px;border-radius:8px;color:#e6dacd;font-weight:500;font-size:14px;text-decoration:none!important;position:relative}

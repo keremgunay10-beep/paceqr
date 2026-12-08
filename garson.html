@@ -30,6 +30,8 @@ header small{display:block;color:var(--mute);font-size:12px}
 .ekran-menu{position:absolute;right:12px;top:52px;background:var(--kart);border:1px solid var(--line);display:flex;flex-direction:column;min-width:220px;box-shadow:0 8px 24px rgba(0,0,0,.12)}
 .ekran-menu a,.ekran-menu button{display:block;padding:12px 14px;text-decoration:none;border:0;border-bottom:1px solid var(--line);text-align:left;min-height:0;font-size:14px;background:transparent}
 .ekran-menu :last-child{border-bottom:0}
+.ekran-menu .menu-bas{padding:10px 14px 8px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);letter-spacing:.04em}
+.ekran-menu .menu-bas b{display:block;font-size:14px;color:var(--ink);letter-spacing:0;margin-top:2px}
 .ozet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .ozet button{border:0;border-right:1px solid var(--line);min-height:54px;padding:6px 8px;text-align:left;display:flex;flex-direction:column;justify-content:center;background:transparent}
 .ozet button:last-child{border-right:0}
@@ -143,8 +145,8 @@ main{padding:12px 12px 70px;max-width:1180px;margin:0 auto}
 <main id="icerik"><p class="bos">Yükleniyor…</p></main>
 <div id="sheet" hidden><div id="sheetIc" role="dialog" aria-modal="true" aria-labelledby="sheetBaslik"></div></div>
 <div id="toast" role="status" hidden></div>
-<script src="ayarlar.js?v=20261208e"></script>
-<script src="canli.js?v=20261208e" data-rol="personel"></script>
+<script src="ayarlar.js?v=20261208f"></script>
+<script src="canli.js?v=20261208f" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -531,8 +533,17 @@ $("temaBtn").onclick=()=>{tema=tema==="koyu"?"acik":"koyu";yerelYaz("paceqr.gars
 temaUygula();
 if(CANLI&&AMCanli.sb){$("cikisBtn").hidden=false;$("cikisBtn").onclick=()=>{AMCanli.sb.auth.signOut().then(()=>location.reload())}}
 
+// Birden çok şubede çalışan kişi: "Ekranlar" menüsünde şube geçişi (bu cihazın şubesi değişir)
+function subeMenusu(){
+  const C=window.AMCanli;if(!C||!C.subeler||C.subeler.length<2||$("subeBas"))return;
+  const m=$("ekranMenu"),f=document.createDocumentFragment(),h=document.createElement("div");
+  h.id="subeBas";h.className="menu-bas";h.innerHTML=`ŞUBE<b>${esc(AM.VENUE||"")}</b>`;f.appendChild(h);
+  C.subeler.filter(x=>x.id!==C.isletmeId).forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x.ad+" şubesine geç";
+    b.onclick=()=>{b.disabled=true;toast(x.ad+" açılıyor…");C.subeSec(x.id).catch(e=>{b.disabled=false;toast(e.message)})};f.appendChild(b)});
+  m.insertBefore(f,m.firstChild);
+}
 AM.onChange(k=>{
-  const ilkYukleme=k==="ilk";if(ilkYukleme)hazir=true;
+  const ilkYukleme=k==="ilk";if(ilkYukleme){hazir=true;subeMenusu()}
   yukle();
   // Yeni çağrı ve yeni hazır sipariş: ses + titreşim (ilk yüklemedekiler sessiz)
   const c=cagrilar(),sv=servisler(),on=onaylar();
