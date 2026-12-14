@@ -345,7 +345,7 @@ const callHtml=e=>`<div class="call"><h3>Masa ${esc(e.table)} ${e.online?"online
 const YONTEM=["Nakit","Kart","Yemek kartı"];
 function renderBills(){const bs=openBills(),cs=calls(),bt=new Set(bs.map(b=>String(b.t)));$("n-bill").textContent=bs.length;
  const lone=cs.filter(e=>!bt.has(String(e.table))).map(callHtml).join("");
- $("c-bill").innerHTML=lone+(bs.length?bs.map(b=>`<div class="bl"><h3>Masa ${esc(b.t)}<span>açılış ${hm(b.since)}</span></h3>${cs.filter(e=>String(e.table)===String(b.t)).map(callHtml).join("")}<ul>${b.its.map(x=>`<li class="${x.it.paid?"pd2":""}"><span>${x.it.q} × ${esc(P(x.it.id).n)}</span><span>${tl(fp(x.it)*x.it.q)}</span></li>`).join("")}</ul>
+ $("c-bill").innerHTML=lone+(bs.length?bs.map(b=>`<div class="bl"><h3>Masa ${esc(b.t)}<span>açılış ${hm(b.since)}</span></h3>${cs.filter(e=>String(e.table)===String(b.t)).map(callHtml).join("")}<ul>${b.its.map(x=>`<li class="${x.it.paid?"pd2":""}"><span>${x.it.q} × ${esc(P(x.it.id).n)}${secY(x.it)?` <small class="muted">(${esc(secY(x.it))})</small>`:""}</span><span>${tl(fp(x.it)*x.it.q)}</span></li>`).join("")}</ul>
  <div class="tt"><span>Toplam</span><b>${tl(b.total)}</b></div>${b.paid?`<div class="tt" style="border:0"><span>Ödenen</span><span>${tl(b.paid)}</span></div>`:""}<div class="tt" style="border:0"><span>Kalan</span><b>${tl(b.rest)}</b></div>
  ${!yetki("odeme")?`<p class="muted" style="margin:8px 0 0;font-size:14px">Adisyonu kasa ya da garson kapatır.</p>`:b.rest>0?`<div class="yt"><span>Kalan ${tl(b.rest)} kasada ödendi:</span>${YONTEM.map(y=>`<button data-close-bill="${esc(b.t)}" data-mode="${y}">${y}</button>`).join("")}</div>`:`<button data-close-bill="${esc(b.t)}">Adisyonu kapat</button>`}</div>`).join(""):(lone?"":`<div class="empty" style="min-height:120px">Ödenmemiş adisyon yok</div>`))}
 function closeBill(t,mode,btn){load();const b=tableBill(t);if(!b.os.length)return;
@@ -366,9 +366,10 @@ function renderHead(){
  const a=avgPrep();$("sAvg").textContent=a==null?"–":a+" dk";
 }
 function renderAgg(){
- const m={};S.orders.filter(o=>o.status==="new"||o.status==="prep").forEach(o=>vis(o).forEach(it=>{if(!it.done)m[it.id]=(m[it.id]||0)+it.q}));
+ const m={};S.orders.filter(o=>o.status==="new"||o.status==="prep").forEach(o=>vis(o).forEach(it=>{if(!it.done){const ad=P(it.id).n+(secY(it)?" ("+secY(it)+")":"");m[ad]=(m[ad]||0)+it.q}}));
+ // Seçenekli ürünler (ör. Orta, Duble) ayrı sayılır: hazırlayan kişi hangi çeşitten kaç tane olduğunu görür
  const a=Object.entries(m).sort((x,y)=>y[1]-x[1]);
- $("agg").innerHTML=a.length?a.map(([id,q])=>`<span>${esc(P(+id).n)} <b>× ${q}</b></span>`).join(""):`<span class="muted" style="background:none">Hazırlanacak kalem yok</span>`;
+ $("agg").innerHTML=a.length?a.map(([ad,q])=>`<span>${esc(ad)} <b>× ${q}</b></span>`).join(""):`<span class="muted" style="background:none">Hazırlanacak kalem yok</span>`;
 }
 function renderHist(){
  const d=dayStart(),c=completedToday().sort((a,b)=>b.readyAt-a.readyAt),a=avgPrep();
