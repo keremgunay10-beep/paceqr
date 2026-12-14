@@ -386,9 +386,9 @@ const NAV=[
  {grup:"Finans ve analiz",s:["finans","raporlar","doluluk","hizmet"]},
  {grup:"Ekip",s:["calisanlar","kullanicilar"]},
  {grup:"İşletme",s:["subeler","masalar","ayarlar","denetim"]},
- {grup:"Hesap",s:["hesap","platform"]}
+ {grup:"Hesap",s:["hesap"]}
 ];
-function izinli(ad){const s=P.sayfalar[ad];if(!s)return false;if(ad==="platform")return P.platform;return !s.roller||s.roller.includes(C.rol)||(!!s.yetki&&yetki(s.yetki))}
+function izinli(ad){const s=P.sayfalar[ad];if(!s)return false;return !s.roller||s.roller.includes(C.rol)||(!!s.yetki&&yetki(s.yetki))}
 function hashSayfa(){const h=(location.hash||"").slice(1).split("?")[0];return P.sayfalar[h]?h:"ana"}
 function navCiz(){
   const n=$("nav");if(!n)return;
@@ -396,7 +396,7 @@ function navCiz(){
   const rozet={salon:cg+on,siparisler:yeni+hazirS+on};
   n.innerHTML=NAV.map(g=>{const s=g.s.filter(izinli);if(!s.length)return "";
     return (g.grup?`<h6>${esc(g.grup)}</h6>`:"")+s.map(a=>{const x=P.sayfalar[a];return `<a href="#${a}" class="${P.aktif===a?"on":""}" ${P.aktif===a?'aria-current="page"':""}>${ik(x.ikon)}<span>${esc(x.baslik)}</span>${rozet[a]?`<span class="say">${rozet[a]}</span>`:""}</a>`}).join("")}).join("")+
-   `<h6>Ekranlar</h6><a href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}<span>Mutfak ekranı</span>${ik("dis","dis")}</a><a href="garson.html" target="_blank" rel="noopener">${ik("garson")}<span>Garson ve kasa</span>${ik("dis","dis")}</a><a href="${esc(menuAdres(true))}" target="_blank" rel="noopener">${ik("telefon")}<span>Müşteri menüsü</span>${ik("dis","dis")}</a><a href="index.html" target="_blank" rel="noopener">${ik("site")}<span>Tanıtım sitesi</span>${ik("dis","dis")}</a>`;
+   `<h6>Ekranlar</h6>${P.platform?`<a href="platform.html" target="_blank" rel="noopener">${ik("platform")}<span>PaceQR yönetimi</span>${ik("dis","dis")}</a>`:""}<a href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}<span>Mutfak ekranı</span>${ik("dis","dis")}</a><a href="garson.html" target="_blank" rel="noopener">${ik("garson")}<span>Garson ve kasa</span>${ik("dis","dis")}</a><a href="${esc(menuAdres(true))}" target="_blank" rel="noopener">${ik("telefon")}<span>Müşteri menüsü</span>${ik("dis","dis")}</a><a href="index.html" target="_blank" rel="noopener">${ik("site")}<span>Tanıtım sitesi</span>${ik("dis","dis")}</a>`;
   const ib=$("isletmeKutu");if(ib){const a=ayar(),ad=AM.VENUE||"İşletme",d=subeDegisir(),n=P.subeler.length;
     const h=`<span class="logo" style="${a.renk?`background:${esc(a.renk)}`:""}">${a.logo?`<img src="${esc(a.logo)}" alt="">`:esc(ad.trim().charAt(0).toLocaleUpperCase("tr"))}</span><span style="min-width:0;flex:1"><b>${esc(ad)}</b><small>${esc(ROLLER[C.rol]||C.rol||"")}${n>1?` · ${n} şube`:P.abonelik?" · "+esc(planAd(P.abonelik.plan)):""}</small></span>${d?ik("degis","degis"):""}`;
     if(ib.dataset.h!==h+d){ib.dataset.h=h+d;ib.innerHTML=h;ib.disabled=!d;ib.title=d?(n>1?"Şube değiştir":"Şubeler"):"";ib.setAttribute("aria-label",d?`${ad}, şube değiştir`:ad)}}
@@ -471,7 +471,8 @@ const EYLEM={
  kapat:()=>modalKapat(),cekmeceKapat:()=>cekmeceKapat(),
  menuAc:()=>{$("yan").classList.add("acik");$("perde").hidden=false},menuKapat:()=>{$("yan").classList.remove("acik");$("perde").hidden=true},
  cikis:()=>onay("Çıkış yapılsın mı?","Bu cihazda panelden çıkış yapılır.","Çıkış yap",async()=>{await C.sb.auth.signOut();location.replace(PANEL_URL)},false),
- git:el=>git(el.dataset.s)
+ git:el=>git(el.dataset.s),
+ duyuruGizle:el=>{const g=gizliDuyurular().concat(el.dataset.id).slice(-50);try{localStorage.setItem(DUYURU_GIZLI,JSON.stringify(g))}catch(e){}const s=el.closest(".uyari-serit");if(s)s.remove()}
 };
 const DEGIS={},YAZ={},DINLE=[];
 document.addEventListener("click",e=>{const el=e.target.closest("[data-e]");if(!el)return;const f=EYLEM[el.dataset.e];if(f){e.preventDefault();try{f(el,e)}catch(er){hataGoster(er)}}});
@@ -525,12 +526,21 @@ function bugunOzet(){
   return {siparis:bug.filter(o=>o.status!=="cancelled").length,ciro,odeme,hz:hz.length?hz.reduce((a,b)=>a+b,0)/hz.length:null,
     teslim:bug.filter(o=>o.status==="served").length};
 }
+// PaceQR ekibinin duyuruları (yönetim panelinden): ana sayfada şerit, her cihazda kapatılana kadar
+const DUYURU_GIZLI="paceqr.duyuru.gizli";
+const gizliDuyurular=()=>{try{return JSON.parse(localStorage.getItem(DUYURU_GIZLI)||"[]")}catch(e){return []}};
+async function duyuruYukle(){try{P.duyurular=(await rpc("duyurularim"))||[]}catch(e){P.duyurular=P.duyurular||[]}}
+function duyuruSeritleri(){
+  const g=gizliDuyurular();
+  return (P.duyurular||[]).filter(d=>!g.includes(d.id)).map(d=>`<div class="uyari-serit ${d.tur==="kritik"?"nar":d.tur==="uyari"?"":"bilgi"}" role="status">${ik(d.tur==="bilgi"?"bilgi":"uyari")}<span><b>${esc(d.baslik)}</b> ${esc(d.metin)}<br><small class="not">PaceQR ekibinden · ${tarih(new Date(d.baslangic))}</small></span><button class="btn kucuk ince" data-e="duyuruGizle" data-id="${esc(d.id)}">Kapat</button></div>`).join("");
+}
 function abonelikSeridi(){
   const a=P.abonelik;if(!a||!yonetici())return "";
   if(a.durum==="deneme"&&a.deneme_bitis){const g=Math.ceil((yerel(a.deneme_bitis)-new Date())/864e5);
     return `<div class="uyari-serit ${g<=7?"":"bilgi"}">${ik("bilgi")}<span><b>${esc(planAd(a.plan))} deneme sürümü:</b> ${g>0?`${g} gün kaldı (${tarih(yerel(a.deneme_bitis))})`:"deneme süresi doldu"}. Plan seçmek için PaceQR ekibine talep gönderin.</span><a class="btn kucuk" href="#hesap">Planları gör</a></div>`}
   if(a.durum==="pilot")return `<div class="uyari-serit bilgi">${ik("bilgi")}<span><b>Pilot işletme:</b> tüm özellikler açık, ücret alınmıyor. Geri bildiriminizle PaceQR'ı birlikte geliştiriyoruz.</span><a class="btn kucuk" href="#hesap">Abonelik</a></div>`;
-  if(a.durum==="gecikmede"||a.durum==="askida")return `<div class="uyari-serit nar">${ik("uyari")}<span><b>Abonelik ${a.durum==="gecikmede"?"ödemesi gecikti":"askıda"}.</b> Hizmetin kesintisiz sürmesi için PaceQR ekibiyle iletişime geçin.</span><a class="btn kucuk" href="#hesap">Abonelik</a></div>`;
+  if(a.durum==="askida")return `<div class="uyari-serit nar">${ik("uyari")}<span><b>PaceQR aboneliğiniz askıda.</b> Müşteriler QR menüden sipariş veremiyor, yeni sipariş girilemiyor. Panel ve kayıtlarınız açık. Yeniden açmak için PaceQR ekibiyle iletişime geçin.</span><a class="btn kucuk" href="#hesap">Abonelik</a></div>`;
+  if(a.durum==="gecikmede")return `<div class="uyari-serit nar">${ik("uyari")}<span><b>Abonelik ödemesi gecikti.</b> Hizmetin kesintisiz sürmesi için PaceQR ekibiyle iletişime geçin.</span><a class="btn kucuk" href="#hesap">Abonelik</a></div>`;
   return "";
 }
 function onayDugmeleri(o){return onaylayabilir()?`<button class="btn kucuk ana" data-e="sipOnayla" data-id="${esc(o.id)}">Onayla</button><button class="btn kucuk" data-e="sipReddet" data-id="${esc(o.id)}">Reddet</button>`:""}
@@ -583,7 +593,7 @@ sayfa("ana",{baslik:"Ana sayfa",ikon:"ana",
   return `<div class="karsilama"><div><h2>${selam()}${ad?", "+esc(ad):""}</h2><p>${esc(AM.VENUE||"")} · ${GUNLER[new Date().getDay()]} ${new Date().getDate()} ${AYLAR[new Date().getMonth()]} · İşletmenizin şu anki durumu aşağıda, her değişiklik anında yansır.</p></div>
    <div class="btn-grup"><a class="btn" href="garson.html" target="_blank" rel="noopener">${ik("garson")}Garson ekranı</a><a class="btn koyu" href="mutfak.html" target="_blank" rel="noopener">${ik("mutfak")}Mutfak ekranı</a></div></div>
    ${sessionStorage.getItem("paceqr.yeniIsletme")?`<div class="uyari-serit bilgi">${ik("bilgi")}<span><b>İşletmeniz hazır!</b> Sırayla: <a href="#ayarlar">logo ve renk</a> → <a href="#menu">menü ve fiyatlar</a> → <a href="#masalar">QR kodları yazdırın</a> → <a href="#kullanicilar">personeli davet edin</a>.</span><button class="btn kucuk" data-e="yeniKapat">Tamam</button></div>`:""}
-   ${abonelikSeridi()}
+   ${abonelikSeridi()}${duyuruSeritleri()}
    <div class="izgara i4">
     <a class="stat" href="#salon"><span class="et">${ik("salon")}Dolu masa</span><span class="deger">${acikMasa.size}<span class="not" style="font-size:15px;font-weight:600"> / ${ml.length||"—"}</span></span><span class="alt">${telefon?telefon+" telefon bağlı":"Şu an bağlı telefon yok"}</span></a>
     <a class="stat" href="#siparisler"><span class="et">${ik("siparis")}Bekleyen sipariş</span><span class="deger">${bekleyen}</span><span class="alt">${onayS?`${onayS} sipariş garson onayı bekliyor`:hazirS?`${hazirS} sipariş hazır, servis bekliyor`:"Servis bekleyen sipariş yok"}</span></a>
@@ -841,13 +851,14 @@ function baslat(){
 }
 async function acilis(){
   try{const u=await C.sb.auth.getUser();P.kullanici=u.data&&u.data.user}catch(e){}
-  try{P.platform=!!(await rpc("platform_mi"))}catch(e){P.platform=false}
-  await Promise.all([abonelikYukle(),subelerYukle()]);
+  try{P.platform=!!(await rpc("platform_uyesi"))}catch(e){try{P.platform=!!(await rpc("platform_mi"))}catch(e2){P.platform=false}}
+  await Promise.all([abonelikYukle(),subelerYukle(),duyuruYukle()]);
   iskelet();P.hazir=true;
   if(TOKEN_HASH)history.replaceState(null,"",location.pathname+location.search+"#ana");
   git(hashSayfa());
   setInterval(()=>{canliRozet();if(P.aktif==="ana"||P.aktif==="salon")cizPlanla(0)},30000);
   setInterval(canliRozet,4000);
+  setInterval(()=>{if(!document.hidden)duyuruYukle().then(()=>{if(P.aktif==="ana")cizPlanla(0)})},5*60e3);
   if(KURTARMA)setTimeout(()=>yeniSifreModal(true),300);
   if(P.yeniSube&&P.yeniSube.length)setTimeout(()=>bildir(`${P.yeniSube.join(", ")} şubesine eklendiniz. Şube değiştirmek için sol üstteki işletme adına dokunun.`),600);
 }

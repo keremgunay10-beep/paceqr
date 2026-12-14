@@ -135,6 +135,7 @@ window.PQ_SEC = function (it, urun) {
     ["stok_yetersiz", "Bir ürün az önce tükendi, sipariş alınamadı. Lütfen sepeti kontrol edin."],
     ["masa_oturumu_kapali", "Bu masanın hesabı kapandı. Yeni sipariş için masadaki QR'ı tekrar okutun (ya da sayfayı yenileyin)."],
     ["masa_siparise_kapali", "Bu masa şu an siparişe kapalı. Lütfen garsondan yardım isteyin."],
+    ["isletme_askida", "PaceQR aboneliği askıda olduğu için yeni sipariş alınamıyor. PaceQR ekibiyle iletişime geçin."],
     ["adisyon_kapali", "Bu masanın hesabı kapanmış."],
     ["cok_hizli", "Çok kısa sürede çok fazla istek gönderildi. Lütfen bir dakika sonra tekrar deneyin."],
     ["adet_gecersiz", "Sepetteki adetleri kontrol edin."],
@@ -626,6 +627,8 @@ window.PQ_SEC = function (it, urun) {
         ? "Bu QR kod geçersiz. Lütfen masadaki QR'ı yeniden okutun ya da garsondan yardım isteyin. (QR-1: bağlantıda masa ya da anahtar yok)"
         : m.indexOf("masa_anahtari_gecersiz") >= 0
         ? "Bu QR kod geçersiz. Lütfen masadaki QR'ı yeniden okutun ya da garsondan yardım isteyin. (QR-2: masa anahtarı eşleşmedi)"
+        : m.indexOf("isletme_askida") >= 0
+        ? "Bu işletmede QR menüden sipariş şu an kapalı. Lütfen garsondan yardım isteyin. (A-1)"
         : "Sunucuya bağlanılamadı. İnternet bağlantınızı kontrol edip sayfayı yenileyin. (S-1: " + m.slice(0, 80) + ")");
     });
   };

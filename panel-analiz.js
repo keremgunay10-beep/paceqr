@@ -1,5 +1,5 @@
 // PaceQR · İşletme paneli · finans ve analiz sayfaları
-// Gelir-gider, satış raporları, doluluk analizi, hizmet hızı, çalışanlar ve maaşlar, hesap ve abonelik, platform yönetimi.
+// Gelir-gider, satış raporları, doluluk analizi, hizmet hızı, çalışanlar ve maaşlar, hesap ve abonelik.
 // panel.js ve panel-yonetim.js'ten sonra yüklenir.
 "use strict";
 
@@ -566,71 +566,4 @@ EYLEM.planTalep=el=>{
   m.querySelector("#ptB").onclick=async e=>{e.target.disabled=true;try{await rpc("plan_talebi",{p_plan:p.kod,p_aciklama:m.querySelector("#ptA").value.trim()});modalKapat();bildir("Talebiniz PaceQR ekibine iletildi");await hesapYukle();ciz(true)}catch(er){e.target.disabled=false;m.querySelector("#ptH").textContent=er.message}};
 };
 
-// =====================================================================
-// PLATFORM YÖNETİMİ (yalnızca PaceQR ekibi)
-// =====================================================================
-P.pf={liste:null,talep:null,odeme:null,ara:""};
-async function platformYukle(){
-  try{const [l,t,o]=await Promise.all([rpc("platform_isletmeler"),sorgu(C.sb.from("abonelik_talepleri").select("*").order("olusturma",{ascending:false}).limit(200)),sorgu(C.sb.from("abonelik_odemeleri").select("*").order("tarih",{ascending:false}).limit(500)),
-      P.planlar&&P.planlar.length?null:sorgu(C.sb.from("planlar").select("*").order("sira")).then(p=>{P.planlar=p||[]})]);
-    P.pf.liste=l||[];P.pf.talep=t||[];P.pf.odeme=o||[]}
-  catch(e){hataGoster(e);P.pf.liste=P.pf.liste||[];P.pf.talep=P.pf.talep||[];P.pf.odeme=P.pf.odeme||[]}
-}
-sayfa("platform",{baslik:"Platform yönetimi",ikon:"platform",
- yukle:platformYukle,
- ciz:()=>{
-  const F=P.pf;if(!F.liste)return yukleniyor();
-  const l=F.liste,ara=F.ara.trim().toLocaleLowerCase("tr"),gor=l.filter(i=>!ara||((i.ad||"")+" "+(i.slug||"")+" "+(i.yonetici_eposta||"")).toLocaleLowerCase("tr").includes(ara));
-  const say2=d=>l.filter(i=>i.durum===d).length,mrr=topla(l.filter(i=>i.durum==="aktif"),"aylik_ucret");
-  const yakin=l.filter(i=>i.durum==="deneme"&&i.deneme_bitis&&(yerel(i.deneme_bitis)-new Date())/864e5<=7).length,bekleyen=F.talep.filter(t=>t.durum==="yeni").length;
-  const isAd=id=>(l.find(i=>i.id===id)||{}).ad||"—";
-  return `<div class="sayfa-bas"><div><h2>Platform yönetimi</h2><p>PaceQR'ı kullanan tüm işletmeler, abonelikleri ve plan talepleri. Bu sayfayı yalnızca PaceQR ekibi görür. Ödeme kayıtları kayıt defteridir; buradan para çekilmez.</p></div><button class="btn ince ikon" data-e="pfYenile" aria-label="Yenile">${ik("yenile")}</button></div>
-   <div class="izgara i4">
-    <div class="stat"><span class="et">${ik("platform")}İşletme</span><span class="deger">${l.length}</span><span class="alt">${say2("pilot")} pilot · ${say2("deneme")} deneme</span></div>
-    <div class="stat"><span class="et">${ik("tik")}Aktif abonelik</span><span class="deger">${say2("aktif")}</span><span class="alt">${say2("gecikmede")+say2("askida")?`${say2("gecikmede")} gecikmede · ${say2("askida")} askıda`:"Gecikme yok"}</span></div>
-    <div class="stat"><span class="et">${ik("finans")}Aylık tekrarlayan gelir</span><span class="deger">${tl(mrr)}</span><span class="alt">Aktif aboneliklerin aylık ücreti</span></div>
-    <div class="stat"><span class="et">${ik("posta")}Bekleyen talep</span><span class="deger">${bekleyen}</span><span class="alt">${yakin?`${yakin} işletmenin denemesi 7 gün içinde bitiyor`:"Yakında biten deneme yok"}</span></div></div>
-   <div class="bosluk"></div>
-   <div class="kart sifir"><div class="kart-bas"><div><h3>İşletmeler</h3><p>${l.length} işletme</p></div><input type="search" placeholder="İşletme, bağlantı adı ya da e-posta ara" value="${esc(F.ara)}" data-i="pfAra" style="max-width:280px" aria-label="İşletmelerde ara"></div>
-    <div class="tablo-kap" id="pfTablo">${pfTablo(gor)}</div></div>
-   <div class="bosluk"></div>
-   <div class="izgara i2">
-    <div class="kart sifir"><div class="kart-bas"><div><h3>Plan talepleri</h3><p>${bekleyen} yeni</p></div></div>
-     ${F.talep.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>Tarih</th><th>İşletme</th><th>İstenen</th><th>Not</th><th>Durum</th></tr></thead><tbody>${F.talep.map(t=>`<tr><td class="sik">${tarihSaat(t.olusturma)}</td><td><b>${esc(isAd(t.isletme_id))}</b></td><td>${esc(planAd(t.istenen_plan))}</td><td class="not">${esc(t.aciklama||"")}</td><td><select data-d="pfTalep" data-id="${esc(t.id)}" style="width:auto">${Object.entries(TALEP).map(([k,v])=>`<option value="${k}" ${t.durum===k?"selected":""}>${v[0]}</option>`).join("")}</select></td></tr>`).join("")}</tbody></table></div>`:bosDurum("posta","Talep yok","")}</div>
-    <div class="kart sifir"><div class="kart-bas"><div><h3>Son abonelik ödemeleri</h3><p>Elle girilen kayıtlar</p></div></div>
-     ${F.odeme.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>Tarih</th><th>İşletme</th><th>Dönem</th><th>Durum</th><th class="s">Tutar</th></tr></thead><tbody>${F.odeme.slice(0,30).map(o=>{const d=ABO_ODEME[o.durum]||[o.durum,""];return `<tr><td class="sik">${tarih(yerel(o.tarih))}</td><td>${esc(isAd(o.isletme_id))}</td><td>${esc(o.donem||"—")}</td><td><span class="rozet ${d[1]}">${d[0]}</span></td><td class="s">${tl(o.tutar)}</td></tr>`}).join("")}</tbody></table></div>`:bosDurum("odeme","Ödeme kaydı yok","")}</div></div>`;
- }});
-function pfTablo(gor){
-  if(!gor.length)return bosDurum("ara","İşletme bulunamadı","");
-  return `<table class="tablo"><thead><tr><th>İşletme</th><th>Yönetici</th><th>Plan</th><th>Durum</th><th>Bitiş</th><th class="s">Aylık</th><th class="s">Masa</th><th class="s">Personel</th><th class="s">Sipariş (30 gün)</th><th>Son sipariş</th><th></th></tr></thead><tbody>${gor.map(i=>{const d=AB_DURUM[i.durum]||[i.durum||"Yok",""];const bit=i.durum==="deneme"?i.deneme_bitis:i.donem_bitis;
-    return `<tr><td><b>${esc(i.ad)}</b><span class="alt">${esc(i.slug)} · ${tarih(i.olusturma)}</span></td><td class="not">${esc(i.yonetici_eposta||"—")}</td><td>${esc(planAd(i.plan))}</td><td><span class="rozet ${d[1]}">${esc(d[0])}</span>${i.bekleyen_talep?` <span class="rozet nar">${i.bekleyen_talep} talep</span>`:""}</td>
-     <td class="sik">${bit?tarih(yerel(bit)):"—"}</td><td class="s sik">${i.aylik_ucret!=null?tl(i.aylik_ucret):"—"}</td><td class="s">${i.masa}</td><td class="s">${i.personel}</td><td class="s">${say(i.siparis_30g)}</td><td class="sik">${i.son_siparis?once(Date.parse(i.son_siparis)):"—"}</td>
-     <td class="s"><button class="btn kucuk" data-e="pfDuzen" data-id="${esc(i.id)}">Yönet</button></td></tr>`}).join("")}</tbody></table>`;
-}
-YAZ.pfAra=el=>{P.pf.ara=el.value;clearTimeout(P.pf.z);P.pf.z=setTimeout(()=>{const a=P.pf.ara.trim().toLocaleLowerCase("tr"),t=$("pfTablo");if(t)t.innerHTML=pfTablo(P.pf.liste.filter(i=>!a||((i.ad||"")+" "+(i.slug||"")+" "+(i.yonetici_eposta||"")).toLocaleLowerCase("tr").includes(a)))},150)};
-EYLEM.pfYenile=async()=>{await platformYukle();ciz(true)};
-DEGIS.pfTalep=async el=>{el.disabled=true;try{await sorgu(C.sb.from("abonelik_talepleri").update({durum:el.value}).eq("id",el.dataset.id));const t=P.pf.talep.find(x=>x.id===el.dataset.id);if(t)t.durum=el.value;bildir("Talep durumu güncellendi")}catch(e){hataGoster(e)}finally{el.disabled=false}};
-EYLEM.pfDuzen=el=>{
-  const i=(P.pf.liste||[]).find(x=>x.id===el.dataset.id);if(!i)return;const pl=P.planlar||[];
-  const od=(P.pf.odeme||[]).filter(o=>o.isletme_id===i.id);
-  const m=modal(`<h3>${esc(i.ad)} · abonelik</h3><p class="alt-yazi">${esc(i.slug)} · yönetici ${esc(i.yonetici_eposta||"—")} · ${i.masa} masa · son 30 günde ${say(i.siparis_30g)} sipariş</p>
-   <div class="form2"><div class="alan"><label class="et" for="pfP">Plan</label><select id="pfP">${pl.map(p=>`<option value="${esc(p.kod)}" ${i.plan===p.kod?"selected":""}>${esc(p.ad)}</option>`).join("")}</select></div>
-    <div class="alan"><label class="et" for="pfD">Durum</label><select id="pfD">${Object.entries(AB_DURUM).map(([k,v])=>`<option value="${k}" ${i.durum===k?"selected":""}>${v[0]}</option>`).join("")}</select></div></div>
-   <div class="form3"><div class="alan"><label class="et" for="pfDB">Deneme bitişi</label><input id="pfDB" type="date" value="${esc(i.deneme_bitis||"")}"></div>
-    <div class="alan"><label class="et" for="pfDo">Dönem sonu</label><input id="pfDo" type="date" value="${esc(i.donem_bitis||"")}"></div>
-    <div class="alan"><label class="et" for="pfU">Aylık ücret (₺)</label><input id="pfU" type="number" min="0" step="0.01" value="${esc(i.aylik_ucret==null?"":i.aylik_ucret)}" placeholder="Plan fiyatı"></div></div>
-   <div class="alan"><label class="et" for="pfN">Not</label><input id="pfN" maxlength="300" value="${esc(i.notlar||"")}"></div>
-   <div class="modal-alt"><button class="btn" data-e="kapat">Kapat</button><button class="btn ana" id="pfK">Aboneliği kaydet</button></div>
-   <hr class="ayrac"><h4 style="margin:0 0 8px">Ödeme kaydı ekle</h4><p class="ipucu" style="margin-top:0">Havale ya da fatura ile alınan ödemeyi kayda geçirmek içindir; bu ekrandan para çekilmez.</p>
-   <div class="form3"><div class="alan"><label class="et" for="poT">Tarih</label><input id="poT" type="date" value="${esc(ymd(new Date()))}"></div><div class="alan"><label class="et" for="poD">Dönem</label><input id="poD" type="month" value="${esc(buAy())}"></div><div class="alan"><label class="et" for="poU">Tutar (₺)</label><input id="poU" type="number" min="0" step="0.01" value="${esc(i.aylik_ucret==null?"":i.aylik_ucret)}"></div></div>
-   <div class="form3"><div class="alan"><label class="et" for="poS">Durum</label><select id="poS">${Object.entries(ABO_ODEME).map(([k,v])=>`<option value="${k}" ${k==="odendi"?"selected":""}>${v[0]}</option>`).join("")}</select></div><div class="alan"><label class="et" for="poY">Yöntem</label><select id="poY">${["Havale / EFT","Kart","Nakit","Diğer"].map(y=>`<option>${y}</option>`).join("")}</select></div><div class="alan"><label class="et" for="poB">Belge / fatura no</label><input id="poB" maxlength="60"></div></div>
-   <p class="hata-yazi" id="pfH"></p><div class="btn-grup"><button class="btn" id="poK">Ödeme kaydını ekle</button></div>
-   ${od.length?`<div class="tablo-kap" style="margin-top:12px"><table class="tablo"><thead><tr><th>Tarih</th><th>Dönem</th><th>Durum</th><th class="s">Tutar</th></tr></thead><tbody>${od.map(o=>`<tr><td>${tarih(yerel(o.tarih))}</td><td>${esc(o.donem||"—")}</td><td>${(ABO_ODEME[o.durum]||[o.durum])[0]}</td><td class="s">${tl(o.tutar)}</td></tr>`).join("")}</tbody></table></div>`:""}`,{genis:true});
-  const q=x=>m.querySelector("#"+x),yaz=t=>{q("pfH").textContent=t||""};
-  q("pfK").onclick=async e=>{e.target.disabled=true;const u=q("pfU").value;
-    try{await sorgu(C.sb.from("abonelikler").upsert({isletme_id:i.id,plan:q("pfP").value,durum:q("pfD").value,deneme_bitis:q("pfDB").value||null,donem_bitis:q("pfDo").value||null,aylik_ucret:u===""?null:Math.round(+u*100)/100,notlar:q("pfN").value.trim()||null,guncelleme:new Date().toISOString()},{onConflict:"isletme_id"}));
-      modalKapat();bildir(`${i.ad}: abonelik kaydedildi`);await platformYukle();if(i.id===C.isletmeId)await abonelikYukle();ciz(true)}catch(er){e.target.disabled=false;yaz(er.message)}};
-  q("poK").onclick=async e=>{const u=+q("poU").value;if(!(u>=0)||q("poU").value===""){yaz("Tutarı yazın.");return}e.target.disabled=true;
-    try{await sorgu(C.sb.from("abonelik_odemeleri").insert({isletme_id:i.id,tarih:q("poT").value||ymd(new Date()),donem:q("poD").value||null,tutar:Math.round(u*100)/100,durum:q("poS").value,yontem:q("poY").value,belge_no:q("poB").value.trim()||null}));
-      modalKapat();bildir("Ödeme kaydı eklendi");await platformYukle();ciz(true)}catch(er){e.target.disabled=false;yaz(er.message)}};
-};
+// Platform yönetimi (tüm kafeler) ayrı sayfada: platform.html (şifre + e-posta kodu ile giriş, SQL 16).
