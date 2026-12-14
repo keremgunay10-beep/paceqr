@@ -1,0 +1,111 @@
+/* PaceQR · Yönetim paneli (platform.html) — panel.css'in üstüne gelen ekler.
+   Aynı marka: kağıt beyazı zemin, espresso kenar menü, nar kırmızısı vurgu. */
+
+/* ---------- marka etiketi ---------- */
+.pf-etiket{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:20px;background:rgba(191,58,43,.18);color:#f3b5aa;
+ font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;line-height:1.6;vertical-align:middle}
+.giris-sol>div:first-child{display:flex;align-items:center;gap:4px;position:relative;z-index:1}
+.giris-sol .pf-etiket{font-size:11.5px}
+
+/* ---------- giriş: kod adımı ---------- */
+.kod-giris{font-size:30px!important;font-weight:700;letter-spacing:.45em;text-align:center;font-variant-numeric:tabular-nums;min-height:60px!important;padding-left:calc(12px + .45em)!important}
+.kod-giris::placeholder{color:#cfc4b8;letter-spacing:.45em}
+.kod-alt{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px}
+.kod-alt .btn{color:var(--mut)}
+.kod-alt .btn:disabled{opacity:.6}
+.giris-kart .uyari-serit{margin-bottom:16px}
+
+/* ---------- iskelet ---------- */
+.pf .yan .marka{flex-wrap:nowrap;white-space:nowrap}
+.pf .yan .marka .pf-etiket{font-size:10px;padding:1px 7px}
+.pf .nav{margin-top:14px}
+.pf-oturum{white-space:nowrap}
+.pf-oturum span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:560px){.pf-oturum{padding:4px 8px}.pf-oturum span{display:none}}
+.ust h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.geri-bag{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}
+.geri-bag svg{width:16px;height:16px}
+.geri-bag:hover{color:var(--ink);text-decoration:none}
+.sayfa-bas p .rozet{vertical-align:1px}
+.ok-yazi{color:var(--ok)!important}
+.ipucu.hata-yazi{min-height:0;margin-top:6px;font-size:12.5px}
+
+/* ---------- liste parçaları ---------- */
+.akis .nok.kritik{background:var(--kritikA);color:var(--kritik)}
+.pf-dikkat li{padding:0}
+.pf-dikkat li>a{display:flex;gap:12px;align-items:center;width:100%;padding:10px 6px;margin:0 -6px;border-radius:8px;color:var(--ink);text-decoration:none!important}
+.pf-dikkat li>a:hover{background:var(--soft2)}
+.pf-dikkat li>a>span:nth-child(2){flex:1 1 auto;min-width:0}
+.pf-dikkat b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-dikkat .ok-ok{width:16px;height:16px;color:#c3b6a8;flex:none}
+.kart.sifir>.pf-dikkat{padding:4px 20px 10px}
+.kart.sifir>.akis{padding:4px 20px 10px}
+
+/* canlı durum noktası */
+.pf-durum{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:600;white-space:nowrap;color:var(--mut)}
+.pf-durum i{width:9px;height:9px;border-radius:50%;background:#b9b0a7;flex:none}
+.pf-durum.ok{color:var(--ok)}.pf-durum.ok i{background:#0aac23;box-shadow:0 0 0 3px rgba(10,172,35,.18)}
+.pf-durum.bilgi{color:var(--bilgi)}.pf-durum.bilgi i{background:var(--bilgi)}
+.pf-durum.uyari{color:var(--uyari)}.pf-durum.uyari i{background:#d39500}
+.pf-durum.kritik{color:var(--kritik)}.pf-durum.kritik i{background:var(--kritik)}
+
+/* süzgeçler */
+.pf-suzgec{align-items:center}
+.pf-suzgec .cipler{flex:1 1 auto}
+.pf-suzgec-izgara{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 14px}
+.pf-suzgec-izgara .alan{margin-bottom:0}
+@media(max-width:640px){
+ .pf-suzgec .btn-grup{width:100%}
+ .pf-suzgec input[type=search]{width:auto!important;flex:1 1 160px}
+ .pf-suzgec-izgara{gap:12px}
+}
+.kucuk-secim{width:auto!important;min-height:30px!important;padding:3px 26px 3px 8px!important;font-size:13px!important;border-radius:7px!important}
+
+/* notlar */
+.pf-notlar li>span:nth-child(2){flex:1 1 auto;min-width:0}
+.pf-notlar .pf-not-metin{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin:2px 0}
+.pf-notlar li.tamam>span:nth-child(2){opacity:.55}
+.pf-notlar li.tamam b{text-decoration:line-through}
+.pf-notlar .btn-grup{flex:none;flex-wrap:nowrap}
+
+/* davet mesajı */
+.pf-davet{width:100%;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft2);color:var(--ink);border:1px solid var(--line);border-radius:var(--r2);padding:10px 12px;min-height:150px;resize:vertical}
+
+/* duyuru hedefi */
+.pf-hedef{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:0 12px;max-height:220px;overflow-y:auto;border:1px solid var(--line);border-radius:var(--r2);padding:6px 12px;margin-top:6px;background:var(--soft2)}
+.pf-hedef .secim{margin:5px 0}
+
+/* QR */
+.pf-aralik{display:flex;align-items:center;gap:8px}
+.pf-aralik input{flex:1 1 0}
+.pf-aralik span{color:var(--mut)}
+.pf-qr-izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.pf-qr-kart{background:#fff;border:1px dashed #cdbfb1;border-radius:var(--r);padding:14px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.pf-qr-kart b{font-size:12.5px;color:var(--mut);font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-qr-kart .m{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.pf-qr-kart svg{width:78%;height:auto;margin:4px 0}
+.pf-qr-kart small{color:var(--mut);font-size:11.5px}
+.pf-qr-fazla{justify-content:center;min-height:200px;font-weight:700;color:var(--mut)}
+
+/* grafik */
+.grafik-svg{display:block;width:100%;height:auto}
+
+/* ---------- baskı: toplu QR ---------- */
+@media print{
+ @page{size:A4 portrait;margin:10mm}
+ #baski.k2 .qk,#baski.k4 .qk,#baski.k6 .qk{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;vertical-align:top;box-sizing:border-box;margin:0 0 4mm;padding:5mm;border:1px dashed #999;text-align:center;break-inside:avoid;page-break-inside:avoid;font-family:var(--font)}
+ #baski.k2 .qk{width:100%;height:133mm}
+ #baski.k2 .qk svg{width:88mm;height:88mm}
+ #baski.k2 .qk .m{font-size:40px}
+ #baski.k4 .qk{width:49%;height:133mm}
+ #baski.k4 .qk svg{width:68mm;height:68mm}
+ #baski.k6 .qk{width:49%;height:88mm;padding:3mm}
+ #baski.k6 .qk svg{width:48mm;height:48mm}
+ #baski.k6 .qk .m{font-size:24px;margin:0}
+ #baski.k4 .qk:nth-child(2n+1),#baski.k6 .qk:nth-child(2n+1){margin-right:2%}
+ #baski .qk small{display:block;margin-top:4px;font-size:10px;color:#777;letter-spacing:.06em}
+}
+
+/* telefonda tablo ilk sütunu çok daralmasın */
+@media(max-width:760px){.pf .tablo td:first-child{min-width:150px}.pf .tablo td.sik:first-child{min-width:0}}
+@media print{html,body{background:#fff!important}}
