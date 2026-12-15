@@ -252,6 +252,9 @@ function kalemDurumu(o,it){
   if(o.status==="prep")return it.done?"hazir":"hazirlaniyor";if(o.status==="cancelled")return "iptal";return "bekliyor";
 }
 // Çağrılar: garson çağrısı ve "Hesabı iste" (yapılmamış, son 3 saat), Servis: mutfakta hazır olanlar
+// Kartla online ödeme (SQL 18): ödeme kuruluşunun onayladığı misafir ödemesi; personel onayı gerekmez, yalnızca haber verilir
+const kartOdemeleri=()=>S.events.filter(e=>e.to==="panel"&&e.type==="payment"&&e.online&&Date.now()-e.at<3*3600e3);
+let gorulenKart=null;
 const cagrilar=()=>S.events.filter(e=>e.to==="panel"&&e.type==="waiter"&&!e.done&&Date.now()-e.at<3*3600e3).sort((a,b)=>b.at-a.at);
 const servisler=()=>S.orders.filter(o=>o.status==="ready"&&!o.closed).sort((a,b)=>(a.readyAt||a.at)-(b.readyAt||b.at));
 // Garson onayı bekleyen müşteri siparişleri (işletme ayarı "Sipariş onayı" açıksa düşer; mutfak bunları görmez)
@@ -572,6 +575,8 @@ AM.onChange(k=>{
   yukle();
   // Yeni çağrı ve yeni hazır sipariş: ses + titreşim (ilk yüklemedekiler sessiz)
   const c=cagrilar(),sv=servisler(),on=onaylar();
+  if(gorulenKart===null){if(hazir)gorulenKart=new Set(kartOdemeleri().map(e=>e.id))}
+  else kartOdemeleri().forEach(e=>{if(!gorulenKart.has(e.id)){gorulenKart.add(e.id);bip("hazir");toast(`Masa ${e.table}: ${tl(e.amount)} kartla online ödendi`)}});
   if(gorulen===null){if(hazir){gorulen=new Set(c.map(e=>e.id));gorulenHazir=new Set(sv.map(o=>o.id));gorulenOnay=new Set(on.map(o=>o.id))}}
   else{
     let calindi=false,cagriToast=false;

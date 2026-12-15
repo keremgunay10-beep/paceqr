@@ -731,6 +731,7 @@ function ayarKirli(){if(P.ay.kirli)return;P.ay.kirli=true;const b=$("ayCubuk");i
 const ayGirdi=(k,et,tip,ek)=>`<div class="alan"><label class="et" for="ay_${k}">${et}</label><input id="ay_${k}" type="${tip||"text"}" value="${esc(P.ay.form[k])}" data-i="ay" data-k="${k}" ${ek||""}></div>`;
 const ayAnahtar=(k,et,acik)=>`<label class="anahtar" style="display:flex;margin:4px 0 12px"><input type="checkbox" data-d="ayC" data-k="${k}" ${P.ay.form[k]?"checked":""}><i></i><span>${et}${acik?`<br><span class="not">${acik}</span>`:""}</span></label>`;
 sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
+ yukle:kartYukle,
  korunsun:()=>P.ay.kirli,vazgec:()=>{P.ay.kirli=false;P.ay.form=null},
  ciz:()=>{
   if(!P.ay.form||!P.ay.kirli)P.ay.form=ayarFormu();const f=P.ay.form,s=f.saatler;
@@ -753,7 +754,7 @@ sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
   ${bolum("menu","Müşteri menüsü","Menüde hangi bölümlerin görüneceği",`${ayAnahtar("puan_goster","Ürün puanlarını göster","Misafirlerin verdiği yıldızlar ürünlerin yanında görünür")}${ayAnahtar("asistan_goster","Menü asistanını göster","\"Ne yesem?\" önerileri (pilot özellik)")}
     <div class="alan" style="max-width:260px"><label class="et" for="ay_stok_uyari">Az stok eşiği (porsiyon)</label><input id="ay_stok_uyari" type="number" min="0" max="999" value="${esc(f.stok_uyari)}" data-i="ay" data-k="stok_uyari"><p class="ipucu">Stok bu sayıya inince panelde ve mutfakta uyarı çıkar.</p></div>`)}
   ${bolum("hesap","Hesap ve ödeme","İşletmenizde hesabın nerede alındığı. Seçtiğiniz anda müşteri menüsündeki ödeme seçenekleri buna göre değişir; bildirimler garson, mutfak ve panele düşer.",`<div class="secenekler" role="radiogroup" aria-label="Hesap alma şekli">${[["masa","Masadan ödeme","Garson masada hesap alır. Misafir menüde \"Hesabı iste\" ya da \"Online öde\" seçer (varsayılan)."],["kasa","Kasadan ödeme","Misafir kasaya gelip öder. Menüde \"Kasada öde\" ya da \"Online öde\" seçer; kasaya haber düşer."]].map(o=>`<label class="secim-kart${f.hesap_alma===o[0]?" on":""}"><input type="radio" name="ayHesap" value="${o[0]}" data-d="ayHesap" ${f.hesap_alma===o[0]?"checked":""}><span><b>${o[1]}</b><small>${o[2]}</small></span></label>`).join("")}</div>
-    <div class="dikkat uyari" style="margin-top:12px"><span class="ik">${ik("odeme")}</span><span><b>Online ödeme şu an deneme modunda</b><small>Kart ödemesi henüz bir ödeme kuruluşuna (iyzico, PayTR vb.) bağlı değil; misafirden kart bilgisi istenmez, para çekilmez. Misafirin bildirimi ekranlara düşer, personel "Ödemeyi onayla" deyince kalemler "Online" yöntemiyle ödendi olur. Gerçek kart ödemesi için ödeme kuruluşu sözleşmesi gerekir.</small></span></div>
+    <div class="kart-odeme">${kartOdemeHtml()}</div>
     <div style="margin-top:12px">${ayAnahtar("google_yorum","Ödemeden sonra Google yorum düğmesini göster","Hesap isteyen ya da ödeyen misafire \"Google'da yorum yazın\" düğmesi çıkar. Google'a otomatik puan gönderilmez.")}</div>`)}
   ${bolum("onay","Sipariş onayı","Masadan uzakta okutulan ya da kopyalanan QR'dan gelen siparişlere karşı. Seçtiğiniz durumda sipariş mutfağa gitmeden garson onayına düşer; garson masaya bakıp onaylar ya da reddeder. Reddedilen siparişin stoğu geri eklenir ve misafire bildirilir.",`<div class="secenekler" role="radiogroup" aria-label="Sipariş onayı">${[["yok","Kapalı","Siparişler doğrudan mutfağa gider (varsayılan)."],["ilk","Masanın ilk siparişi","Yeni oturan masanın ilk siparişini garson onaylar, sonrakiler doğrudan gider. Garson masayı önceden “onaylı” da açabilir."],["hepsi","Tüm siparişler","Her sipariş garson onayından geçer. Yoğun saatlerde mutfağa gidişi geciktirebilir."]].map(o=>`<label class="secim-kart${f.siparis_onay===o[0]?" on":""}"><input type="radio" name="ayOnay" value="${o[0]}" data-d="ayOnay" ${f.siparis_onay===o[0]?"checked":""}><span><b>${o[1]}</b><small>${o[2]}</small></span></label>`).join("")}</div>
     <div class="alan" style="max-width:320px;margin-top:14px"><label class="et" for="ay_onay_tutar">Tutar sınırı (₺, isteğe bağlı)</label><input id="ay_onay_tutar" type="number" min="0" max="1000000" step="1" value="${esc(f.onay_tutar)}" data-i="ay" data-k="onay_tutar" placeholder="Örn. 2000"><p class="ipucu">Bu tutarı aşan sipariş, yukarıdaki seçim ne olursa olsun onaya düşer. Boş bırakırsanız sınır yok.</p></div>`)}
@@ -765,6 +766,48 @@ sayfa("ayarlar",{baslik:"Ayarlar",ikon:"ayar",roller:["yonetici"],
   <div class="kaydet-cubugu" id="ayCubuk" ${P.ay.kirli?"":"hidden"}><span>Kaydedilmemiş değişiklikler var</span><button class="btn kucuk" data-e="ayVazgec">Vazgeç</button><button class="btn kucuk ana" data-e="ayKaydet">Kaydet</button></div>
   </div></div>`;
  }});
+// ---------- Kartla online ödeme (SQL 18): işletmenin kendi iyzico hesabı ----------
+// Anahtarlar yalnızca sunucuda saklanır; panel kayıtlı anahtarın son 4 hanesini görür. Bu bölüm genel "Kaydet"ten ayrı kaydedilir.
+P.ay.kart=null;
+async function kartYukle(){if(!CANLI){P.ay.kart={yok:true};return}
+  try{const [a,l]=await Promise.all([rpc("odeme_ayar_getir"),rpc("online_odemeler_liste",{p_limit:10}).catch(()=>[])]);
+    P.ay.kart={a,liste:Array.isArray(l)?l:[],ortam:a.ortam||"test",aktif:!!a.aktif,api:"",gizli:"",sonuc:null}}
+  catch(e){P.ay.kart={hata:e.message}}}
+const KART_DURUM={odendi:["Ödendi","ok"],cakisma:["İade gerekebilir","uyari"],bekliyor:["Bekliyor","bilgi"],basarisiz:["Tamamlanmadı","kritik"],iptal:["Vazgeçildi","bilgi"]};
+function kartOdemeHtml(){const k=P.ay.kart;
+  const bas=`<h4 style="margin:16px 0 4px">Kartla online ödeme</h4><p class="ipucu" style="margin:0 0 10px">Misafir menüden "Kartla öde" der, iyzico'nun güvenli sayfasında öder. Para doğrudan sizin iyzico hesabınıza, oradan banka hesabınıza geçer; PaceQR parayı tutmaz, komisyon almaz. iyzico'nun komisyonu kendi sözleşmenize göre kesilir.</p>`;
+  if(!k)return bas+yukleniyor();
+  if(k.yok)return bas+`<div class="dikkat bilgi"><span class="ik">${ik("odeme")}</span><span><b>Demo modu</b><small>Kart ödemesi canlı panelde bağlanır.</small></span></div>`;
+  if(k.hata)return bas+`<div class="dikkat uyari"><span class="ik">${ik("uyari")}</span><span><b>Ödeme ayarı yüklenemedi</b><small>${esc(k.hata)}</small></span></div>`;
+  const a=k.a||{},acik=a.kurulu&&a.aktif;
+  const durum=acik?`<div class="dikkat ${a.ortam==="test"?"uyari":"bilgi"}"><span class="ik">${ik("odeme")}</span><span><b>iyzico bağlı · ${a.ortam==="test"?"Test modu (gerçek para çekilmez)":"Canlı"}</b><small>Menüde "Online öde" artık gerçek kart ödemesi. Ödenen ürünler adisyonda kendiliğinden "ödendi" olur.</small></span></div>`
+    :`<div class="dikkat uyari"><span class="ik">${ik("odeme")}</span><span><b>Kart ödemesi bağlı değil</b><small>Şu an "Online öde" deneme modunda: misafirin bildirimi ekranlara düşer, personel "Ödemeyi onayla" der, kart çekilmez.</small></span></div>`;
+  const sonuc=k.sonuc?`<p class="ipucu" role="status" style="color:${k.sonuc.ok?"var(--ok,#15803d)":"var(--kritik,#b91c1c)"}">${esc(k.sonuc.mesaj)}</p>`:"";
+  return bas+durum+`<div class="form2" style="margin-top:12px"><div class="alan"><span class="et">Ödeme kuruluşu</span><select disabled aria-label="Ödeme kuruluşu"><option>iyzico</option></select></div>
+    <div class="alan"><span class="et">Ortam</span><div class="btn-grup" role="radiogroup" aria-label="Ortam">${[["test","Test"],["canli","Canlı"]].map(o=>`<label class="secim-kart${k.ortam===o[0]?" on":""}" style="padding:6px 12px"><input type="radio" name="ayKartOrtam" value="${o[0]}" data-d="ayKartOrtam" ${k.ortam===o[0]?"checked":""}><span><b>${o[1]}</b></span></label>`).join("")}</div></div></div>
+    <div class="form2"><div class="alan"><label class="et" for="ayKartApi">API anahtarı</label><input id="ayKartApi" autocomplete="off" spellcheck="false" data-i="ayKart" data-k="api" value="${esc(k.api)}" placeholder="${a.api_son?"Kayıtlı: ••••"+esc(a.api_son)+" (değiştirmek için yazın)":k.ortam==="test"?"sandbox-…":""}"></div>
+    <div class="alan"><label class="et" for="ayKartGizli">Gizli anahtar</label><input id="ayKartGizli" type="password" autocomplete="new-password" spellcheck="false" data-i="ayKart" data-k="gizli" value="${esc(k.gizli)}" placeholder="${a.gizli_var?"Kayıtlı (değiştirmek için yazın)":""}"></div></div>
+    <label class="anahtar" style="display:flex;margin:4px 0 12px"><input type="checkbox" data-d="ayKartAktif" ${k.aktif?"checked":""}><i></i><span>Menüde kartla ödemeyi aç<br><span class="not">Kapalıyken "Online öde" deneme modunda kalır.</span></span></label>
+    <div class="btn-grup"><button class="btn kucuk ana" data-e="ayKartKaydet">Ödeme ayarını kaydet</button><button class="btn kucuk" data-e="ayKartDene" ${a.kurulu?"":"disabled"}>Bağlantıyı dene</button></div>${sonuc}
+    <p class="ipucu">Anahtarlar iyzico panelinde Ayarlar &gt; Firma Ayarları'nda. Önce <a href="https://sandbox-merchant.iyzipay.com" target="_blank" rel="noopener">iyzico test hesabıyla</a> deneyin (test kartı 5528 7900 0000 0008, CVC 123). Anahtarlar yalnızca sunucuda saklanır, bu ekranda bile tekrar gösterilmez. Kart kaydetme için iyzico'dan kart saklama özelliğini açtırın.</p>
+    ${k.liste.length?`<div class="tablo-kap" style="margin-top:8px"><table class="tablo"><thead><tr><th>Zaman</th><th>Masa</th><th class="s">Tutar</th><th>Durum</th><th>iyzico no</th></tr></thead><tbody>${k.liste.map(o=>{const d=KART_DURUM[o.durum]||[o.durum,"bilgi"];return `<tr><td class="sik">${tarihSaat(o.zaman)}${o.ortam==="test"?' <span class="not">test</span>':""}</td><td>${esc(o.masa)}</td><td class="s">${tl(o.tutar)}</td><td><span class="rozet ${d[1]}" title="${esc(o.hata||"")}">${d[0]}</span></td><td class="not">${esc(o.ref||"—")}</td></tr>`}).join("")}</tbody></table></div>`:""}`;
+}
+function kartBolumCiz(){const b=document.querySelector("#ay-hesap .kart-odeme");if(b)b.innerHTML=kartOdemeHtml();else ciz(true)}
+YAZ.ayKart=el=>{P.ay.kart[el.dataset.k]=el.value};
+DEGIS.ayKartOrtam=el=>{P.ay.kart.ortam=el.value;kartBolumCiz()};
+DEGIS.ayKartAktif=el=>{P.ay.kart.aktif=el.checked};
+const KART_KAYIT_HATA={anahtar_eksik:"Açmak için API anahtarı ve gizli anahtar gerekli.",anahtar_gecersiz:"Anahtar boşluk içeremez ve en fazla 200 karakter olabilir."};
+EYLEM.ayKartKaydet=async el=>{const k=P.ay.kart;el.disabled=true;
+  try{const a=await rpc("odeme_ayar_kaydet",{p_saglayici:"iyzico",p_ortam:k.ortam,p_api_key:k.api.trim()||null,p_gizli:k.gizli.trim()||null,p_aktif:!!k.aktif});
+    k.a=a;k.api="";k.gizli="";k.aktif=!!a.aktif;k.sonuc=null;await isletmeTazele();
+    bildir(a.aktif?`Kartla ödeme açıldı (${a.ortam==="test"?"test modu":"canlı"})`:"Ödeme ayarı kaydedildi; kartla ödeme kapalı");kartBolumCiz()}
+  catch(e){const m=Object.keys(KART_KAYIT_HATA).find(x=>String(e.message).includes(x));bildir(m?KART_KAYIT_HATA[m]:e.message,true)}
+  finally{if(document.body.contains(el))el.disabled=false}};
+EYLEM.ayKartDene=async el=>{const k=P.ay.kart;el.disabled=true;const t=el.textContent;el.textContent="Deneniyor…";
+  try{const r=await C.sb.functions.invoke("odeme",{body:{islem:"dene"}});let d=r.data;if(typeof d==="string")try{d=JSON.parse(d)}catch(x){d={}}
+    k.sonuc=r.error?{ok:false,mesaj:"Ödeme sunucusuna ulaşılamadı."}:{ok:!!(d&&d.ok),mesaj:(d&&d.mesaj)||"Bilinmeyen yanıt"}}
+  catch(e){k.sonuc={ok:false,mesaj:"Ödeme sunucusuna ulaşılamadı."}}
+  finally{el.textContent=t;kartBolumCiz()}};
 EYLEM.ayGit=el=>{const b=$("ay-"+el.dataset.b);if(b)b.scrollIntoView({behavior:"smooth",block:"start"})};
 YAZ.ay=el=>{P.ay.form[el.dataset.k]=el.type==="number"?(el.value===""?"":+el.value):el.value;ayarKirli()};
 DEGIS.ayC=el=>{P.ay.form[el.dataset.k]=el.checked;ayarKirli()};
