@@ -284,7 +284,7 @@ function kodEkrani(a,hata,ilk){
     <div class="alan"><label class="et" for="kKod">Giriş kodu</label><input id="kKod" class="kod-giris" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required placeholder="${"•".repeat(KOD_UZUNLUK)}"></div>
     <button class="btn ana" id="kBtn">Girişi tamamla</button><p class="hata-yazi" id="kHata" role="alert"></p></form>
    <div class="kod-alt"><button class="btn ince kucuk" id="kTekrar" type="button">Kodu tekrar gönder</button><button class="btn ince kucuk" id="kGeri" type="button">Farklı hesapla gir</button></div>
-   <div class="bilgi-kutu" style="margin-top:18px">E-postanın konusu “… is your verification code” şeklindedir; kod konuda ve e-postanın içinde yazar. Birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın. Kod 15 dakika geçerlidir; 5 hatalı denemeden sonra baştan giriş gerekir.</div>`);
+   <div class="bilgi-kutu" style="margin-top:18px">Kod, e-postanın konusunda ve içinde yazar (konu “PaceQR giriş kodunuz: …”; Türkçe e-posta ayarı yapılmadıysa İngilizce “… is your verification code”). Birkaç dakika içinde gelmezse istenmeyen (spam) klasörüne bakın. Kod 15 dakika geçerlidir; 5 hatalı denemeden sonra baştan giriş gerekir.</div>`);
   const yaz=t=>{$("kHata").textContent=t||""},inp=$("kKod");inp.focus();
   inp.oninput=()=>{inp.value=inp.value.replace(/\D/g,"").slice(0,10);if(inp.value.length===KOD_UZUNLUK)$("kForm").requestSubmit()};
   const tekrar=$("kTekrar");const sayac=()=>{const k=Math.ceil((a.gonderim+60e3-Date.now())/1000);if(!document.body.contains(tekrar))return;if(k>0){tekrar.disabled=true;tekrar.textContent=`Kodu tekrar gönder (${k} sn)`;setTimeout(sayac,1000)}else{tekrar.disabled=false;tekrar.textContent="Kodu tekrar gönder"}};sayac();
