@@ -726,7 +726,7 @@ function siparisSatir(o){
   const tut=siparisTutar(o),od=o.closed?null:siparisOdeme(o),k=(o.items||[]).filter(i=>!i.x);
   const dk=o.status==="served"||o.status==="ready"?(o.readyAt&&(o.readyAt-(o.startAt||o.at))/60000):(Date.now()-o.at)/60000;
   return `<tr class="tikla" data-e="siparisAc" data-id="${esc(o.id)}"><td class="sik">${hm(o.at)}</td><td><b>Masa ${esc(o.table)}</b><span class="alt">${esc(o.who||"Misafir")}</span></td>
-   <td>${esc(k.map(i=>i.q+"× "+kalemAd(i)).join(", "))}${(o.items||[]).some(i=>i.x)?`<span class="alt" style="color:var(--kritik)">${(o.items||[]).filter(i=>i.x).length} kalem iptal</span>`:""}${(o.alg||[]).length?`<span class="alt">Alerji: ${esc(o.alg.join(", "))}</span>`:""}</td>
+   <td>${esc(k.map(i=>i.q+"× "+kalemAd(i)).join(", "))}${(o.items||[]).some(i=>i.x)?`<span class="alt" style="color:var(--kritik)">${(o.items||[]).filter(i=>i.x).length} kalem iptal</span>`:""}${Array.isArray(o.alg)&&o.alg.length?`<span class="alt">Alerji: ${esc(o.alg.join(", "))}</span>`:""}</td>
    <td class="s sik">${tl(tut)}</td><td>${sdRozet(o.status)}${o.status==="onay"&&onaylayabilir()?`<span class="btn-grup" style="margin-top:6px;flex-wrap:nowrap">${onayDugmeleri(o)}</span>`:""}</td><td>${o.closed?`<span class="rozet ok">Kapandı</span>`:odRozet(od)}</td><td class="s sik not">${dk?sure(dk):"—"}</td></tr>`;
 }
 function siparisTablo(liste){
@@ -773,7 +773,7 @@ function siparisCekmeceIc(o){
   return `<p class="not" style="margin-top:0">Masa ${esc(o.table)} · ${esc(o.who||"Misafir")} · ${tarihSaat(o.at)}</p><div class="btn-grup" style="margin-bottom:12px">${sdRozet(o.status)}${o.closed?`<span class="rozet ok">Hesap kapandı</span>`:o.status==="onay"?"":odRozet(siparisOdeme(o))}</div>
    ${o.status==="onay"?`<div class="dikkat kritik"><span class="ik">${ik("siparis")}</span><span style="min-width:0"><b>Garson onayı bekliyor</b><small>Onaylanınca mutfağa gider; reddedilirse stok geri eklenir ve misafire bildirilir.</small></span><span class="btn-grup" style="margin-left:auto;flex-wrap:nowrap">${onayDugmeleri(o)}</span></div>`:""}
    <table class="tablo"><tbody>${(o.items||[]).map(it=>{const d=kalemDurumu(o,it);return `<tr><td>${it.q}× ${esc(kalemAd(it))}${it.nt?`<span class="alt">${esc(it.nt)}</span>`:""}${it.x?`<span class="alt">İptal nedeni: ${esc(it.x.reason||"—")}</span>`:""}</td><td><span class="kd ${d}">${KD[d]}</span></td><td class="s">${it.x?"—":tl(fiyat(it)*it.q)}${it.paid?`<span class="alt" style="color:var(--ok)">ödendi</span>`:""}</td></tr>`}).join("")}</tbody><tfoot><tr><td colspan="2">Toplam</td><td class="s">${tl(siparisTutar(o))}</td></tr></tfoot></table>
-   ${o.note?`<p><b>Genel not:</b> ${esc(o.note)}</p>`:""}${(o.alg||[]).length?`<p><b>Alerji:</b> ${esc(o.alg.join(", "))}</p>`:""}
+   ${o.note?`<p><b>Genel not:</b> ${esc(o.note)}</p>`:""}${Array.isArray(o.alg)&&o.alg.length?`<p><b>Alerji:</b> ${esc(o.alg.join(", "))}</p>`:""}
    <h4 style="margin:18px 0 8px">Zaman çizelgesi</h4><ul class="akis">${z.map(x=>`<li><span class="nok">${ik("saat")}</span><span><b>${esc(x[0])}</b></span><span class="zaman">${hm(x[1])}</span></li>`).join("")}</ul>`;
 }
 EYLEM.siparisAc=el=>{const id=el.dataset.id;const bul=()=>V.orders.find(o=>String(o.id)===String(id))||(P.sip.gecmis&&P.sip.gecmis.liste||[]).find(o=>String(o.id)===String(id));const o=bul();if(!o)return;
