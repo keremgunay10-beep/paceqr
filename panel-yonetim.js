@@ -50,7 +50,7 @@ function menuCipler(){
 }
 function menuSatir(x){
   const d=stokDurum(x),m=maliyet(x.id),mal=yonetici()&&P.maliyet,alg=(x.a||[]);
-  const ek=[x.rc?`${ik("yildiz","yildiz")} ${say(x.r,1)} (${x.rc})`:"",alg.length?`<span title="${esc(alg.map(k=>AM.ALG[k]||k).join(", "))}">${alg.length} alerjen</span>`:"",x.ic?"bileşen var":"",x.kcal?esc(x.kcal)+" kcal":""].filter(Boolean).join(" · ");
+  const ek=[x.rc?`${ik("yildiz","yildiz")} ${say(x.r,1)} (${x.rc})`:"",alg.length?`<span title="${esc(alg.map(k=>AM.ALG[k]||k).join(", "))}">${alg.length} alerjen</span>`:"",x.ic?"bileşen var":"",x.kcal?esc(x.kcal)+" kcal":"",yeniGun(x)!=null?`<span class="rozet nar">Yeni</span>`:"",x.sef===true?`<span class="rozet koyu">Şefin önerisi</span>`:"",x.ai?`<span title="${esc(kisalt(x.ai,200))}">asistan notu</span>`:""].filter(Boolean).join(" · ");
   return `<tr><td><button type="button" class="urun-ad bos-dugme" data-e="urunDuzen" data-id="${x.id}"><span class="ph">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:ik("tabak")}</span><span style="min-width:0"><b>${esc(x.n)}</b><span class="alt">${esc(kisalt(x.d||"",70))||"&nbsp;"}</span>${ek?`<span class="alt urun-ek">${ek}</span>`:""}</span></button></td>
    <td class="s sik"><b>${tl(x.p)}</b></td>
    ${mal?`<td class="s sik">${m==null?`<button class="btn kucuk ince" data-e="urunDuzen" data-id="${x.id}">Maliyet gir</button>`:`${tl(m)}<br>${marjHtml(+x.p,m)}`}</td>`:""}
@@ -100,6 +100,15 @@ DEGIS.urunSatis=async el=>{
   try{await sorgu(C.sb.from("menu_urunleri").update({veri:Object.assign({},x,{off})}).eq("isletme_id",C.isletmeId).eq("id",id));bildir(`"${x.n}" ${off?"satışa kapatıldı":"satışa açıldı"}`);await C.yenile()}
   catch(e){el.checked=!off;hataGoster(e)}finally{el.disabled=false}
 };
+// Öne çıkarma (menü verisinde): vurgu (kartta kısa not, ≤60), yeni ("YYYY-AA-GG", 30 gün "Yeni" rozeti), sef (Şefin önerisi),
+// ai (menü asistanı için ayrıntı, ≤600). Menü verisi herkese açıktır. "Yeni" kuralı asistan.js'teki yeniMi ile aynı.
+const YENI_GUN=30;
+function yeniGun(x){if(!x||typeof x.yeni!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(x.yeni))return null;const g=(Date.now()-Date.parse(x.yeni+"T00:00:00"))/864e5;return g>-2&&g<YENI_GUN?g:null}
+function urunYorumHtml(l){return l.length?`<ul class="yorum-liste">${l.map(r=>`<li><span class="rozet nar">${ik("yildiz","yildiz")} ${esc(r.puan)}</span> “${esc(kisalt(r.not,160))}” <span class="not">${esc(tarihSaat(r.zaman))}</span></li>`).join("")}</ul>`:`<p class="ipucu">Son 90 günde bu ürünü puanlayan misafirlerden yazılı yorum yok.</p>`}
+async function urunYorumlari(id){
+  const r=await sorgu(C.sb.from("olaylar").select("veri,zaman").eq("isletme_id",C.isletmeId).eq("tur","rating").gte("zaman",Date.now()-90*864e5).order("zaman",{ascending:false}).limit(400));
+  return (r||[]).map(o=>{const v=o.veri||{},it=v.items||{},p=it[id]!=null?it[id]:it[String(id)];return p!=null&&String(v.note||"").trim()?{puan:+p,not:String(v.note).trim(),zaman:o.zaman}:null}).filter(Boolean).slice(0,3);
+}
 // "Yanına iyi gider": ürün başına en fazla 3 öneri (menü verisinde "yi"); müşteri menüsü sepete eklerken ve sepette gösterir
 function yiSecenek(x,secili){
   const diger=V.menu.filter(y=>+y.id!==+x.id),kat=KATL(),gr=kat.map(k=>[k,diger.filter(y=>+y.c===+k.id)])
@@ -172,12 +181,24 @@ function urunFormu(x,varsayilanKat){
     <div class="alan"><label class="et" for="fIc">İçindekiler (bileşenler)</label><textarea id="fIc" maxlength="400" rows="2" placeholder="Örn. dana kıyma, soğan, ekmek içi, baharat">${esc(x.ic||"")}</textarea><p class="ipucu">Müşteri menüsünde ürün ayrıntısında gösterilir.</p></div>
     <div class="alan"><label class="et" for="fK">Enerji (kcal / porsiyon)</label><input id="fK" type="number" min="0" max="5000" step="1" value="${esc(x.kcal==null?"":x.kcal)}" placeholder="İsteğe bağlı"></div>
    </div>
+   ${yonetici()?`<div class="alan one-cikar"><span class="et">Öne çıkarma ve menü asistanı</span>
+    <div class="form2">
+     <div class="alan"><label class="et" for="fVurgu">Kartta kısa not</label><input id="fVurgu" maxlength="60" value="${esc(x.vurgu||"")}" placeholder="Örn. Gerçek Antep fıstığından"><p class="ipucu">Müşteri menüsünde ürün kartında tek satır olarak görünür.</p></div>
+     <div class="alan"><span class="et">Rozetler</span>
+      <label class="secim"><input type="checkbox" id="fYeni" ${yeniGun(x)!=null?"checked":""}>Yeni ürün <span class="not">${yeniGun(x)!=null?`(${Math.max(1,Math.ceil(YENI_GUN-yeniGun(x)))} gün daha görünür)`:`(${YENI_GUN} gün "Yeni" rozeti)`}</span></label>
+      <label class="secim"><input type="checkbox" id="fSef" ${x.sef===true?"checked":""}>Şefin önerisi</label></div>
+    </div>
+    <div class="alan"><label class="et" for="fAi">Menü asistanı için ayrıntı</label><textarea id="fAi" maxlength="600" rows="3" placeholder="Örn. Bu hafta menüye girdi. Gerçek Antep fıstığıyla yapıyoruz, hamuru elde açılıyor; iki kişi paylaşabilir.">${esc(x.ai||"")}</textarea>
+     <p class="ipucu">Menü asistanı öneri yaparken ve "bunda ne var?", "acı mı?" gibi soruları cevaplarken bu bilgiyi kullanır; ürün ayrıntısında da görünür. Menü bilgileri herkese açıktır: gizli tarif, maliyet ya da kişisel bilgi yazmayın.</p></div>
+    ${yeni?"":`<div class="alan"><span class="et">Misafir yorumları</span><div id="fYorum"><p class="ipucu">Yorumlar yükleniyor…</p></div></div>`}
+   </div>`:""}
    <div class="alan"><span class="et">Alerjenler</span><div class="alerjen">${Object.entries(AM.ALG).map(([k,ad])=>`<label class="secim"><input type="checkbox" class="fA" value="${k}" ${(x.a||[]).includes(k)?"checked":""}>${esc(ad)}</label>`).join("")}</div>
     <p class="ipucu">Alerjen bilgisi işletmenin sorumluluğundadır; müşteri menüsünde "Alerjiniz varsa personele danışın" uyarısı her zaman görünür.</p></div>
    <label class="anahtar"><input type="checkbox" id="fOn" ${x.off?"":"checked"}><i></i><span>Satışta <span class="not">(kapalıysa menüde "Tükendi" görünür, sipariş alınmaz)</span></span></label>
    <p class="hata-yazi" id="fHata" role="alert"></p>
    <div class="modal-alt">${yeni?"":`<button class="btn tehlike" data-e="urunSil" data-id="${x.id}" style="margin-right:auto">${ik("cop")}Sil</button>`}<button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="fKaydet">${yeni?"Ürünü ekle":"Kaydet"}</button></div>`,{genis:true});
   YAZ.fMarj();
+  if($("fYorum"))urunYorumlari(+x.id).then(l=>{const k=$("fYorum");if(k)k.innerHTML=urunYorumHtml(l)}).catch(er=>{const k=$("fYorum");if(k)k.innerHTML=`<p class="ipucu">Yorumlar okunamadı: ${esc(er.message||er)}</p>`});
   mdl.addEventListener("click",ev=>{const h=ev.target.closest("[data-sec-hazir]"),d=ev.target.closest("[data-sec-sil]");
     if(h){const k=$("fSec");if(k.children.length>=8){$("fHata").textContent="En fazla 8 seçenek grubu eklenebilir.";return}k.insertAdjacentHTML("beforeend",secGrupHtml(SEC_HAZIR[h.dataset.secHazir]||{ad:"",tip:"tek",z:false,ops:[]}));const a=k.lastElementChild.querySelector(h.dataset.secHazir?".sgOps":".sgAd");if(a)a.focus()}
     if(d)d.closest(".sec-grup").remove()});
@@ -208,6 +229,14 @@ function urunFormu(x,varsayilanKat){
     if(secO){if(secO.liste.length)veri.sec=secO.liste;else delete veri.sec}
     if(kS!==""&&+kS>=0)veri.kcal=Math.round(+kS);else delete veri.kcal;
     if(!veri.ic)delete veri.ic;if(!veri.img)delete veri.img;
+    if($("fAi")){
+      const vu=$("fVurgu").value.trim().slice(0,60),ai=$("fAi").value.trim().slice(0,600);
+      if(vu)veri.vurgu=vu;else delete veri.vurgu;
+      if(ai)veri.ai=ai;else delete veri.ai;
+      if($("fSef").checked)veri.sef=true;else delete veri.sef;
+      // Yeni rozeti: işaret sürerken ilk tarih korunur (30 gün ondan sayılır); yeniden işaretlenince bugünden başlar
+      if($("fYeni").checked){if(yeniGun(g)==null)veri.yeni=ymd(new Date())}else delete veri.yeni;
+    }
     const stY=stS===""?null:Math.round(+stS);
     // Stok sayısı sunucunundur (SQL 13): yeni üründe ilk stok yazılır; var olan üründe değiştiyse sayım olarak stok_toplu ile
     if(yeni){veri.st=stY==null?0:stY;veri.r=0;veri.rc=0}
@@ -282,8 +311,8 @@ EYLEM.topluFiyat=()=>{
     catch(er){e.target.disabled=false;$("tfH").textContent=`${n} ürün güncellendi, sonra hata oluştu: ${er.message}`}
   };
 };
-EYLEM.menuCsv=()=>csv(`paceqr-menu-${ymd(new Date())}.csv`,[["id","kategori","urun","aciklama","fiyat","maliyet","marj_yuzde","stok","satista","alerjenler","icindekiler","kcal","etiketler","puan","puan_sayisi"]]
-  .concat(V.menu.map(x=>{const m=maliyet(x.id),mj=marj(+x.p,m);return [x.id,katAd(x.c),x.n,x.d||"",x.p,m==null?"":m,mj==null?"":Math.round(mj),x.st,x.off?"hayır":"evet",(x.a||[]).map(k=>AM.ALG[k]||k).join(", "),x.ic||"",x.kcal==null?"":x.kcal,(x.t||[]).join(", "),x.rc?x.r:"",x.rc||0]})));
+EYLEM.menuCsv=()=>csv(`paceqr-menu-${ymd(new Date())}.csv`,[["id","kategori","urun","aciklama","fiyat","maliyet","marj_yuzde","stok","satista","alerjenler","icindekiler","kcal","etiketler","puan","puan_sayisi","kart_notu","yeni","sefin_onerisi","asistan_notu"]]
+  .concat(V.menu.map(x=>{const m=maliyet(x.id),mj=marj(+x.p,m);return [x.id,katAd(x.c),x.n,x.d||"",x.p,m==null?"":m,mj==null?"":Math.round(mj),x.st,x.off?"hayır":"evet",(x.a||[]).map(k=>AM.ALG[k]||k).join(", "),x.ic||"",x.kcal==null?"":x.kcal,(x.t||[]).join(", "),x.rc?x.r:"",x.rc||0,x.vurgu||"",yeniGun(x)!=null?x.yeni:"",x.sef===true?"evet":"",x.ai||""]})));
 
 // =====================================================================
 // STOK TAKİBİ
