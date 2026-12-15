@@ -409,6 +409,32 @@ window.PQ_SEC = function (it, urun) {
         });
     };
 
+    // Güvenlik: müşterinin yazdığı sipariş/olay verisi ekranlara girmeden önce beklenen türe çevrilir.
+    // (Müşteri id, alg, venue gibi alanlara HTML ya da yanlış tür koyarak mutfak/garson/panel ekranını bozamasın.)
+    var GUVENLI_ID = /^[A-Za-z0-9_.:-]{1,64}$/;
+    function temizKayit(k, x) {
+      if (!x || typeof x !== "object") return x;
+      if (k === "menu") {
+        if (x.r != null && !isFinite(+x.r)) delete x.r;
+        if (x.rc != null && !isFinite(+x.rc)) delete x.rc;
+        return x;
+      }
+      if (x.id != null && !GUVENLI_ID.test(String(x.id))) x.id = "x" + String(x.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40) + "_" + String(x.id).length;
+      if (x.table != null && typeof x.table !== "number") x.table = String(x.table).replace(/[<>"'&`]/g, "").slice(0, 20);
+      ["who", "note", "text", "reason", "mode"].forEach(function (a) { if (x[a] != null && typeof x[a] !== "string") x[a] = String(x[a]); });
+      if (k === "orders") {
+        x.alg = Array.isArray(x.alg) ? x.alg.map(String) : [];
+        if (!Array.isArray(x.items)) x.items = [];
+      } else {
+        if (x.venue != null) x.venue = Math.max(0, Math.min(5, Math.round(+x.venue || 0)));
+        if (x.amount != null && !isFinite(+x.amount)) x.amount = 0;
+        if (x.type === "rating") {
+          if (!x.items || typeof x.items !== "object" || Array.isArray(x.items)) x.items = {};
+          Object.keys(x.items).forEach(function (i) { x.items[i] = Math.max(0, Math.min(5, Math.round(+x.items[i] || 0))); });
+        }
+      }
+      return x;
+    }
     function satir(k, x) {
       return { isletme_id: isletmeId, id: k === "menu" ? +x.id : String(x.id), veri: x };
     }
@@ -477,9 +503,9 @@ window.PQ_SEC = function (it, urun) {
       ]).then(function (r) {
         var hata = r.map(function (x) { return x.error; }).filter(Boolean)[0];
         if (hata) throw hata;
-        bellek.menu = r[0].data.map(function (x) { return x.veri; });
-        bellek.orders = r[1].data.map(function (x) { return x.veri; });
-        bellek.events = r[2].data.map(function (x) { return x.veri; }).reverse();
+        bellek.menu = r[0].data.map(function (x) { return temizKayit("menu", x.veri); });
+        bellek.orders = r[1].data.map(function (x) { return temizKayit("orders", x.veri); });
+        bellek.events = r[2].data.map(function (x) { return temizKayit("events", x.veri); }).reverse();
         ["menu", "orders", "events"].forEach(bildir);
       });
     }
@@ -493,7 +519,7 @@ window.PQ_SEC = function (it, urun) {
             var id = p.old && String(p.old.id);
             bellek[k] = bellek[k].filter(function (x) { return String(x.id) !== id; });
           } else {
-            var x = p.new.veri, i = bellek[k].findIndex(function (y) { return String(y.id) === String(x.id); });
+            var x = temizKayit(k, p.new.veri), i = bellek[k].findIndex(function (y) { return String(y.id) === String(x.id); });
             if (i >= 0) { if (ayni(bellek[k][i], x)) return; bellek[k][i] = x; } else bellek[k].push(x);
             sirala(k);
           }

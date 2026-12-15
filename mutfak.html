@@ -185,7 +185,7 @@ select.tbtn{border:0;color:inherit;font:inherit;font-size:15px;max-width:220px;c
 <div class="undo" id="undo"><span id="undoTxt"></span><button id="undoBtn">Geri al</button><i id="undoBar"></i></div>
 <div class="toast" id="toast"></div>
 <script src="ayarlar.js?v=20261214a"></script>
-<script src="canli.js?v=20261214a" data-rol="personel"></script>
+<script src="canli.js?v=20261216g" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -281,7 +281,7 @@ const STN={mutfak:"Mutfak",bar:"Bar"};
 const ALGRX=/alerj|çölyak|colyak|gluten|laktoz|fıstık|fistik|kabuklu|susam|ceviz|fındık|badem|yumurta|süt|balık|soya|hardal|kereviz|midye|karides|yer fıst/;
 function algInfo(o){
  const notes=[o.note,...o.items.filter(live).map(i=>i.nt)].filter(n=>n&&ALGRX.test(n.toLocaleLowerCase("tr")));
- const names=(o.alg||[]).slice();
+ const names=Array.isArray(o.alg)?o.alg.map(String):[];
  if(!names.length&&!notes.length)return "";
  return `<div class="algs">Alerji: ${esc(names.length?names.join(", "):"nota bakın")}${notes.length?`<small>“${esc(notes.join(" · "))}”</small>`:""}</div>`;
 }
@@ -306,15 +306,15 @@ function card(o){
  const others=station!=="all"&&o.items.some(it=>live(it)&&stOf(it)!==station);
  const k=nth(o),fl=flashUntil[o.id]>Date.now();
  const ileri=o.status==="ready"?yetki("servis"):yetki("hazirla"),ipt=o.status!=="ready"&&yetki("iptal"),tik=o.status==="prep"&&yetki("hazirla");
- const btn=!ileri?`<span></span>`:o.status==="new"?`<button class="big b-go" data-act="start:${o.id}">Başla</button>`:o.status==="prep"?`<button class="big b-ok" data-act="ready:${o.id}">Hazır</button>`:`<button class="big b-sv" data-act="served:${o.id}">Servis edildi</button>`;
+ const btn=!ileri?`<span></span>`:o.status==="new"?`<button class="big b-go" data-act="start:${esc(o.id)}">Başla</button>`:o.status==="prep"?`<button class="big b-ok" data-act="ready:${esc(o.id)}">Hazır</button>`:`<button class="big b-sv" data-act="served:${esc(o.id)}">Servis edildi</button>`;
  const ai=algInfo(o);
- return `<article class="card ${tcls(o)}${fl?" flash":""}" data-oid="${o.id}" data-at="${o.at}">${ai?`<span class="dotA" title="Alerji uyarısı" aria-label="Alerji uyarısı"></span>`:""}<div class="cc">
-  <div class="top" data-table="${o.table}"><div class="tno">MASA ${esc(o.table)}</div><div class="tm">${mmss(Date.now()-varis(o))}</div></div>
-  <div class="sub" data-table="${o.table}"><b>${esc(o.who)}</b><span>${hm(o.at)}</span>${k>1?`<span class="tag">Masanın ${k}. siparişi</span>`:""}${payInfo(o)}</div>${ai}
-  <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${tik?" tap":""}" ${tik?`data-tick="${o.id}:${i}"`:`data-table="${o.table}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${secM(it)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
+ return `<article class="card ${tcls(o)}${fl?" flash":""}" data-oid="${esc(o.id)}" data-at="${+o.at||0}">${ai?`<span class="dotA" title="Alerji uyarısı" aria-label="Alerji uyarısı"></span>`:""}<div class="cc">
+  <div class="top" data-table="${esc(o.table)}"><div class="tno">MASA ${esc(o.table)}</div><div class="tm">${mmss(Date.now()-varis(o))}</div></div>
+  <div class="sub" data-table="${esc(o.table)}"><b>${esc(o.who)}</b><span>${hm(o.at)}</span>${k>1?`<span class="tag">Masanın ${k}. siparişi</span>`:""}${payInfo(o)}</div>${ai}
+  <ul class="its">${o.items.map((it,i)=>!its.includes(it)?"":`<li class="it${it.done?" done":""}${tik?" tap":""}" ${tik?`data-tick="${esc(o.id)}:${i}"`:`data-table="${esc(o.table)}"`}><span class="q">${it.q} ×</span><span class="nm">${esc(P(it.id).n)}${secM(it)}${station==="all"&&stOf(it)==="bar"?`<span class="stn">BAR</span>`:""}${it.paid&&!o.closed?`<span class="pd">ödendi</span>`:""}</span><span class="pr">${tl(fp(it)*it.q)}</span>${it.nt?`<span class="nt">${esc(it.nt)}</span>`:""}</li>`).join("")}</ul>
   ${o.note?`<div class="gn">Genel not: ${esc(o.note)}</div>`:""}
   ${others?`<div class="xs">${station==="mutfak"?"Barda":"Mutfakta"} da kalem var</div>`:""}
-  ${ileri||ipt?`<div class="acts">${ipt?`<button class="big b-x" data-act="cancel:${o.id}">İptal</button>`:`<span></span>`}${btn}</div>`:""}
+  ${ileri||ipt?`<div class="acts">${ipt?`<button class="big b-x" data-act="cancel:${esc(o.id)}">İptal</button>`:`<span></span>`}${btn}</div>`:""}
  </div></article>`;
 }
 const EMPTY={new:"Bekleyen sipariş yok 👌",prep:"Şu an hazırlanan yok",ready:"Servis bekleyen yok"};
@@ -379,7 +379,7 @@ function renderHist(){
  const pev=S.events.filter(e=>e.to==="panel").slice(-8).reverse();
  const closedB=S.events.filter(e=>e.type==="closed"&&e.at>=d).reverse();
  const rts=S.events.filter(e=>e.type==="rating"&&e.at>=d).reverse();
- const st5=k=>k?`<span class="stars5" aria-label="${k} yıldız">${"★".repeat(k)}<i>${"★".repeat(5-k)}</i></span>`:"";
+ const st5=k=>(k=Math.max(0,Math.min(5,Math.round(+k||0))))?`<span class="stars5" aria-label="${k} yıldız">${"★".repeat(k)}<i>${"★".repeat(5-k)}</i></span>`:"";
  // kapanan adisyona ait puanlar: aynı masanın bir önceki kapanışından sonraki, bir sonraki kapanışından önceki puanlar
  const cls=S.events.filter(e=>e.type==="closed").sort((a,b)=>a.at-b.at);
  const billRates=e=>{const same=cls.filter(c=>String(c.table)===String(e.table)),i=same.indexOf(e),from=i>0?same[i-1].at:0,to=i<same.length-1?same[i+1].at:Infinity;
@@ -400,7 +400,7 @@ function renderStock(){
  if(!$("drawer").classList.contains("open"))return;
  const KATS=(AM.KAT||AM.CATS.map((ad,id)=>({id,ad}))).slice(),KIDS=new Set(KATS.map(k=>k.id));if(S.menu.some(x=>!KIDS.has(x.c)))KATS.push({id:"?",ad:"Diğer"});
  const stY=yetki("stok")?"":' disabled title="Stok yetkiniz yok"',tkY=yetki("tukendi")?"":' disabled title="Tükendi işareti yetkiniz yok"';
- $("stock").innerHTML=KATS.map(k=>`<h3>${esc(k.ad)}</h3>`+S.menu.filter(x=>k.id==="?"?!KIDS.has(x.c):x.c===k.id).map(x=>`<div class="sr${x.off?" isoff":""}"><div class="sn">${esc(x.n)}<small>${STN[AM.station(x.c)]}</small></div><div class="sc${x.st<=0?" z":""}">${x.st}</div><button class="st" data-sd="${x.id}:-1" aria-label="${esc(x.n)} bir azalt"${stY}>−1</button><button class="st" data-sd="${x.id}:1" aria-label="${esc(x.n)} bir artır"${stY}>+1</button><button class="st" data-sd="${x.id}:5" aria-label="${esc(x.n)} beş artır"${stY}>+5</button><button class="off" data-off="${x.id}" role="switch" aria-checked="${!!x.off}"${tkY}><span>${x.off?"Tükendi: menüde satışa kapalı":x.st<=0?"Stok 0: menüde Tükendi görünüyor":"Satışta"}</span><span style="display:flex;align-items:center;gap:12px">Tükendi<span class="sw"></span></span></button><div class="im"><div class="th">${x.img?`<img src="${esc(x.img)}" alt="">`:"Resim yok"}</div><label>${x.img?"Resmi değiştir":"Resim ekle"}<input type="file" accept="image/*" data-imgup="${x.id}" aria-label="${esc(x.n)} için resim seç"></label>${x.img?`<button data-imgdel="${x.id}">Kaldır</button>`:""}</div></div>`).join("")).join("");
+ $("stock").innerHTML=KATS.map(k=>`<h3>${esc(k.ad)}</h3>`+S.menu.filter(x=>k.id==="?"?!KIDS.has(x.c):x.c===k.id).map(x=>`<div class="sr${x.off?" isoff":""}"><div class="sn">${esc(x.n)}<small>${STN[AM.station(x.c)]}</small></div><div class="sc${x.st<=0?" z":""}">${+x.st||0}</div><button class="st" data-sd="${x.id}:-1" aria-label="${esc(x.n)} bir azalt"${stY}>−1</button><button class="st" data-sd="${x.id}:1" aria-label="${esc(x.n)} bir artır"${stY}>+1</button><button class="st" data-sd="${x.id}:5" aria-label="${esc(x.n)} beş artır"${stY}>+5</button><button class="off" data-off="${x.id}" role="switch" aria-checked="${!!x.off}"${tkY}><span>${x.off?"Tükendi: menüde satışa kapalı":x.st<=0?"Stok 0: menüde Tükendi görünüyor":"Satışta"}</span><span style="display:flex;align-items:center;gap:12px">Tükendi<span class="sw"></span></span></button><div class="im"><div class="th">${x.img?`<img src="${esc(x.img)}" alt="">`:"Resim yok"}</div><label>${x.img?"Resmi değiştir":"Resim ekle"}<input type="file" accept="image/*" data-imgup="${x.id}" aria-label="${esc(x.n)} için resim seç"></label>${x.img?`<button data-imgdel="${x.id}">Kaldır</button>`:""}</div></div>`).join("")).join("");
 }
 let seenEv=new Set();
 const kendiOdeme=new Map(); // bu ekranın az önce aldığı ödemeler (masa → zaman): kendi işlemimizin bildirimi ikinci kez gösterilmez
