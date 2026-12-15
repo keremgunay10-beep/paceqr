@@ -375,6 +375,7 @@ label.t{display:block;font-weight:800;margin:16px 0 6px;font-size:14px}
 
 <script src="ayarlar.js?v=20261214a"></script>
 <script src="canli.js?v=20261214a" data-rol="musteri"></script>
+<script src="asistan.js?v=20261215a"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -450,20 +451,20 @@ const M=[
  {id:1,c:0,n:"Serpme kahvaltı (2 kişilik)",d:"Peynir çeşitleri, zeytin, bal-kaymak, sucuklu yumurta, simit",p:640,r:4.7,rc:212,st:9,a:["gl","yu","su","su2"],t:["doyurucu"],yi:[17,16]},
  {id:2,c:0,n:"Menemen",d:"Domates, biber, yumurta; isteğe göre peynirli",p:190,r:4.5,rc:148,st:14,a:["yu"],t:["hafif","acı"]},
  {id:3,c:0,n:"Avokadolu tost",d:"Ekşi maya ekmek, avokado, poşe yumurta",p:230,r:4.2,rc:61,st:7,a:["gl","yu"],t:["hafif"]},
- {id:4,c:1,n:"Izgara köfte",d:"Pilav, közlenmiş biber ve piyaz ile",p:360,r:4.8,rc:304,st:3,a:["gl","ha"],t:["doyurucu","et"],yi:[13,14,8]},
+ {id:4,c:1,n:"Izgara köfte",d:"Pilav, közlenmiş biber ve piyaz ile",p:360,r:4.8,rc:304,st:3,a:["gl","ha"],t:["doyurucu","et"],yi:[13,14,8],sef:true,vurgu:"Ustanın tarifi",ai:"Her sabah çekilen dana kıymayla, közde pişiyor. Az pişmiş de istenebilir."},
  {id:5,c:1,n:"Tavuk şiş",d:"Yoğurtlu marine, bulgur pilavı, mevsim salata",p:320,r:4.4,rc:177,st:12,a:["su"],t:["et","hafif"],yi:[13,8]},
  {id:6,c:1,n:"Levrek ızgara",d:"Roka, kırmızı soğan, limon",p:450,r:4.6,rc:89,st:3,a:["ba"],t:["hafif","deniz"],yi:[15,9]},
  {id:7,c:1,n:"Sebzeli mantı",d:"Ispanaklı hamur, sarımsaklı yoğurt, pul biber",p:280,r:4.1,rc:73,st:8,a:["gl","yu","su"],t:["vejetaryen","acı"]},
  {id:8,c:2,n:"Çoban salata",d:"Domates, salatalık, biber, soğan, nar ekşisi",p:140,r:4.3,rc:95,st:20,a:[],t:["hafif","vejetaryen"]},
  {id:9,c:2,n:"Ceviz soslu yeşil salata",d:"Göbek, roka, ceviz, keçi peyniri, hardallı sos",p:210,r:4.0,rc:42,st:10,a:["sk","su","ha"],t:["hafif","vejetaryen"]},
- {id:10,c:3,n:"Fıstıklı katmer",d:"Antep fıstığı, kaymak; dondurma ile",p:260,r:4.9,rc:256,st:3,a:["gl","sk","su"],t:["tatlı"],yi:[16,17]},
+ {id:10,c:3,n:"Fıstıklı katmer",d:"Antep fıstığı, kaymak; dondurma ile",p:260,r:4.9,rc:256,st:3,a:["gl","sk","su"],t:["tatlı"],yi:[16,17],yeni:new Date(Date.now()-3*864e5).toISOString().slice(0,10),vurgu:"Gerçek Antep fıstığından",ai:"Bu hafta menüye girdi. Gerçek Antep fıstığıyla yapıyoruz, hamuru elde açılıyor; sıcak servis edilir, iki kişi paylaşabilir."},
  {id:11,c:3,n:"Sütlaç",d:"Fırında, tarçınlı",p:130,r:4.5,rc:120,st:15,a:["su"],t:["tatlı","hafif"]},
  {id:12,c:3,n:"Ayva tatlısı",d:"Kaymak ve ceviz ile",p:170,r:4.3,rc:58,st:0,a:["sk","su"],t:["tatlı"]},
  {id:18,c:3,n:"Mevsim meyve tabağı",d:"Günün taze meyveleri, nane ile",p:150,r:4.4,rc:37,st:6,a:[],t:["tatlı","hafif"]},
  {id:13,c:4,n:"Ayran",d:"Köpüklü, 300 ml",p:50,r:4.6,rc:210,st:40,a:["su"],t:["içecek","et-yanı"]},
  {id:14,c:4,n:"Şalgam",d:"Acılı veya acısız",p:55,r:4.2,rc:66,st:25,a:[],t:["içecek","et-yanı"]},
- {id:15,c:4,n:"Ev yapımı limonata",d:"Taze nane ile",p:90,r:4.7,rc:143,st:18,a:[],t:["içecek","balık-yanı","hafif"]},
- {id:16,c:4,n:"Türk kahvesi",d:"Lokum ile",p:80,r:4.8,rc:330,st:50,a:[],t:["içecek","tatlı-yanı"]},
+ {id:15,c:4,n:"Ev yapımı limonata",d:"Taze nane ile",p:90,r:4.7,rc:143,st:18,a:[],t:["içecek","balık-yanı","hafif"],ai:"Her sabah taze sıkılıyor, şekeri az."},
+ {id:16,c:4,n:"Türk kahvesi",d:"Lokum ile",p:80,r:4.8,rc:330,st:50,a:[],t:["içecek","tatlı-yanı"],ai:"Közde, bakır cezvede pişiyor; sade, orta ya da şekerli hazırlanır."},
  {id:17,c:4,n:"Demlik çay (2 kişilik)",d:"Rize çayı",p:110,r:4.6,rc:188,st:30,a:[],t:["içecek","tatlı-yanı"]}
 ];
 const REASONS=["Su / peçete","Sipariş hakkında soru","Hesap yardımı","Masayı toplama","Diğer"];
@@ -476,7 +477,8 @@ function syncMenu(){
   if(CANLI){ // canlı: ürünler, fiyatlar, kategoriler işletme panelinden (veritabanı)
     if(AM.KAT&&AM.KAT.length)KAT=AM.KAT.map(k=>({id:+k.id,ad:k.ad,ist:k.istasyon||"mutfak"}));
     const ids=new Set(KAT.map(k=>k.id));M.length=0;
-    db.forEach(s=>M.push({id:+s.id,c:ids.has(+s.c)?+s.c:-1,n:s.n||"",d:s.d||"",p:+s.p||0,r:+s.r||0,rc:+s.rc||0,st:+s.st||0,off:!!s.off,a:(Array.isArray(s.a)?s.a:[]).filter(k=>ALG[k]),t:Array.isArray(s.t)?s.t:[],img:s.img||"",ic:s.ic||"",kcal:+s.kcal||0,yi:(Array.isArray(s.yi)?s.yi:[]).map(Number).filter(n=>n>0&&n!==+s.id).slice(0,3),sec:secTemiz(s.sec)}));
+    db.forEach(s=>M.push({id:+s.id,c:ids.has(+s.c)?+s.c:-1,n:s.n||"",d:s.d||"",p:+s.p||0,r:+s.r||0,rc:+s.rc||0,st:+s.st||0,off:!!s.off,a:(Array.isArray(s.a)?s.a:[]).filter(k=>ALG[k]),t:Array.isArray(s.t)?s.t:[],img:s.img||"",ic:s.ic||"",kcal:+s.kcal||0,yi:(Array.isArray(s.yi)?s.yi:[]).map(Number).filter(n=>n>0&&n!==+s.id).slice(0,3),sec:secTemiz(s.sec),
+      vurgu:String(s.vurgu||"").slice(0,60),yeni:typeof s.yeni==="string"?s.yeni.slice(0,10):"",sef:s.sef===true,ai:String(s.ai||"").slice(0,600)}));
     if(M.some(x=>x.c===-1)&&!KAT.some(k=>k.id===-1))KAT.push({id:-1,ad:"Diğer"});
     return}
   db.forEach(s=>{const x=byId(s.id);if(x){x.st=s.st;x.off=!!s.off;x.r=s.r;x.rc=s.rc;x.img=s.img||"";x.sec=secTemiz(s.sec)}})}
@@ -745,43 +747,17 @@ function renderWaiter(){
   $("sendWaiter").disabled=false;
   $("waiterBody").innerHTML=`<p class="small" style="margin-top:0">Neden çağırıyorsunuz? Garson ne getireceğini bilerek gelir.</p>`+REASONS.map((r,i)=>`<button class="reason${i===reason?" on":""}" data-reason="${i}"><span class="dot"></span>${r}</button>`).join("")+`<label class="t" for="wNote">Not (isteğe bağlı)</label><input type="text" id="wNote" placeholder="Örn. 2 su, 1 bebek sandalyesi">`;
 }
-// AI demo
+// ---------- Menü asistanı: beyni asistan.js'te (soru anlama, puan/yorum/işletme notuna göre öneri, isteğe bağlı yapay zekâ) ----------
 const ok=x=>x.st>0&&!x.off&&!bad(x).length;
-function pick(f,n){return M.filter(x=>ok(x)&&f(x)).sort((a,b)=>b.r-a.r).slice(0,n)}
 // Etiket yoksa (canlı menülerde çoğu zaman) kategoriden anlaşılır: bar istasyonu ya da adı içecek/tatlı olan kategori
 const katAd=(x,re)=>{const k=KAT.find(k=>k.id===x.c);return !!k&&re.test(k.ad||"")};
 const icecekMi=x=>x.t.includes("içecek")||(KAT.find(k=>k.id===x.c)||{}).ist==="bar"||katAd(x,/içecek|icecek|kahve|çay|meşrubat|soğuk|sıcak/i);
 const tatliMi=x=>x.t.includes("tatlı")||katAd(x,/tatlı|tatli|dessert/i);
-function answer(q){
-  q=q.toLocaleLowerCase("tr");
-  const algNote=my.size?` Alerjilerinizi (${[...my].map(k=>ALG[k][0]).join(", ")}) dikkate aldım.`:"";
-  let txt,list;
-  const bm=q.match(/(\d{2,5})\s*(?:tl|₺|lira)?(?:'?(?:ya|ye|a|e))?\s*(?:ve\s*)?(?:altı|alti|altında|altinda|kadar|civarı)/)||q.match(/bütçe(?:m|miz)?\D{0,12}(\d{2,5})/);
-  const esY=[...cart].reverse().map(l=>byId(l.id)).find(x=>yanina(x.yi,[x.id]).length);
-  if(bm){const lim=+bm[1],f=/tatl/.test(q)?tatliMi:/iç/.test(q)?icecekMi:x=>!icecekMi(x)&&!tatliMi(x);
-    list=pick(x=>x.p<=lim&&f(x),3);if(!list.length)list=pick(x=>x.p<=lim,3);txt=`${tl(lim)} ve altında en beğenilenler:`+algNote}
-  else if(/tatl/.test(q)){list=pick(tatliMi,2);txt="Tatlı için en çok beğenilenler bunlar."+algNote+(M.some(x=>x.t.includes("tatlı-yanı"))?" Yanına Türk kahvesi çok yakışır.":"")}
-  else if(/iç|uyum|yanına|eşlik/.test(q)&&esY){list=yanina(esY.yi,[esY.id]);txt=`${esY.n} yanına işletmenin önerileri:`+algNote}
-  else if(/iç|uyum|yanına|eşlik/.test(q)&&cart.some(l=>(byId(l.id).yi||[]).length)){const sp=new Set(cart.map(l=>l.id));list=pick(x=>icecekMi(x)&&!sp.has(x.id),3);txt="İşletmenin önerdiği eşleşmeler zaten sepetinizde."+(list.length?" Başka bir içecek isterseniz en sevilenler:":"")+algNote}
-  else if(/iç|uyum|yanına|eşlik/.test(q)){const last=cart.length?byId(cart[cart.length-1].id):null;
-    if(last&&last.t.includes("deniz")){list=pick(x=>x.t.includes("balık-yanı"),2);txt=`${last.n} için ferah bir içecek iyi gider.`}
-    else if(last&&last.t.includes("et")){list=pick(x=>x.t.includes("et-yanı"),2);txt=`${last.n} yanında ayran ya da şalgam klasik bir uyumdur.`}
-    else if(cart.length){const sp=new Set(cart.map(l=>l.id));list=pick(x=>icecekMi(x)&&!sp.has(x.id),3);txt="En sevilen içecekler:"+algNote}
-    else{list=pick(icecekMi,3);txt="Sepetinize göre öneri yapabilmem için önce bir yemek ekleyebilirsiniz. Şimdilik en sevilen içecekler:"}}
-  else if(/hafif|diyet|az/.test(q)){list=pick(x=>x.t.includes("hafif")&&x.c>0&&x.c<3,3);txt="Hafif bir şey isterseniz şunları öneririm."+algNote}
-  else if(/vejet|et yeme|etsiz/.test(q)){list=pick(x=>x.t.includes("vejetaryen"),3);txt="Et içermeyen seçenekler:"+algNote}
-  else if(/acı/.test(q)&&/sev|istem|yeme/.test(q)){list=pick(x=>!x.t.includes("acı")&&x.c===1,3);txt="Acısız ana yemekler:"+algNote}
-  else if(/aç|doy|ana|öner|ne ye/.test(q)){list=pick(x=>x.c===1||x.t.includes("doyurucu"),3);txt="Bugün en yüksek puanlı ve stokta olan yemekler:"+algNote}
-  else if(/alerj|gluten|süt|fıst/.test(q)){txt="Alerjenleri her yemeğin altında görebilirsiniz. Üstteki “Alerjilerim” kısmından seçim yaparsanız uygun olmayanları işaretlerim. Ciddi bir alerjiniz varsa lütfen garsona da söyleyin; mutfakta bulaşma riski olabilir.";list=[]}
-  else{list=pick(()=>true,2);txt="Bunu tam anlayamadım ama size en sevilenlerden iki öneri:"+algNote}
-  if(list&&!list.length&&!/alerj|zaten sepetinizde/.test(txt+" "+q))txt="Şu an bu isteğe uyan, stokta olan ve alerjilerinize uygun ürün bulamadım.";
-  return {txt,list:list||[]};
-}
-function say(who,txt,list){const d=document.createElement("div");d.className="m "+who;d.textContent=txt;(list||[]).forEach(x=>{const s=document.createElement("div");s.className="sug";s.innerHTML=`<span>${esc(x.n)} · ${tl(x.p)} · ★${x.r.toFixed(1)}</span><button data-add="${x.id}">Sepete ekle</button>`;d.appendChild(s)});$("msgs").appendChild(d);d.scrollIntoView({block:"end"})}
-function ask(q){if(!q.trim())return;say("u",q);const a=answer(q);setTimeout(()=>say("a",a.txt,a.list),350)}
-const QUICK=["Bana ne önerirsin?","Hafif bir şey","Yanına ne içilir?","Tatlı öner","Et yemiyorum","Acı sevmem"];
-$("quick").innerHTML=QUICK.map(q=>`<button data-q="${q}">${q}</button>`).join("");
-say("a","Merhaba! Menüden yemek, içecek ve tatlı önerebilirim. Yalnızca stokta olanları öneririm.");
+const ASI=window.PQ_ASISTAN?PQ_ASISTAN.kur({M,kat:()=>KAT,ALG,sepet:()=>cart,alerjiler:()=>my,byId,bad,ok,icecekMi,tatliMi,yanina,tl,esc,secVar,
+  canli:CANLI,onizleme:ONIZLEME,ayar:()=>(CANLI&&AM.AYAR)||{},siparisler:()=>AM.get("orders",[]),toast,
+  garson:()=>{renderWaiter();open("sh-waiter")},alerjiEkle:l=>{l.forEach(k=>{if(ALG[k])my.add(k)});alerjiSakla();renderAlg();render();toast("Alerjilerinize eklendi")}}):null;
+if(!ASI)$("aiBtn").hidden=true;
+function ask(q){if(ASI&&String(q||"").trim())ASI.sor(q)}
 // events
 document.addEventListener("click",e=>{const t=e.target.closest("button");
   if(!t){const k=e.target.closest("article.item[data-id]");if(k&&!e.target.closest("a,input,textarea,label"))detayAc(+k.dataset.id);return}
@@ -822,7 +798,7 @@ $("algBtn").onclick=()=>{renderAlg();open("sh-alg")};
 $("algGizle").onchange=e=>{gizle=e.target.checked;alerjiSakla();render()};
 $("nickBtn").onclick=()=>{$("nickIn").value=nick==="Misafir"?"":nick;open("sh-nick");setTimeout(()=>$("nickIn").focus(),60)};
 $("nickSave").onclick=()=>{nick=$("nickIn").value.trim().slice(0,20)||"Misafir";$("nickTxt").textContent=nick;try{nick==="Misafir"?localStorage.removeItem("paceqr.ad"):localStorage.setItem("paceqr.ad",nick)}catch(e){}close()};
-$("secEkle").onclick=()=>{if(!secDurum)return;const {id,kaynak}=secDurum,o=secListe();secDurum=null;close();addToCart(id,kaynak,o);if(kaynak==="sepet"){renderCart();open("sh-cart")}};
+$("secEkle").onclick=()=>{if(!secDurum)return;const {id,kaynak}=secDurum,o=secListe();secDurum=null;close();addToCart(id,kaynak,o);if(kaynak==="sepet"){renderCart();open("sh-cart")}else if(kaynak==="asistan")open("sh-ai")};
 $("cartBtn").onclick=()=>{renderCart();open("sh-cart")};
 $("sendOrder").onclick=()=>{if(!cart.length)return;syncMenu();
   const short=cart.filter(l=>{const x=byId(l.id);return x.off||x.st<adetUrun(l.id)});
