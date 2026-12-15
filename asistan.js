@@ -684,9 +684,14 @@
       if (typeof d === "string") { try { d = JSON.parse(d); } catch (e) { d = {}; } }
       if (d.ai !== true || typeof d.metin !== "string" || !d.metin.trim()) { if (d.kapali) yzDurum = "yok"; return null; }
       yzDurum = "var"; yzHata = 0;
+      // Öneriler yerelde yeniden süzülür: menüde olmayan, tükenen, satış dışı ya da sorudaki/seçili alerjilere uymayan çıkar
+      var k = coz(q);
       var list = (Array.isArray(d.oneriler) ? d.oneriler : []).map(Number).map(function (id) { return B.M.find(function (x) { return x.id === id; }); })
-        .filter(function (x, i, a) { return x && uygun(x) && a.indexOf(x) === i; }).slice(0, 4);
-      return cevap(d.metin.trim().slice(0, 1500), list, { ai: true });
+        .filter(function (x, i, a) { return x && uygun(x, k) && a.indexOf(x) === i; }).slice(0, 4);
+      var c = cevap(d.metin.trim().slice(0, 1500), list, { ai: true, k: k });
+      var eksik = Array.from(k.alerjen).filter(function (a) { return B.ALG[a] && !B.alerjiler().has(a); });
+      if (eksik.length) c.aksiyon = [{ ad: "“Alerjilerim”e ekle: " + eksik.map(function (a) { return B.ALG[a][0]; }).join(", "), eylem: "alerji", deger: eksik.join(",") }];
+      return c;
     }, function () { if (++yzHata >= 2) yzDurum = "yok"; return null; });
   }
 
@@ -716,7 +721,8 @@
   // ---------- Görünüm ----------
   var CSS = "#sh-ai .m{white-space:pre-line}" +
     "#sh-ai .m .sug{align-items:center}" +
-    "#sh-ai .m .sug .sb{display:flex;flex-direction:column;gap:1px;min-width:0}" +
+    "#sh-ai .m .sug .sg-tx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto;white-space:normal}" +
+    "#sh-ai .m .sug button{flex:none}" +
     "#sh-ai .m .sug .neden{display:block;font-size:12.5px;line-height:1.35;color:var(--mute,#6b5f56);white-space:normal}" +
     "#sh-ai .m.yaziyor{display:inline-flex;gap:5px;align-items:center;padding:12px 14px;min-height:40px}" +
     "#sh-ai .m.yaziyor i{width:7px;height:7px;border-radius:50%;background:var(--mute,#6b5f56);opacity:.35;animation:pqYaz 1.1s infinite ease-in-out}" +
@@ -739,7 +745,7 @@
     (c.list || []).forEach(function (x) {
       var s = document.createElement("div"), ne = neden(x, c.k);
       s.className = "sug";
-      s.innerHTML = '<span class="sb"><span>' + B.esc(x.n) + " · " + B.tl(x.p) + " · " + ((+x.rc || 0) > 0 ? "★" + (+x.r).toFixed(1).replace(".", ",") : "Yeni") + "</span>" +
+      s.innerHTML = '<span class="sg-tx"><span>' + B.esc(x.n) + " · " + B.tl(x.p) + " · " + ((+x.rc || 0) > 0 ? "★" + (+x.r).toFixed(1).replace(".", ",") : "Yeni") + "</span>" +
         (ne ? '<small class="neden">' + B.esc(ne) + "</small>" : "") + '</span><button data-add="' + B.esc(x.id) + '" data-kaynak="asistan"' + (B.onizleme ? " disabled" : "") +
         ' aria-label="' + B.esc(x.n) + ' sepete ekle">Sepete ekle</button>';
       d.appendChild(s);
@@ -784,6 +790,12 @@
 
   var bekliyor = false, selamlandi = false;
   function selamla() { if (selamlandi || !B) return; selamlandi = true; mesaj("a", { txt: selam() }); }
+  // İşletme bilgisi, garson, hesap, selam ve teşekkür yerelde cevaplanır (yapay zekâya gitmez)
+  function yerelYeter(q) {
+    var k = coz(q), bilgi = ["wifi", "saat", "garson", "hesap", "selam", "tesekkur"];
+    var n = Array.from(k.niyet);
+    return n.length > 0 && n.every(function (x) { return bilgi.indexOf(x) >= 0; }) && !k.urun.length && !icerikTerimleri(k).length;
+  }
   function sor(q) {
     q = String(q == null ? "" : q).replace(/\s+/g, " ").trim().slice(0, 300);
     if (!q || !B) return Promise.resolve();
@@ -796,7 +808,7 @@
       hizliCiz();
     };
     var bekle = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-    if (yzAcik() && !bekliyor) {
+    if (yzAcik() && !bekliyor && !yerelYeter(q)) {
       bekliyor = true;
       var yz = yaziyor();
       return Promise.race([ozetYukle(), bekle(1200)]).then(function () { return yapayZeka(q); }).then(function (c) {
