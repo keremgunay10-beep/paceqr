@@ -1,6 +1,6 @@
 # PaceQR
 
-QR menü ve sipariş sistemi. Veriler Supabase'te, site GitHub Pages'te.
+QR menü ve sipariş sistemi. Veriler Supabase'te, site GitHub Pages'te: https://paceqr.com (eski `keremgunay10-beep.github.io/paceqr/` adresleri buraya yönlenir).
 
 - `musteri-menu.html`: müşterinin masadaki QR ile açtığı menü
 - `mutfak.html`: mutfak ekranı (personel girişi)
