@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-posta kurulumu · PaceQR</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d1512">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f7f4ef;--kart:#fff;--ink:#1d1613;--mut:#6a5f58;--line:#e8e0d6;--soft:#f3ece3;--nar:#bf3a2b;--narK:#a32f22;--ok:#0b7a29;--okA:#e7f4ea}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:22px 16px 60px}
+.ust{display:flex;align-items:center;gap:10px;margin-bottom:18px;font-weight:800;font-size:19px}
+.ust i{width:28px;height:28px;border-radius:8px;background:var(--nar);color:#fff;font:800 10px/28px Arial,sans-serif;text-align:center;font-style:normal}
+.ust b{color:var(--nar)}
+h1{font-size:24px;line-height:1.25;margin:0 0 8px}
+h2{font-size:18px;margin:30px 0 10px}
+.alt{color:var(--mut);margin:0 0 16px}
+.kutu{background:var(--kart);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+.adim{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.adim>input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--ok)}
+.adim h3{margin:0 0 4px;font-size:16px}
+.adim.bitti h3{color:var(--ok)}
+.adim p,.adim ol{margin:0 0 8px;color:var(--mut)}
+.adim ol{padding-left:20px}
+.adim li{margin:3px 0}
+a{color:var(--narK)}
+.git{display:inline-block;margin:2px 0 4px;padding:9px 14px;border-radius:10px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+.satir{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid #f0e9e0}
+.satir>div{min-width:0}
+.et{display:block;font-size:12px;color:var(--mut);font-weight:600}
+code{font:600 14px/1.4 "SFMono-Regular",Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.satir small{display:block;color:var(--mut);font-size:12px}
+.kopya{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:9px;padding:9px 14px;font:700 14px/1 inherit;cursor:pointer;min-width:96px}
+.kopya.ok{background:var(--okA);border-color:#b9dcc2;color:var(--ok)}
+.sablon header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sablon h3{margin:0;font-size:16px}
+.sablon .ne{margin:4px 0 6px;color:var(--mut);font-size:13px}
+.rozet{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;background:#fbeae7;color:var(--narK)}
+.rozet.gri{background:var(--soft);color:var(--mut)}
+textarea{position:absolute;left:-9999px;width:1px;height:1px}
+details{margin-top:6px}
+summary{cursor:pointer;font-weight:700;color:var(--narK);padding:6px 0}
+iframe{width:100%;height:560px;border:1px solid var(--line);border-radius:10px;background:#f7f4ef}
+.not{font-size:13px;color:var(--mut)}
+.uyari{background:#fff3d6;border:1px solid #f0d9a0;border-radius:12px;padding:12px 14px;color:#5c3d00;font-size:14px;margin:0 0 12px}
+</style>
+</head>
+<body>
+<main>
+<div class="ust"><i>QR</i><span>Pace<b>QR</b> · Kurulum</span></div>
+<h1>Giriş e-postaları: Brevo + Türkçe şablonlar</h1>
+<p class="alt">Supabase'in hazır e-posta servisi yalnızca proje ekibine gönderiyor, saatte birkaç e-postayla sınırlı ve İngilizce. Brevo bağlanınca kafeler kendi kendine kayıt olabilir, giriş kodu ve şifre e-postaları Türkçe ve PaceQR görünümünde gider. Toplam 15–20 dakika sürer; yaptığınız adımı işaretleyin, bu telefonda hatırlanır.</p>
+
+<h2>1. Brevo</h2>
+<div class="kutu adim" data-adim="1"><input type="checkbox" aria-label="Adım 1 tamam">
+<div><h3>Ücretsiz Brevo hesabı açın</h3>
+<p>Ücretsiz plan günde 300 e-posta gönderir, kart istemez. Hesabı bir velinizle birlikte açmanız iyi olur. Şirket adı olarak PaceQR yazabilirsiniz. Brevo hesabı incelemeye alırsa birkaç saat sürebilir.</p>
+<a class="git" href="https://www.brevo.com/" target="_blank" rel="noopener">brevo.com'u aç</a></div></div>
+
+<div class="kutu adim" data-adim="2"><input type="checkbox" aria-label="Adım 2 tamam">
+<div><h3>Gönderen adresini kontrol edin</h3>
+<p>Brevo'da sağ üstteki menüden <b>Senders, Domains &amp; Dedicated IPs</b> &gt; <b>Senders</b>. Kaydolduğunuz e-posta orada onaylı görünür; yoksa <b>Add sender</b> ile ad <b>PaceQR</b>, e-posta olarak kendi adresinizi ekleyip gelen onay e-postasına tıklayın.</p>
+<p class="not">Alan adı (paceqr.com) alınınca gönderen adresini no-reply@paceqr.com yapacağız; o zamana kadar Brevo Gmail adresini kendi güvenli adresiyle gönderir, bu normaldir.</p></div></div>
+
+<div class="kutu adim" data-adim="3"><input type="checkbox" aria-label="Adım 3 tamam">
+<div><h3>SMTP anahtarı oluşturun</h3>
+<ol><li>Brevo'da sağ üst menüden <b>SMTP &amp; API</b> &gt; <b>SMTP</b> sekmesi.</li>
+<li><b>Generate a new SMTP key</b> &gt; ad: <b>Supabase</b> &gt; çıkan anahtarı kopyalayın (yalnızca bir kez gösterilir).</li>
+<li>Aynı sayfada <b>Login</b> yazan değeri de not edin (ör. …@smtp-brevo.com).</li></ol>
+<p class="not">Bu anahtar bir şifredir; kimseyle, sohbette de paylaşmayın. Doğrudan Supabase'e yapıştıracaksınız.</p></div></div>
+
+<h2>2. Supabase</h2>
+<div class="kutu adim" data-adim="4"><input type="checkbox" aria-label="Adım 4 tamam">
+<div><h3>Özel SMTP'yi açın</h3>
+<p>Authentication &gt; Emails &gt; <b>SMTP Settings</b> &gt; <b>Enable custom SMTP</b> açın, alanları doldurup <b>Save changes</b>.</p>
+<a class="git" href="https://supabase.com/dashboard/project/tbepixkoykuhodztfelw/auth/smtp" target="_blank" rel="noopener">Supabase SMTP ayarını aç</a>
+<div class="satir"><div><span class="et">Sender email address</span><span>Adım 2'deki gönderen adresi</span></div></div>
+<div class="satir"><div><span class="et">Sender name</span><code>PaceQR</code></div><button type="button" class="kopya" data-metin="PaceQR">Kopyala</button></div>
+<div class="satir"><div><span class="et">Host</span><code>smtp-relay.brevo.com</code></div><button type="button" class="kopya" data-metin="smtp-relay.brevo.com">Kopyala</button></div>
+<div class="satir"><div><span class="et">Port number</span><code>587</code></div><button type="button" class="kopya" data-metin="587">Kopyala</button></div>
+<div class="satir"><div><span class="et">Minimum interval per user</span><span>Dokunmayın (60 saniye)</span></div></div>
+<div class="satir"><div><span class="et">Username</span><span>Adım 3'teki Login değeri</span></div></div>
+<div class="satir"><div><span class="et">Password</span><span>Adım 3'teki SMTP anahtarı</span></div></div>
+</div></div>
+
+<div class="kutu adim" data-adim="5"><input type="checkbox" aria-label="Adım 5 tamam">
+<div><h3>Saatlik e-posta sınırını yükseltin</h3>
+<p>Özel SMTP açılınca sınır saatte 30 olur. Authentication &gt; <b>Rate Limits</b> &gt; <b>Rate limit for sending emails</b> kutusuna 100 yazıp kaydedin (Brevo'nun günlük 300 sınırına uygun).</p>
+<a class="git" href="https://supabase.com/dashboard/project/tbepixkoykuhodztfelw/auth/rate-limits" target="_blank" rel="noopener">Rate Limits sayfasını aç</a>
+<div class="satir"><div><span class="et">Rate limit for sending emails</span><code>100</code></div><button type="button" class="kopya" data-metin="100">Kopyala</button></div>
+</div></div>
+
+<div class="kutu adim" data-adim="6"><input type="checkbox" aria-label="Adım 6 tamam">
+<div><h3>Üç Türkçe şablonu yapıştırın</h3>
+<p>Authentication &gt; Emails &gt; <b>Templates</b>. Aşağıdaki her şablon için Supabase'de aynı adlı sekmeyi açın: <b>Subject</b> kutusuna konuyu, <b>Message body</b> (Source) kutusundaki her şeyi silip içeriği yapıştırın, <b>Save changes</b>.</p>
+<a class="git" href="https://supabase.com/dashboard/project/tbepixkoykuhodztfelw/auth/templates" target="_blank" rel="noopener">Şablonlar sayfasını aç</a>
+<p class="not">Şablonlar özel SMTP kaydedilmeden açılmaz; önce Adım 4.</p></div></div>
+
+<div class="kutu adim" data-adim="7"><input type="checkbox" aria-label="Adım 7 tamam">
+<div><h3>Deneyin</h3>
+<ol><li><a href="platform.html" target="_blank" rel="noopener">Yönetim paneline</a> girin: kod e-postası “PaceQR giriş kodunuz” konusuyla gelmeli.</li>
+<li><a href="panel.html" target="_blank" rel="noopener">İşletme panelinde</a> çıkış yapıp “Şifremi unuttum” deyin: Türkçe sıfırlama e-postası gelmeli.</li></ol>
+<p class="not">“Error sending” gibi bir hata çıkarsa Adım 4'teki kullanıcı adı ve anahtarı kontrol edin; gönderen adresi Brevo'da onaylı olmalı. Gelmezse spam klasörüne bakın.</p></div></div>
+
+<h2>3. Şablonlar</h2>
+<div class="uyari">Kopyala düğmesi çalışmazsa önizlemeyi açmadan önce sayfayı yenileyin; hâlâ olmazsa Claude'a yazın, metni ayrı mesajla gönderir.</div>
+<article class="sablon" id="s-giris-kodu">
+<header><h3>Reauthentication</h3><span class="rozet">Gerekli</span></header>
+<p class="ne">PaceQR yönetim paneline (platform.html) şifreyle girdikten sonra istenen kod.</p>
+<div class="satir"><div><span class="et">Subject (konu)</span><code>PaceQR giriş kodunuz: {{ .Token }}</code></div><button type="button" class="kopya" data-metin="PaceQR giriş kodunuz: {{ .Token }}">Kopyala</button></div>
+<div class="satir"><div><span class="et">Message body (içerik)</span><span>37 satır HTML</span></div><button type="button" class="kopya" data-kaynak="t-giris-kodu">Kopyala</button></div>
+<textarea id="t-giris-kodu" readonly spellcheck="false" aria-label="Reauthentication içeriği">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;PaceQR giriş kodunuz&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#f7f4ef;-webkit-text-size-adjust:100%;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;&quot;&gt;Kodu PaceQR&#x27;daki giriş ekranına yazın.&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#f7f4ef;&quot;&gt;
+&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;padding:32px 14px 36px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width:520px;&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:0 4px 18px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td width=&quot;30&quot; height=&quot;30&quot; align=&quot;center&quot; valign=&quot;middle&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;width:30px;height:30px;background:#bf3a2b;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:30px;font-weight:800;letter-spacing:.5px;color:#ffffff;&quot;&gt;QR&lt;/td&gt;
+&lt;td style=&quot;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px;color:#1d1613;&quot;&gt;Pace&lt;span style=&quot;color:#bf3a2b;&quot;&gt;QR&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#ffffff;border:1px solid #e8e0d6;border-radius:14px;padding:32px 28px 18px;&quot;&gt;
+&lt;h1 style=&quot;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1d1613;&quot;&gt;Giriş kodunuz&lt;/h1&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#5f544d;&quot;&gt;PaceQR&#x27;a girişi tamamlamak için aşağıdaki kodu açık olan ekrana yazın.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:4px 0 20px;&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;background:#f5ece1;border:1px solid #e8d9c6;border-radius:12px;padding:20px 12px;font-family:&#x27;SFMono-Regular&#x27;,Menlo,Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;font-size:32px;line-height:1;font-weight:700;letter-spacing:6px;color:#1d1613;&quot;&gt;{{ .Token }}&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Kod 15 dakika geçerlidir ve yalnızca bir kez kullanılabilir. Kodu kimseyle paylaşmayın; PaceQR ekibi sizden asla kod istemez.&lt;/p&gt;
+&lt;div style=&quot;height:1px;line-height:1px;font-size:1px;background:#eee6dc;margin:4px 0 16px;&quot;&gt;&amp;nbsp;&lt;/div&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Bu girişi siz başlatmadıysanız bu e-postayı dikkate almayın ve şifrenizi değiştirin.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:18px 10px 0;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a7f77;text-align:center;&quot;&gt;
+Bu e-posta PaceQR hesabınızla ilgili bir işlem için otomatik gönderildi; lütfen yanıtlamayın.&lt;br&gt;
+PaceQR · QR ile sipariş ve ödeme
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<details><summary>Önizleme</summary><iframe title="Reauthentication önizleme" data-kaynak="t-giris-kodu" loading="lazy"></iframe></details>
+</article>
+<article class="sablon" id="s-kayit-onayi">
+<header><h3>Confirm signup</h3><span class="rozet">Gerekli</span></header>
+<p class="ne">İşletme panelinde (panel.html) ya da yönetim panelinde "Hesap oluştur" denince.</p>
+<div class="satir"><div><span class="et">Subject (konu)</span><code>PaceQR hesabınızı onaylayın</code></div><button type="button" class="kopya" data-metin="PaceQR hesabınızı onaylayın">Kopyala</button></div>
+<div class="satir"><div><span class="et">Message body (içerik)</span><span>38 satır HTML</span></div><button type="button" class="kopya" data-kaynak="t-kayit-onayi">Kopyala</button></div>
+<textarea id="t-kayit-onayi" readonly spellcheck="false" aria-label="Confirm signup içeriği">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;PaceQR hesabınızı onaylayın&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#f7f4ef;-webkit-text-size-adjust:100%;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;&quot;&gt;Hesabınızı açmak için e-posta adresinizi onaylayın.&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#f7f4ef;&quot;&gt;
+&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;padding:32px 14px 36px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width:520px;&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:0 4px 18px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td width=&quot;30&quot; height=&quot;30&quot; align=&quot;center&quot; valign=&quot;middle&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;width:30px;height:30px;background:#bf3a2b;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:30px;font-weight:800;letter-spacing:.5px;color:#ffffff;&quot;&gt;QR&lt;/td&gt;
+&lt;td style=&quot;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px;color:#1d1613;&quot;&gt;Pace&lt;span style=&quot;color:#bf3a2b;&quot;&gt;QR&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#ffffff;border:1px solid #e8e0d6;border-radius:14px;padding:32px 28px 18px;&quot;&gt;
+&lt;h1 style=&quot;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1d1613;&quot;&gt;E-posta adresinizi onaylayın&lt;/h1&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#5f544d;&quot;&gt;PaceQR&#x27;a hoş geldiniz. Hesabınızı kullanmaya başlamak için aşağıdaki düğmeye dokunun.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:6px 0 22px;&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;border-radius:10px;background:#bf3a2b;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;&quot;&gt;E-postamı onayla&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p style=&quot;margin:0 0 6px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Düğme çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:&lt;/p&gt;
+&lt;p style=&quot;margin:0 0 20px;font-family:&#x27;SFMono-Regular&#x27;,Menlo,Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;font-size:12px;line-height:1.5;word-break:break-all;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;color:#a32f22;text-decoration:underline;&quot;&gt;{{ .ConfirmationURL }}&lt;/a&gt;&lt;/p&gt;
+&lt;div style=&quot;height:1px;line-height:1px;font-size:1px;background:#eee6dc;margin:4px 0 16px;&quot;&gt;&amp;nbsp;&lt;/div&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Bir işletme sizi personel olarak davet ettiyse onaydan sonra işletmeye otomatik bağlanırsınız. Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:18px 10px 0;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a7f77;text-align:center;&quot;&gt;
+Bu e-posta PaceQR hesabınızla ilgili bir işlem için otomatik gönderildi; lütfen yanıtlamayın.&lt;br&gt;
+PaceQR · QR ile sipariş ve ödeme
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<details><summary>Önizleme</summary><iframe title="Confirm signup önizleme" data-kaynak="t-kayit-onayi" loading="lazy"></iframe></details>
+</article>
+<article class="sablon" id="s-sifre-sifirlama">
+<header><h3>Reset password</h3><span class="rozet">Gerekli</span></header>
+<p class="ne">"Şifremi unuttum" denince.</p>
+<div class="satir"><div><span class="et">Subject (konu)</span><code>PaceQR şifrenizi sıfırlayın</code></div><button type="button" class="kopya" data-metin="PaceQR şifrenizi sıfırlayın">Kopyala</button></div>
+<div class="satir"><div><span class="et">Message body (içerik)</span><span>38 satır HTML</span></div><button type="button" class="kopya" data-kaynak="t-sifre-sifirlama">Kopyala</button></div>
+<textarea id="t-sifre-sifirlama" readonly spellcheck="false" aria-label="Reset password içeriği">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;PaceQR şifrenizi sıfırlayın&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#f7f4ef;-webkit-text-size-adjust:100%;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;&quot;&gt;Yeni şifre belirlemek için bağlantıya dokunun.&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#f7f4ef;&quot;&gt;
+&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;padding:32px 14px 36px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width:520px;&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:0 4px 18px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td width=&quot;30&quot; height=&quot;30&quot; align=&quot;center&quot; valign=&quot;middle&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;width:30px;height:30px;background:#bf3a2b;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:30px;font-weight:800;letter-spacing:.5px;color:#ffffff;&quot;&gt;QR&lt;/td&gt;
+&lt;td style=&quot;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px;color:#1d1613;&quot;&gt;Pace&lt;span style=&quot;color:#bf3a2b;&quot;&gt;QR&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#ffffff;border:1px solid #e8e0d6;border-radius:14px;padding:32px 28px 18px;&quot;&gt;
+&lt;h1 style=&quot;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1d1613;&quot;&gt;Şifrenizi sıfırlayın&lt;/h1&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#5f544d;&quot;&gt;Hesabınız için bir şifre sıfırlama isteği aldık. Yeni şifre belirlemek için aşağıdaki düğmeye dokunun.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:6px 0 22px;&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;border-radius:10px;background:#bf3a2b;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;&quot;&gt;Yeni şifre belirle&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p style=&quot;margin:0 0 6px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Düğme çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:&lt;/p&gt;
+&lt;p style=&quot;margin:0 0 20px;font-family:&#x27;SFMono-Regular&#x27;,Menlo,Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;font-size:12px;line-height:1.5;word-break:break-all;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;color:#a32f22;text-decoration:underline;&quot;&gt;{{ .ConfirmationURL }}&lt;/a&gt;&lt;/p&gt;
+&lt;div style=&quot;height:1px;line-height:1px;font-size:1px;background:#eee6dc;margin:4px 0 16px;&quot;&gt;&amp;nbsp;&lt;/div&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Bağlantı yalnızca bir kez kullanılabilir. Bu isteği siz yapmadıysanız bu e-postayı dikkate almayın; şifreniz değişmez.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:18px 10px 0;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a7f77;text-align:center;&quot;&gt;
+Bu e-posta PaceQR hesabınızla ilgili bir işlem için otomatik gönderildi; lütfen yanıtlamayın.&lt;br&gt;
+PaceQR · QR ile sipariş ve ödeme
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<details><summary>Önizleme</summary><iframe title="Reset password önizleme" data-kaynak="t-sifre-sifirlama" loading="lazy"></iframe></details>
+</article>
+<h2>İsteğe bağlı şablonlar</h2>
+<p class="alt">Sitede şu an kullanılmıyorlar. Her şey Türkçe olsun isterseniz aynı yolla yapıştırın.</p>
+<article class="sablon" id="s-davet">
+<header><h3>Invite user</h3><span class="rozet gri">İsteğe bağlı</span></header>
+<p class="ne">Yalnızca Supabase'de Users > Invite ile birini davet ederseniz.</p>
+<div class="satir"><div><span class="et">Subject (konu)</span><code>PaceQR&#x27;a davet edildiniz</code></div><button type="button" class="kopya" data-metin="PaceQR&#x27;a davet edildiniz">Kopyala</button></div>
+<div class="satir"><div><span class="et">Message body (içerik)</span><span>38 satır HTML</span></div><button type="button" class="kopya" data-kaynak="t-davet">Kopyala</button></div>
+<textarea id="t-davet" readonly spellcheck="false" aria-label="Invite user içeriği">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;PaceQR&#x27;a davet edildiniz&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#f7f4ef;-webkit-text-size-adjust:100%;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;&quot;&gt;Daveti kabul edip hesabınızı açın.&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#f7f4ef;&quot;&gt;
+&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;padding:32px 14px 36px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width:520px;&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:0 4px 18px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td width=&quot;30&quot; height=&quot;30&quot; align=&quot;center&quot; valign=&quot;middle&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;width:30px;height:30px;background:#bf3a2b;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:30px;font-weight:800;letter-spacing:.5px;color:#ffffff;&quot;&gt;QR&lt;/td&gt;
+&lt;td style=&quot;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px;color:#1d1613;&quot;&gt;Pace&lt;span style=&quot;color:#bf3a2b;&quot;&gt;QR&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#ffffff;border:1px solid #e8e0d6;border-radius:14px;padding:32px 28px 18px;&quot;&gt;
+&lt;h1 style=&quot;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1d1613;&quot;&gt;PaceQR&#x27;a davet edildiniz&lt;/h1&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#5f544d;&quot;&gt;Sizin için bir PaceQR hesabı oluşturuldu. Daveti kabul etmek için aşağıdaki düğmeye dokunun.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:6px 0 22px;&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;border-radius:10px;background:#bf3a2b;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;&quot;&gt;Daveti kabul et&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p style=&quot;margin:0 0 6px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Düğme çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:&lt;/p&gt;
+&lt;p style=&quot;margin:0 0 20px;font-family:&#x27;SFMono-Regular&#x27;,Menlo,Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;font-size:12px;line-height:1.5;word-break:break-all;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;color:#a32f22;text-decoration:underline;&quot;&gt;{{ .ConfirmationURL }}&lt;/a&gt;&lt;/p&gt;
+&lt;div style=&quot;height:1px;line-height:1px;font-size:1px;background:#eee6dc;margin:4px 0 16px;&quot;&gt;&amp;nbsp;&lt;/div&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Bu daveti beklemiyorsanız bu e-postayı dikkate almayın.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:18px 10px 0;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a7f77;text-align:center;&quot;&gt;
+Bu e-posta PaceQR hesabınızla ilgili bir işlem için otomatik gönderildi; lütfen yanıtlamayın.&lt;br&gt;
+PaceQR · QR ile sipariş ve ödeme
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<details><summary>Önizleme</summary><iframe title="Invite user önizleme" data-kaynak="t-davet" loading="lazy"></iframe></details>
+</article>
+<article class="sablon" id="s-giris-baglantisi">
+<header><h3>Magic link</h3><span class="rozet gri">İsteğe bağlı</span></header>
+<p class="ne">Şu an sitede kullanılmıyor; ileride şifresiz giriş eklenirse.</p>
+<div class="satir"><div><span class="et">Subject (konu)</span><code>PaceQR giriş bağlantınız</code></div><button type="button" class="kopya" data-metin="PaceQR giriş bağlantınız">Kopyala</button></div>
+<div class="satir"><div><span class="et">Message body (içerik)</span><span>38 satır HTML</span></div><button type="button" class="kopya" data-kaynak="t-giris-baglantisi">Kopyala</button></div>
+<textarea id="t-giris-baglantisi" readonly spellcheck="false" aria-label="Magic link içeriği">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;PaceQR giriş bağlantınız&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#f7f4ef;-webkit-text-size-adjust:100%;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;&quot;&gt;Tek dokunuşla giriş yapın.&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#f7f4ef;&quot;&gt;
+&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;padding:32px 14px 36px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width:520px;&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:0 4px 18px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td width=&quot;30&quot; height=&quot;30&quot; align=&quot;center&quot; valign=&quot;middle&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;width:30px;height:30px;background:#bf3a2b;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:30px;font-weight:800;letter-spacing:.5px;color:#ffffff;&quot;&gt;QR&lt;/td&gt;
+&lt;td style=&quot;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px;color:#1d1613;&quot;&gt;Pace&lt;span style=&quot;color:#bf3a2b;&quot;&gt;QR&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#ffffff;border:1px solid #e8e0d6;border-radius:14px;padding:32px 28px 18px;&quot;&gt;
+&lt;h1 style=&quot;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1d1613;&quot;&gt;Giriş bağlantınız&lt;/h1&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#5f544d;&quot;&gt;PaceQR&#x27;a giriş yapmak için aşağıdaki düğmeye dokunun.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:6px 0 22px;&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;border-radius:10px;background:#bf3a2b;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;&quot;&gt;Giriş yap&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p style=&quot;margin:0 0 6px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Düğme çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:&lt;/p&gt;
+&lt;p style=&quot;margin:0 0 20px;font-family:&#x27;SFMono-Regular&#x27;,Menlo,Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;font-size:12px;line-height:1.5;word-break:break-all;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;color:#a32f22;text-decoration:underline;&quot;&gt;{{ .ConfirmationURL }}&lt;/a&gt;&lt;/p&gt;
+&lt;div style=&quot;height:1px;line-height:1px;font-size:1px;background:#eee6dc;margin:4px 0 16px;&quot;&gt;&amp;nbsp;&lt;/div&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Bağlantı yalnızca bir kez kullanılabilir. Bu girişi siz istemediyseniz bu e-postayı dikkate almayın.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:18px 10px 0;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a7f77;text-align:center;&quot;&gt;
+Bu e-posta PaceQR hesabınızla ilgili bir işlem için otomatik gönderildi; lütfen yanıtlamayın.&lt;br&gt;
+PaceQR · QR ile sipariş ve ödeme
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<details><summary>Önizleme</summary><iframe title="Magic link önizleme" data-kaynak="t-giris-baglantisi" loading="lazy"></iframe></details>
+</article>
+<article class="sablon" id="s-eposta-degisikligi">
+<header><h3>Change email address</h3><span class="rozet gri">İsteğe bağlı</span></header>
+<p class="ne">Şu an sitede kullanılmıyor; hesap e-postası değiştirilirse.</p>
+<div class="satir"><div><span class="et">Subject (konu)</span><code>PaceQR e-posta değişikliğini onaylayın</code></div><button type="button" class="kopya" data-metin="PaceQR e-posta değişikliğini onaylayın">Kopyala</button></div>
+<div class="satir"><div><span class="et">Message body (içerik)</span><span>38 satır HTML</span></div><button type="button" class="kopya" data-kaynak="t-eposta-degisikligi">Kopyala</button></div>
+<textarea id="t-eposta-degisikligi" readonly spellcheck="false" aria-label="Change email address içeriği">&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light&quot;&gt;
+&lt;meta name=&quot;supported-color-schemes&quot; content=&quot;light&quot;&gt;
+&lt;title&gt;PaceQR e-posta değişikliğini onaylayın&lt;/title&gt;
+&lt;/head&gt;
+&lt;body style=&quot;margin:0;padding:0;background:#f7f4ef;-webkit-text-size-adjust:100%;&quot;&gt;
+&lt;div style=&quot;display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px;&quot;&gt;Yeni e-posta adresinizi onaylayın.&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&amp;#8199;&amp;#847;&lt;/div&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;background:#f7f4ef;&quot;&gt;
+&lt;tr&gt;&lt;td align=&quot;center&quot; style=&quot;padding:32px 14px 36px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; width=&quot;100%&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;max-width:520px;&quot;&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:0 4px 18px;&quot;&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot;&gt;&lt;tr&gt;
+&lt;td width=&quot;30&quot; height=&quot;30&quot; align=&quot;center&quot; valign=&quot;middle&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;width:30px;height:30px;background:#bf3a2b;border-radius:8px;font-family:Arial,Helvetica,sans-serif;font-size:11px;line-height:30px;font-weight:800;letter-spacing:.5px;color:#ffffff;&quot;&gt;QR&lt;/td&gt;
+&lt;td style=&quot;padding-left:10px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:1;font-weight:800;letter-spacing:-.3px;color:#1d1613;&quot;&gt;Pace&lt;span style=&quot;color:#bf3a2b;&quot;&gt;QR&lt;/span&gt;&lt;/td&gt;
+&lt;/tr&gt;&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;background:#ffffff;border:1px solid #e8e0d6;border-radius:14px;padding:32px 28px 18px;&quot;&gt;
+&lt;h1 style=&quot;margin:0 0 12px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:1.3;font-weight:700;color:#1d1613;&quot;&gt;E-posta değişikliğini onaylayın&lt;/h1&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#5f544d;&quot;&gt;Hesabınızın e-posta adresini &lt;b&gt;{{ .Email }}&lt;/b&gt; yerine &lt;b&gt;{{ .NewEmail }}&lt;/b&gt; olarak değiştirmek için aşağıdaki düğmeye dokunun.&lt;/p&gt;
+&lt;table role=&quot;presentation&quot; cellpadding=&quot;0&quot; cellspacing=&quot;0&quot; border=&quot;0&quot; style=&quot;margin:6px 0 22px;&quot;&gt;&lt;tr&gt;&lt;td align=&quot;center&quot; bgcolor=&quot;#bf3a2b&quot; style=&quot;border-radius:10px;background:#bf3a2b;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:1;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;&quot;&gt;Değişikliği onayla&lt;/a&gt;&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;
+&lt;p style=&quot;margin:0 0 6px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Düğme çalışmazsa bu bağlantıyı tarayıcınıza yapıştırın:&lt;/p&gt;
+&lt;p style=&quot;margin:0 0 20px;font-family:&#x27;SFMono-Regular&#x27;,Menlo,Consolas,&#x27;Liberation Mono&#x27;,&#x27;Courier New&#x27;,monospace;font-size:12px;line-height:1.5;word-break:break-all;&quot;&gt;&lt;a href=&quot;{{ .ConfirmationURL }}&quot; target=&quot;_blank&quot; style=&quot;color:#a32f22;text-decoration:underline;&quot;&gt;{{ .ConfirmationURL }}&lt;/a&gt;&lt;/p&gt;
+&lt;div style=&quot;height:1px;line-height:1px;font-size:1px;background:#eee6dc;margin:4px 0 16px;&quot;&gt;&amp;nbsp;&lt;/div&gt;
+&lt;p style=&quot;margin:0 0 16px;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:1.6;color:#6a5f58;&quot;&gt;Bu değişikliği siz istemediyseniz bu e-postayı dikkate almayın ve şifrenizi değiştirin.&lt;/p&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;tr&gt;&lt;td style=&quot;padding:18px 10px 0;font-family:-apple-system,BlinkMacSystemFont,&#x27;Segoe UI&#x27;,Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:1.6;color:#8a7f77;text-align:center;&quot;&gt;
+Bu e-posta PaceQR hesabınızla ilgili bir işlem için otomatik gönderildi; lütfen yanıtlamayın.&lt;br&gt;
+PaceQR · QR ile sipariş ve ödeme
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/td&gt;&lt;/tr&gt;
+&lt;/table&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</textarea>
+<details><summary>Önizleme</summary><iframe title="Change email address önizleme" data-kaynak="t-eposta-degisikligi" loading="lazy"></iframe></details>
+</article>
+<p class="not" style="margin-top:28px">Bu sayfa yalnızca kurulum içindir ve arama motorlarına kapalıdır; içinde şifre ya da anahtar yoktur.</p>
+</main>
+<script>
+(function(){
+  var ORNEK={".Token":"48302917",".ConfirmationURL":"https://ornek.paceqr.com/onay",".Email":"eski@ornek.com",".NewEmail":"yeni@ornek.com"};
+  function doldur(t){return t.replace(/\{\{\s*(\.[A-Za-z]+)\s*\}\}/g,function(_,k){return ORNEK[k]||k})}
+  function kopyala(metin,btn){
+    function bitti(ok){btn.textContent=ok?"Kopyalandı ✓":"Kopyalanamadı";btn.classList.toggle("ok",ok);setTimeout(function(){btn.textContent="Kopyala";btn.classList.remove("ok")},1800)}
+    function eski(){var t=document.createElement("textarea");t.value=metin;t.setAttribute("readonly","");t.style.position="fixed";t.style.top="0";t.style.opacity="0";document.body.appendChild(t);t.focus();t.select();t.setSelectionRange(0,metin.length);var ok=false;try{ok=document.execCommand("copy")}catch(e){}t.remove();bitti(ok)}
+    if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(metin).then(function(){bitti(true)},eski);else eski();
+  }
+  document.querySelectorAll(".kopya").forEach(function(b){
+    b.addEventListener("click",function(){
+      var metin=b.dataset.kaynak?document.getElementById(b.dataset.kaynak).value:b.dataset.metin;kopyala(metin,b);
+    });
+  });
+  document.querySelectorAll("details").forEach(function(d){
+    d.addEventListener("toggle",function(){
+      var f=d.querySelector("iframe");if(d.open&&f&&!f.srcdoc)f.srcdoc=doldur(document.getElementById(f.dataset.kaynak).value);
+    });
+  });
+  var A="paceqr.eposta-kurulum";var durum={};try{durum=JSON.parse(localStorage.getItem(A)||"{}")}catch(e){}
+  document.querySelectorAll(".adim").forEach(function(k){
+    var c=k.querySelector("input"),n=k.dataset.adim;c.checked=!!durum[n];k.classList.toggle("bitti",c.checked);
+    c.addEventListener("change",function(){durum[n]=c.checked;k.classList.toggle("bitti",c.checked);try{localStorage.setItem(A,JSON.stringify(durum))}catch(e){}});
+  });
+})();
+</script>
+</body>
+</html>
