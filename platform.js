@@ -3,7 +3,8 @@
 // Giriş iki adımlıdır: e-posta + şifre, ardından e-postaya gelen kod. Sunucu
 // (SQL 16) yalnızca kodla doğrulanmış oturuma veri verir; bu sayfa yalnızca gösterir.
 // Sayfalar: genel bakış, canlı durum, kafeler + kafe detayı, yeni kafe, abonelik ve gelir,
-// plan talepleri, duyurular, toplu QR, ekip ve oturumlar, işlem kayıtları.
+// plan talepleri, duyurular, toplu QR, ekip ve oturumlar, işlem kayıtları,
+// hizmet hızı raporu (SQL 19: sipariş, ciro, hız ve PaceQR öncesi başlangıç ölçümüyle karşılaştırma).
 // =====================================================================
 "use strict";
 (function(){
@@ -78,6 +79,7 @@ const IK={
  duraklat:'<rect x="6.5" y="5" width="3.5" height="14" rx="1"/><rect x="14" y="5" width="3.5" height="14" rx="1"/>',
  oynat:'<path d="M7.5 5v14l11-7z"/>',
  kalkan:'<path d="M12 3.5 5 6v5.5c0 4.3 3 7.7 7 9 4-1.3 7-4.7 7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+ hiz:'<circle cx="12" cy="13.5" r="7"/><path d="M12 13.5 15 10.5M10 3.5h4M12 3.5v3M18.5 6.5l1.2-1.2"/>',
  panel:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9h17M8.5 9v10.5"/>'
 };
 const ik=(ad,sinif)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${sinif?` class="${sinif}"`:""}>${IK[ad]||""}</svg>`;
@@ -93,10 +95,10 @@ const SIP_DURUM={onay:["Onay bekliyor","nar"],new:["Yeni","bilgi"],prep:["Hazır
 const ISLEM={giris_sifre:"Şifre adımı",giris_kod:"Kodla giriş",giris_hatali:"Hatalı kod",cikis:"Çıkış",oturum_kapat:"Oturum kapatıldı",kafe_kur:"Kafe kuruldu",kafe_yonetici:"Kafe yöneticisi",
  abonelik:"Abonelik",askiya_al:"Askıya alındı",askidan_cikar:"Askıdan çıktı",odeme_ekle:"Ödeme kaydı",odeme_guncelle:"Ödeme güncellendi",odeme_sil:"Ödeme silindi",
  talep:"Plan talebi",plan:"Plan fiyatı",bilgi:"İletişim bilgisi",not_ekle:"Not",not_guncelle:"Not",not_sil:"Not silindi",duyuru:"Duyuru",duyuru_sil:"Duyuru silindi",
- yonetici_ekle:"Yönetici eklendi",yonetici_davet:"Yönetici daveti",yonetici_cikar:"Yönetici çıkarıldı",yonetici_katildi:"Yönetici katıldı",davet_sil:"Davet silindi",qr:"Toplu QR"};
+ yonetici_ekle:"Yönetici eklendi",yonetici_davet:"Yönetici daveti",yonetici_cikar:"Yönetici çıkarıldı",yonetici_katildi:"Yönetici katıldı",davet_sil:"Davet silindi",qr:"Toplu QR",baslangic_olcum:"Başlangıç ölçümü",baslangic_olcum_sil:"Ölçüm silindi"};
 const ISLEM_RENK=k=>/^giris|cikis|oturum/.test(k)?"bilgi":/askiya|sil|cikar/.test(k)?"kritik":/odeme|abonelik|plan/.test(k)?"ok":/kafe_kur|yonetici/.test(k)?"nar":"";
 const ISLEM_FILTRE=[["","Tüm işlemler"],["giris","Girişler ve çıkışlar"],["kafe_kur","Kafe kurulumu"],["kafe_yonetici","Kafe yöneticileri"],["abonelik","Abonelik"],["askiya_al","Askıya alma"],["askidan_cikar","Askıdan çıkarma"],
- ["odeme_ekle","Ödeme kaydı"],["odeme_guncelle","Ödeme güncelleme"],["talep","Plan talepleri"],["plan","Plan fiyatları"],["not_ekle","Notlar"],["duyuru","Duyurular"],["yonetici_ekle","Yönetici ekleme"],["yonetici_cikar","Yönetici çıkarma"],["qr","Toplu QR"]];
+ ["odeme_ekle","Ödeme kaydı"],["odeme_guncelle","Ödeme güncelleme"],["talep","Plan talepleri"],["plan","Plan fiyatları"],["not_ekle","Notlar"],["duyuru","Duyurular"],["yonetici_ekle","Yönetici ekleme"],["yonetici_cikar","Yönetici çıkarma"],["qr","Toplu QR"],["baslangic_olcum","Başlangıç ölçümleri"]];
 const rozet=(m,r)=>`<span class="rozet ${r||""}">${esc(m)}</span>`;
 const abRozet=d=>{const x=AB_DURUM[d]||[d||"Abonelik yok",""];return rozet(x[0],x[1])};
 
@@ -141,6 +143,10 @@ const HATALAR=[
  ["davet_yok","Davet bulunamadı."],
  ["oturum_yok","Oturum zaten kapalı."],
  ["ad_bos","Ad boş olamaz."],
+ ["olcum_bos","En az bir süre yazın."],
+ ["sure_gecersiz","Süreler 0 ile 600 dakika arasında bir sayı olmalı."],
+ ["gozlem_gecersiz","Gözlem sayısı tam sayı olmalı."],
+ ["olcum_yok","Ölçüm bulunamadı."],
  ["Invalid login credentials","E-posta ya da şifre hatalı."],
  ["Email not confirmed","E-posta adresi henüz onaylanmamış. Gelen kutunuzdaki onay bağlantısına dokunun."],
  ["Token has expired or is invalid","Kod hatalı ya da süresi dolmuş. Son gelen e-postadaki kodu yazın ya da yeni kod isteyin."],
@@ -163,7 +169,7 @@ function hataMetni(h){
 
 // ---------- durum ----------
 const S={sb:null,durum:null,panelAcik:false,sayfa:"genel",param:[],veri:{detay:{}},zaman:{},planlar:null,
- f:{ara:"",durum:"",sirala:"yeni",talep:"yeni",odeme:"",kayit:{islem:"",isletme:"",bas:"",son:"",kim:""},kafeSekme:"ozet",canliOto:true,qrSecim:{bas:"",son:"",bolge:"",boy:"2"}}};
+ f:{ara:"",durum:"",sirala:"yeni",talep:"yeni",odeme:"",kayit:{islem:"",isletme:"",bas:"",son:"",kim:""},kafeSekme:"ozet",canliOto:true,qrSecim:{bas:"",son:"",bolge:"",boy:"2"},hiz:{bas:"",son:"",aralik:"30",birim:"gun",kafeler:[]}}};
 
 // ---------- bildirim, modal ----------
 function bildir(metin,hata){
@@ -350,6 +356,7 @@ function oturumBitti(){if(!S.panelAcik)return;S.panelAcik=false;clearInterval(S.
 const NAV=[
  {grup:null,s:["genel","canli"]},
  {grup:"Kafeler",s:["kafeler","yeni","qr"]},
+ {grup:"Raporlar",s:["hiz"]},
  {grup:"Gelir",s:["gelir","talepler"]},
  {grup:"İletişim",s:["duyurular"]},
  {grup:"Güvenlik",s:["ekip","kayitlar"]}
@@ -926,6 +933,141 @@ EYLEM.sifreDegis=()=>{
   m.querySelector("#sdK").onclick=e=>{const a=m.querySelector("#sd1").value,b=m.querySelector("#sd2").value,h=m.querySelector("#sdH");if(a.length<8){h.textContent="Şifre en az 8 karakter olmalı.";return}if(a!==b){h.textContent="Şifreler aynı değil.";return}
     islem(e.target,async()=>{const r=await S.sb.auth.updateUser({password:a});if(r.error)throw new Error(hataMetni(r.error))},"Şifreniz değişti",h).then(modalKapat).catch(()=>{})};
 };
+
+// ---------- Hizmet hızı raporu (SQL 19) ----------
+// Ölçütler: [alan, ad, PaceQR'da nasıl ölçülür, garsonla nasıl ölçülür, "daha hızlı" yerine kullanılacak söz]
+const HIZ_OLCUT=[
+ ["siparis_verme","Oturunca sipariş verme","Masa açıldı (ilk QR okutma) → ilk sipariş","Misafir oturdu → garson siparişi aldı"],
+ ["servis","Siparişten masaya","Misafir siparişi verdi → ürün masada (servis işaretlenmediyse hazır anı)","Sipariş verildi → ürün masaya geldi"],
+ ["cagri","Garson çağrısına yanıt","Garson çağır'a dokunuldu → bir garson üstlendi","Misafir el kaldırdı / seslendi → garson geldi"],
+ ["hesap","Hesap ödeme","Hesabı iste'ye dokunuldu → hesap kapandı","Hesap istendi → ödeme bitti"],
+ ["masa","Masada kalma","Masa açıldı → masa kapandı (6 saate kadar)","Misafir oturdu → kalktı","daha kısa"]
+];
+const dk=v=>v==null||v===""?"—":say(v,1)+" dk";
+const dkCsv=v=>v==null||v===""?"":String(v).replace(".",",");
+function hizFark(o,p,masa){if(o==null||p==null||!(+o>0))return null;const y=Math.round((p-o)/o*100);return y}
+function farkRozet(y,soz){if(y==null)return "—";if(y===0)return rozet("Aynı","");return y<0?rozet(`%${-y} ${soz||"daha hızlı"}`,"ok"):rozet(`%${y} ${soz==="daha kısa"?"daha uzun":"daha yavaş"}`,"kritik")}
+function hizAralik(k){const s=bugun(),b=new Date(s);if(k==="7")b.setDate(b.getDate()-6);else if(k==="90")b.setDate(b.getDate()-89);else if(k==="ay")b.setDate(1);else b.setDate(b.getDate()-29);return [ymd(b),ymd(s)]}
+function hizFiltre(){const f=S.f.hiz;if(!f.bas||!f.son){const [b,s]=hizAralik(f.aralik||"30");f.bas=b;f.son=s}return f}
+function hizDonemEt(x,birim){const d=yerel(x.donem);if(birim==="hafta"){const e=new Date(d);e.setDate(e.getDate()+6);return {et:`${d.getDate()} ${AYK[d.getMonth()]} – ${e.getDate()} ${AYK[e.getMonth()]}`,kisa:`${d.getDate()} ${AYK[d.getMonth()]}`}}
+  return {et:`${d.getDate()} ${AYK[d.getMonth()]} ${GUNLER[d.getDay()].slice(0,3)}`,kisa:String(d.getDate())}}
+function hizSunumMetni(r){
+  const k=r.karsilastirma||[];if(!k.length)return "";
+  const n=Math.max(...k.map(x=>+x.kafe||0)),satir=[];
+  k.forEach(x=>{const o=HIZ_OLCUT.find(a=>a[0]===x.alan);if(!o||x.fark_yuzde==null)return;
+    const y=+x.fark_yuzde;satir.push(`• ${o[1]}: garsonla ${say(x.once,1)} dk, PaceQR ile ${say(x.paceqr,1)} dk (${y<0?"%"+(-y)+" "+(o[4]||"daha hızlı"):y>0?"%"+y+" "+(o[4]==="daha kısa"?"daha uzun":"daha yavaş"):"aynı"})`)});
+  return `PaceQR pilot sonuçları (${tarih(r.bas)} – ${tarih(r.son)}, ${n} kafe, PaceQR öncesi elle yapılan başlangıç ölçümüyle karşılaştırma):\n${satir.join("\n")}\nDönemde ${say(r.toplam.siparis)} sipariş, ${tl(r.toplam.ciro)} ciro.`;
+}
+sayfa("hiz",{baslik:"Hizmet hızı raporu",ikon:"hiz",
+ yukle:async()=>{const f=hizFiltre();const [r]=await Promise.all([rpc("platform_hiz_raporu",{p_bas:f.bas,p_son:f.son,p_isletmeler:f.kafeler.length?f.kafeler:null,p_birim:f.birim}),kafeListesi()]);S.veri.hiz=r},
+ ciz:()=>{
+  const f=hizFiltre(),r=S.veri.hiz;
+  const kafeEt=f.kafeler.length?`${f.kafeler.length} kafe seçili`:"Tüm kafeler";
+  const suzgec=`<div class="kart"><div class="pf-hiz-suzgec">
+    <div class="cipler">${[["7","Son 7 gün"],["30","Son 30 gün"],["90","Son 90 gün"],["ay","Bu ay"]].map(([k,v])=>`<button class="cip ${f.aralik===k?"on":""}" data-e="hizAralik" data-k="${k}">${v}</button>`).join("")}</div>
+    <div class="pf-hiz-tarih"><div class="alan"><label class="et" for="hzB">Başlangıç</label><input id="hzB" type="date" value="${esc(f.bas)}" data-d="hizTarih" data-k="bas"></div>
+    <div class="alan"><label class="et" for="hzS">Bitiş</label><input id="hzS" type="date" value="${esc(f.son)}" data-d="hizTarih" data-k="son"></div></div>
+    <div class="cipler">${[["gun","Günlük"],["hafta","Haftalık"]].map(([k,v])=>`<button class="cip ${f.birim===k?"on":""}" data-e="hizBirim" data-k="${k}">${v}</button>`).join("")}</div>
+    <button class="btn" data-e="hizKafeSec">${ik("kafe")}${esc(kafeEt)}</button></div></div><div class="bosluk"></div>`;
+  const bas=sayfaBas("Hizmet hızı raporu","Kafe bazında sipariş, ciro ve hizmet hızı. PaceQR'dan önce garsonla ölçülen sürelerle karşılaştırma, yatırımcı sunumu için.",`<button class="btn ana" data-e="olcumEkle">${ik("arti")}Başlangıç ölçümü</button>`);
+  if(!r||r.bas!==f.bas||r.son!==f.son)return bas+suzgec+yukleniyor();
+  const t=r.toplam||{},seri=r.seri||[],kars=r.karsilastirma||[];
+  // 1) Karşılaştırma
+  const kMax=Math.max(1,...kars.map(x=>Math.max(+x.once||0,+x.paceqr||0)));
+  const karsKart=`<div class="kart sifir pf-kars"><div class="kart-bas"><div><h3>PaceQR öncesi ve sonrası</h3><p>${kars.length?`Başlangıç ölçümü olan ${say(Math.max(...kars.map(x=>+x.kafe||0)))} kafenin ortalaması (her kafe eşit ağırlıkta). Önce: garsonla elle ölçülen süre; sonra: bu dönemde PaceQR'ın kaydettiği süre.`:"Karşılaştırma için kafelerin PaceQR'dan önceki sürelerini girin."}</p></div>
+    <div class="btn-grup">${kars.length?`<button class="btn kucuk" data-e="hizSunum">${ik("kopya")}Sunum metni</button><button class="btn kucuk" data-e="hizKarsCsv">${ik("indir")}CSV</button>`:""}</div></div>
+    ${kars.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>Ölçüt</th><th class="s">PaceQR'dan önce</th><th class="s">PaceQR ile</th><th class="s">Fark</th><th>Değişim</th><th class="pf-kars-cubuk-th">Karşılaştırma</th></tr></thead><tbody>
+     ${kars.map(x=>{const o=HIZ_OLCUT.find(a=>a[0]===x.alan)||[x.alan,x.alan,""];return `<tr><td><b>${esc(o[1])}</b><span class="alt">${esc(o[2])}</span></td><td class="s sik">${dk(x.once)}</td><td class="s sik"><b>${dk(x.paceqr)}</b></td>
+      <td class="s sik">${x.fark_dk==null?"—":(+x.fark_dk>0?"+":"")+say(x.fark_dk,1)+" dk"}</td><td>${farkRozet(x.fark_yuzde==null?null:+x.fark_yuzde,o[4])}</td>
+      <td class="pf-kars-cubuk"><span class="once" style="width:${(+x.once/kMax*100).toFixed(1)}%" title="Önce ${dk(x.once)}"></span><span class="sonra" style="width:${(+x.paceqr/kMax*100).toFixed(1)}%" title="PaceQR ${dk(x.paceqr)}"></span></td></tr>`}).join("")}</tbody></table></div>
+     <p class="pf-kars-dip"><span class="once"></span>PaceQR'dan önce <span class="sonra"></span>PaceQR ile · Ölçüm sayısı az olan kafelerde sonuç dalgalanabilir; kafe tablosundaki sayıları da gösterin.</p>`
+     :bos("saat","Başlangıç ölçümü yok","Pilot başlamadan önce kafede garsonla sipariş sürecini kronometreyle ölçüp girin; burada PaceQR'la yan yana ve yüzde farkla görünür.",`<button class="btn ana" data-e="olcumEkle">${ik("arti")}Başlangıç ölçümü ekle</button>`)}</div>`;
+  // 2) Özet
+  const ozet=`<div class="izgara i4">
+    ${stat("canli","Sipariş",say(t.siparis),`${say(t.adisyon)} adisyon${+t.iptal?` · ${say(t.iptal)} iptal`:""}`)}
+    ${stat("finans","Ciro",tl(t.ciro),t.ort_adisyon!=null?`Ortalama adisyon ${tl(t.ort_adisyon)}`:"Adisyon yok")}
+    ${stat("hiz","Siparişten masaya",dk(t.servis),t.servis_medyan!=null?`Ortanca ${dk(t.servis_medyan)} · ${say(t.servis_n)} sipariş`:"Ölçüm yok")}
+    ${stat("saat","Oturunca sipariş",dk(t.siparis_verme),t.siparis_verme_n?`${say(t.siparis_verme_n)} masada ölçüldü`:"Ölçüm yok")}</div>`;
+  const olc=[["Oturunca ilk sipariş",t.siparis_verme,t.siparis_verme_medyan,t.siparis_verme_n,"masa"],["Mutfakta bekleme",t.bekleme,null,null,""],["Hazırlık",t.hazirlik,t.hazirlik_medyan,null,""],
+    ["Siparişten masaya",t.servis,t.servis_medyan,t.servis_n,"sipariş"],["Garson çağrısına yanıt",t.cagri,t.cagri_medyan,t.cagri_n,"çağrı"],["Hesap ödeme",t.hesap,null,t.hesap_n,"hesap isteği"],["Masada kalma",t.masa,null,t.masa_n,"masa"]];
+  const olcKart=`<div class="kart sifir"><div class="kart-bas"><div><h3>Hız ölçütleri</h3><p>Seçili kafelerdeki tüm kayıtların ortalaması</p></div></div><div class="tablo-kap"><table class="tablo"><thead><tr><th>Ölçüt</th><th class="s">Ortalama</th><th class="s">Ortanca</th><th class="s">Ölçüm</th></tr></thead><tbody>
+    ${olc.map(o=>`<tr><td>${esc(o[0])}</td><td class="s sik"><b>${dk(o[1])}</b></td><td class="s sik">${dk(o[2])}</td><td class="s not">${o[3]!=null?say(o[3])+" "+o[4]:""}</td></tr>`).join("")}</tbody></table></div></div>`;
+  // 3) Grafikler
+  const g1=seri.map(x=>{const e=hizDonemEt(x,r.birim);return {et:e.et,kisaEt:e.kisa,deger:+x.siparis}});
+  const g2=seri.map(x=>{const e=hizDonemEt(x,r.birim);return {et:e.et,kisaEt:e.kisa,deger:x.servis==null?0:+x.servis}});
+  const grafik=`<div class="izgara i2"><div class="kart"><div class="kart-bas"><div><h3>${r.birim==="hafta"?"Haftalık":"Günlük"} sipariş</h3><p>Ciro: ${tl(t.ciro)}</p></div><button class="btn kucuk" data-e="hizSeriCsv">${ik("indir")}CSV</button></div>
+     <div class="grafik">${cubukGrafik(g1,{etiket:"Sipariş sayısı",bicim:v=>say(v)+" sipariş",kisa:v=>say(v)})}</div></div>
+    <div class="kart"><div class="kart-bas"><div><h3>Siparişten masaya (dk)</h3><p>${r.birim==="hafta"?"Haftalık":"Günlük"} ortalama</p></div></div>
+     <div class="grafik">${cubukGrafik(g2,{etiket:"Siparişten masaya ortalama dakika",bicim:v=>say(v,1)+" dk",kisa:v=>say(v,1),renk:"var(--s2)"})}</div></div></div>`;
+  // 4) Kafeler
+  const kl=r.kafeler||[];
+  const kafeKart=`<div class="kart sifir"><div class="kart-bas"><div><h3>Kafeler</h3><p>${say(kl.length)} kafe · sipariş sayısına göre</p></div><button class="btn kucuk" data-e="hizKafeCsv">${ik("indir")}CSV</button></div>
+    ${kl.length?`<div class="tablo-kap"><table class="tablo pf-hiz-tablo"><thead><tr><th>Kafe</th><th class="s">Sipariş</th><th class="s">Ciro</th><th class="s">Ort. adisyon</th><th class="s">Oturunca sipariş</th><th class="s">Hazırlık</th><th class="s">Siparişten masaya</th><th class="s">Çağrı yanıtı</th><th class="s">Hesap</th><th>Başlangıç ölçümü</th></tr></thead><tbody>
+     ${kl.map(k=>{const o=k.olcum,h=(a)=>o&&o[a]!=null&&k[a]!=null?`<span class="alt">${farkKisa(hizFark(o[a],k[a]))}</span>`:"";
+      return `<tr><td><a href="#kafe/${esc(k.id)}"><b>${esc(k.ad)}</b></a><span class="alt">${abRozet(k.durum)}</span></td><td class="s">${say(k.siparis)}</td><td class="s sik">${tl(k.ciro)}</td><td class="s sik">${k.ort_adisyon!=null?tl(k.ort_adisyon):"—"}</td>
+       <td class="s sik">${dk(k.siparis_verme)}${h("siparis_verme")}</td><td class="s sik">${dk(k.hazirlik)}</td><td class="s sik">${dk(k.servis)}${h("servis")}</td><td class="s sik">${dk(k.cagri)}${h("cagri")}</td><td class="s sik">${dk(k.hesap)}${h("hesap")}</td>
+       <td>${o?`<span class="sik">${tarih(o.olcum_tarihi)}</span> <button class="btn kucuk ince" data-e="olcumEkle" data-id="${esc(k.id)}" data-o="${esc(o.id)}">${ik("kalem")}Düzenle</button>`:`<button class="btn kucuk" data-e="olcumEkle" data-id="${esc(k.id)}">${ik("arti")}Ölçüm ekle</button>`}</td></tr>`}).join("")}</tbody></table></div>`
+     :bos("kafe","Kafe yok","")}</div>`;
+  // 5) Ölçüm geçmişi
+  const ol=r.olcumler||[];
+  const olcumKart=`<div class="kart sifir"><div class="kart-bas"><div><h3>Başlangıç ölçümleri</h3><p>PaceQR'dan önce garsonla ölçülen süreler. Raporda her kafenin en son ölçümü kullanılır.</p></div></div>
+    ${ol.length?`<div class="tablo-kap"><table class="tablo"><thead><tr><th>Kafe</th><th>Tarih</th>${HIZ_OLCUT.map(o=>`<th class="s">${esc(o[1])}</th>`).join("")}<th class="s">Gözlem</th><th>Yöntem ve not</th><th></th></tr></thead><tbody>
+     ${ol.map(o=>`<tr><td><b>${esc(o.ad)}</b><span class="alt">${esc(o.yazan||"")}</span></td><td class="sik">${tarih(o.olcum_tarihi)}</td>${HIZ_OLCUT.map(a=>`<td class="s sik">${dk(o[a[0]])}</td>`).join("")}
+      <td class="s">${o.gozlem!=null?say(o.gozlem):"—"}</td><td>${esc(o.yontem||"")}${o.notlar?`<span class="alt">${esc(o.notlar)}</span>`:""}</td>
+      <td class="s"><div class="btn-grup"><button class="btn kucuk ince ikon" data-e="olcumEkle" data-id="${esc(o.isletme_id)}" data-o="${esc(o.id)}" aria-label="Düzenle" title="Düzenle">${ik("kalem")}</button><button class="btn kucuk ince ikon" data-e="olcumSil" data-o="${esc(o.id)}" aria-label="Sil" title="Sil">${ik("cop")}</button></div></td></tr>`).join("")}</tbody></table></div>`
+     :bos("not","Henüz ölçüm yok","")}</div>`;
+  return bas+suzgec+karsKart+`<div class="bosluk"></div>`+ozet+`<div class="bosluk"></div>`+grafik+`<div class="bosluk"></div>`+olcKart+`<div class="bosluk"></div>`+kafeKart+`<div class="bosluk"></div>`+olcumKart;
+ }});
+function farkKisa(y){if(y==null)return "";return y<0?`<span class="ok-yazi">−%${-y}</span>`:y>0?`<span class="hata-yazi-k">+%${y}</span>`:"aynı"}
+function hizYenile(){delete S.veri.hiz;git("hiz",[],true)}
+EYLEM.hizAralik=el=>{const f=S.f.hiz;f.aralik=el.dataset.k;const [b,s]=hizAralik(f.aralik);f.bas=b;f.son=s;hizYenile()};
+DEGIS.hizTarih=el=>{const f=S.f.hiz,v=el.value;if(!v)return;f[el.dataset.k]=v;f.aralik="";if(f.son<f.bas){if(el.dataset.k==="bas")f.son=v;else f.bas=v}
+  if((yerel(f.son)-yerel(f.bas))/864e5>400){bildir("En fazla 400 günlük aralık seçilebilir.",true);const b=yerel(f.son);b.setDate(b.getDate()-400);f.bas=ymd(b)}hizYenile()};
+EYLEM.hizBirim=el=>{S.f.hiz.birim=el.dataset.k;hizYenile()};
+EYLEM.hizKafeSec=async()=>{
+  const l=(await kafeListesi()).slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr")),sec=new Set(S.f.hiz.kafeler);
+  const m=modal(`<h3>Rapordaki kafeler</h3><p class="alt-yazi">Hiçbiri seçilmezse tüm kafeler. Yatırımcı sunumunda demo ve deneme kafelerini çıkarın.</p>
+   <div class="btn-grup" style="margin-bottom:8px"><button class="btn kucuk" id="hkGercek">Askıda, iptal ve demo olmayanlar</button><button class="btn kucuk" id="hkHepsi">Tümünü seç</button><button class="btn kucuk" id="hkTemizle">Seçimi temizle</button></div>
+   <div class="pf-kafe-sec">${l.map(i=>`<label class="secim"><input type="checkbox" value="${esc(i.id)}" ${sec.has(i.id)?"checked":""}> <span>${esc(i.ad)} <small class="not">${esc((AB_DURUM[i.durum]||[i.durum||"—"])[0])} · ${say(i.siparis_30g)} sipariş / 30 gün</small></span></label>`).join("")}</div>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="hkK">Uygula</button></div>`);
+  const kutular=()=>[...m.querySelectorAll(".pf-kafe-sec input")];
+  m.querySelector("#hkHepsi").onclick=()=>kutular().forEach(k=>k.checked=true);
+  m.querySelector("#hkTemizle").onclick=()=>kutular().forEach(k=>k.checked=false);
+  m.querySelector("#hkGercek").onclick=()=>kutular().forEach(k=>{const i=l.find(x=>x.id===k.value);k.checked=!!i&&!["askida","iptal"].includes(i.durum)&&!/demo/i.test(i.ad+" "+i.slug)});
+  m.querySelector("#hkK").onclick=()=>{const s=kutular().filter(k=>k.checked).map(k=>k.value);S.f.hiz.kafeler=s.length===l.length?[]:s;modalKapat();hizYenile()};
+};
+EYLEM.olcumEkle=async el=>{
+  const l=(await kafeListesi()).slice().sort((a,b)=>a.ad.localeCompare(b.ad,"tr")),id=el.dataset.id||"",oid=el.dataset.o||"";
+  const o=oid?((S.veri.hiz||{}).olcumler||[]).find(x=>x.id===oid)||{}:{};
+  const m=modal(`<h3>${oid?"Başlangıç ölçümünü düzenle":"Başlangıç ölçümü"}</h3><p class="alt-yazi">PaceQR kullanılmadan önce kafede garsonla sipariş sürecini kronometreyle ölçün. Birkaç masayı (ideali 15-20) farklı saatlerde gözleyip ortalamayı dakika olarak yazın. Bilmediğiniz alanı boş bırakın.</p>
+   <div class="form2"><div class="alan"><label class="et" for="bkK">Kafe</label><select id="bkK" ${oid?"disabled":""}>${id?"":`<option value="">Kafe seçin</option>`}${l.map(i=>`<option value="${esc(i.id)}" ${i.id===id?"selected":""}>${esc(i.ad)}</option>`).join("")}</select></div>
+   <div class="alan"><label class="et" for="bkT">Ölçüm tarihi</label><input id="bkT" type="date" value="${esc(o.olcum_tarihi||ymd(new Date()))}"></div></div>
+   <div class="pf-olcum-alanlar">${HIZ_OLCUT.map(a=>`<div class="alan"><label class="et" for="bk_${a[0]}">${esc(a[1])} (dk)</label><input id="bk_${a[0]}" type="number" min="0" max="600" step="0.1" inputmode="decimal" value="${o[a[0]]!=null?esc(o[a[0]]):""}"><span class="ipucu">${esc(a[3])}</span></div>`).join("")}
+   <div class="alan"><label class="et" for="bkG">Gözlenen masa / sipariş</label><input id="bkG" type="number" min="0" step="1" value="${o.gozlem!=null?esc(o.gozlem):""}"><span class="ipucu">Kaç ölçümün ortalaması</span></div></div>
+   <div class="alan"><label class="et" for="bkY">Yöntem</label><input id="bkY" maxlength="200" placeholder="Ör. kronometre, hafta içi öğle + cumartesi akşam" value="${esc(o.yontem||"")}"></div>
+   <div class="alan"><label class="et" for="bkN">Not</label><textarea id="bkN" rows="2" maxlength="2000" placeholder="Ör. 2 garson, 18 masa, kalabalık saat">${esc(o.notlar||"")}</textarea></div>
+   <p class="hata-yazi" id="bkH"></p><div class="modal-alt"><button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="bkKaydet">Kaydet</button></div>`);
+  const q=x=>m.querySelector("#"+x);
+  q("bkKaydet").onclick=e=>{const k=q("bkK").value;if(!k){q("bkH").textContent="Kafe seçin.";return}
+    const p={olcum_tarihi:q("bkT").value,gozlem:q("bkG").value,yontem:q("bkY").value,notlar:q("bkN").value};if(oid)p.id=oid;
+    HIZ_OLCUT.forEach(a=>p[a[0]+"_dk"]=q("bk_"+a[0]).value);
+    if(HIZ_OLCUT.every(a=>p[a[0]+"_dk"]==="")){q("bkH").textContent="En az bir süre yazın.";return}
+    islem(e.target,()=>rpc("platform_baslangic_kaydet",{p_isletme:k,p}),"Başlangıç ölçümü kaydedildi",q("bkH")).then(()=>{modalKapat();tazele("kayitlar");if(S.sayfa==="hiz")hizYenile()}).catch(()=>{})};
+};
+EYLEM.olcumSil=el=>onay("Ölçüm silinsin mi?","Bu başlangıç ölçümü kalıcı olarak silinir; kafenin bir önceki ölçümü varsa o kullanılır.","Sil",async()=>{await rpc("platform_baslangic_sil",{p_id:el.dataset.o});bildir("Ölçüm silindi");tazele("kayitlar");hizYenile()});
+EYLEM.hizSunum=()=>{const r=S.veri.hiz;if(!r)return;const metin=hizSunumMetni(r);
+  modal(`<h3>Sunum metni</h3><p class="alt-yazi">Yatırımcı sunumuna ya da e-postaya yapıştırın. Kafe adları yer almaz.</p><textarea id="hsM" rows="9" readonly style="width:100%">${esc(metin)}</textarea>
+   <div class="modal-alt"><button class="btn" data-e="kapat">Kapat</button><button class="btn ana" data-e="kopyala" data-m="${esc(metin)}">${ik("kopya")}Kopyala</button></div>`)};
+const hizDosya=ad=>{const f=S.f.hiz;return `paceqr-${ad}-${f.bas}_${f.son}.csv`};
+EYLEM.hizKarsCsv=()=>{const r=S.veri.hiz;if(!r)return;csv(hizDosya("hiz-karsilastirma"),[["Ölçüt","PaceQR'da nasıl ölçülür","Garsonla nasıl ölçüldü","Kafe sayısı","PaceQR'dan önce (dk)","PaceQR ile (dk)","Fark (dk)","Fark (%)"]]
+  .concat((r.karsilastirma||[]).map(x=>{const o=HIZ_OLCUT.find(a=>a[0]===x.alan)||[x.alan,x.alan,"",""];return [o[1],o[2],o[3],x.kafe,dkCsv(x.once),dkCsv(x.paceqr),dkCsv(x.fark_dk),x.fark_yuzde]})))};
+EYLEM.hizSeriCsv=()=>{const r=S.veri.hiz;if(!r)return;csv(hizDosya(r.birim==="hafta"?"haftalik":"gunluk"),[[r.birim==="hafta"?"Hafta başı":"Gün","Sipariş","Ciro (₺)","Adisyon","Oturunca sipariş (dk)","Hazırlık (dk)","Siparişten masaya (dk)","Çağrı yanıtı (dk)","Hesap (dk)"]]
+  .concat((r.seri||[]).map(x=>[tarih(x.donem),x.siparis,dkCsv(x.ciro),x.adisyon,dkCsv(x.siparis_verme),dkCsv(x.hazirlik),dkCsv(x.servis),dkCsv(x.cagri),dkCsv(x.hesap)])))};
+EYLEM.hizKafeCsv=()=>{const r=S.veri.hiz;if(!r)return;const t=r.toplam||{};
+  const satir=(ad,k,o)=>[ad,k.siparis,k.iptal,dkCsv(k.ciro),k.adisyon,dkCsv(k.ort_adisyon),dkCsv(k.siparis_verme),dkCsv(k.bekleme),dkCsv(k.hazirlik),dkCsv(k.servis),dkCsv(k.cagri),dkCsv(k.hesap),dkCsv(k.masa)]
+    .concat(o?[tarih(o.olcum_tarihi)].concat(HIZ_OLCUT.flatMap(a=>[dkCsv(o[a[0]]),hizFark(o[a[0]],k[a[0]])==null?"":hizFark(o[a[0]],k[a[0]])])):[]);
+  csv(hizDosya("hiz-kafeler"),[["Kafe","Sipariş","İptal","Ciro (₺)","Adisyon","Ort. adisyon (₺)","Oturunca sipariş (dk)","Mutfakta bekleme (dk)","Hazırlık (dk)","Siparişten masaya (dk)","Çağrı yanıtı (dk)","Hesap (dk)","Masada kalma (dk)","Başlangıç ölçüm tarihi"]
+    .concat(HIZ_OLCUT.flatMap(a=>[`Önce: ${a[1]} (dk)`,`Fark: ${a[1]} (%)`]))].concat((r.kafeler||[]).map(k=>satir(k.ad,k,k.olcum))).concat([satir("TOPLAM",t,null)]))};
 
 // ---------- İşlem kayıtları ----------
 sayfa("kayitlar",{baslik:"İşlem kayıtları",ikon:"kayit",
