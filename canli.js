@@ -36,7 +36,11 @@ window.PQ_SEC = function (it, urun) {
     try { history.replaceState(null, "", location.pathname + location.search.replace(/&amp;|%26amp%3B/gi, "&") + location.hash); } catch (e) {}
   }
   var q = new URLSearchParams(location.search.replace(/&amp;|%26amp%3B/gi, "&"));
-  var SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+  // Güvenlik: Supabase kütüphanesi sabit sürüm olarak sitenin kendisinden yüklenir (dış CDN'e bağımlılık yok).
+  // Yalnızca dosyadan açılan yerel testlerde (file://) CDN adresi kullanılır; testler onu sahte istemciyle yanıtlar.
+  var SUPABASE_JS = location.protocol === "file:"
+    ? "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"
+    : "vendor/supabase-js-2.120.1.js";
   var TABLO = { menu: "menu_urunleri", orders: "siparisler", events: "olaylar" };
   var OLAY_SINIRI = 1000; // yoğun günde de açık masaların ödeme/çağrı olayları bellekte kalsın
 
@@ -383,8 +387,17 @@ window.PQ_SEC = function (it, urun) {
         };
       }
     }
+    // Müşteri ve önizleme işletme bilgisini sunucu fonksiyonundan alır: iç ayarlar (yetki tablosu, onay eşiği vb.)
+    // gelmez, Wi-Fi yalnızca masaya oturmuş misafire gelir (SQL 22). Sunucuda fonksiyon yoksa eski yola düşer.
+    function isletmeGenel(alan, anahtar) {
+      return sb.rpc("isletme_genel", { p_isletme: String(anahtar) }).then(function (r) {
+        if (!r.error) return { data: r.data };
+        return sb.from("isletmeler").select("*").eq(alan, anahtar).maybeSingle();
+      });
+    }
     C.isletmeYenile = function () {
-      return sb.from("isletmeler").select("*").eq("id", isletmeId).maybeSingle().then(function (i) {
+      var p = rol === "musteri" ? isletmeGenel("id", isletmeId) : sb.from("isletmeler").select("*").eq("id", isletmeId).maybeSingle();
+      return p.then(function (i) {
         if (i && i.data) isletmeUygula(i.data);
         return C.isletme;
       });
@@ -606,7 +619,7 @@ window.PQ_SEC = function (it, urun) {
       }
       // Önizleme (panelden): oturum açılmaz, masaya oturulmaz; menü ve işletme bilgisi canlı izlenir
       if (C.onizleme) {
-        return sb.from("isletmeler").select("*").eq("slug", C.isletmeSlug).maybeSingle().then(function (i) {
+        return isletmeGenel("slug", C.isletmeSlug).then(function (i) {
           if (i.error || !i.data) throw new Error("isletme_bulunamadi");
           isletmeId = i.data.id; C.isletmeId = isletmeId; isletmeUygula(i.data);
         });
