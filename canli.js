@@ -397,17 +397,8 @@ window.PQ_SEC = function (it, urun) {
       });
     };
     C.hazir = hazir;
-    // Müşterinin online ödeme bildirimini onaylar: bildirimdeki kalemler odeme_al ile "Online" ödenir,
-    // adisyon kapanmadıysa bildirim (hesap çağrısı) ayrıca kapatılır. Kalem listesi yoksa ödeme alınmaz.
-    C.onlineOnayla = function (e) {
-      var k = e && Array.isArray(e.kalem) ? e.kalem.filter(function (x) { return x && x.s != null && x.i != null; }) : [];
-      if (!e || !e.online || !k.length) return Promise.reject(new Error("Bu bildirimde ürün listesi yok; ödemeyi adisyondan alın."));
-      return C.rpc("odeme_al", { p_masa: +e.table, p_kalemler: k.map(function (x) { return { s: String(x.s), i: +x.i }; }), p_yontem: "Online", p_kapat: true })
-        .then(function (r) {
-          if (r && r.kapandi) return r;
-          return C.rpc("cagri_kapat", { p_id: String(e.id) }).then(function () { return r; }, function () { return r; });
-        });
-    };
+    // Not: Misafirin "online ödedim" bildirimini personelin onaylayıp hesabı kapattığı eski deneme akışı kaldırıldı
+    // (para gelmeden hesap kapanabiliyordu). Kartla ödeme yalnızca sunucuda, ödeme kuruluşunun onayıyla işlenir (SQL 18).
 
     // Güvenlik: müşterinin yazdığı sipariş/olay verisi ekranlara girmeden önce beklenen türe çevrilir.
     // (Müşteri id, alg, venue gibi alanlara HTML ya da yanlış tür koyarak mutfak/garson/panel ekranını bozamasın.)
