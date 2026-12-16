@@ -146,7 +146,7 @@ main{padding:12px 12px 70px;max-width:1180px;margin:0 auto}
 <div id="sheet" hidden><div id="sheetIc" role="dialog" aria-modal="true" aria-labelledby="sheetBaslik"></div></div>
 <div id="toast" role="status" hidden></div>
 <script src="ayarlar.js?v=20261214a"></script>
-<script src="canli.js?v=20261216g" data-rol="personel"></script>
+<script src="canli.js?v=20261216k" data-rol="personel"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -272,16 +272,11 @@ function cagriDugme(e,uzun){
   let h="";
   if(c&&!e.claimBy)h+=`<button type="button" class="ana" data-ustlen="${i}"${k}>Üstlen</button>`;
   else if(c&&uzun&&benim(e))h+=`<button type="button" data-birak="${i}"${k}>Bırak</button>`;
-  if(e.online&&CANLI&&yetki("odeme"))h+=`<button type="button" class="ana" data-online="${i}"${k}>Ödemeyi onayla</button>`;
   return h+`<button type="button" data-tamam="${i}"${k}>${e.bill?"Tamam":"Gidildi"}</button>`;
 }
-// Müşterinin online ödeme bildirimi (deneme modu): onaylanınca kalemler "Online" ödenir
-const cagriAd=e=>e.online?`Online ödeme bildirdi${e.amount?" · "+tl(e.amount):""}`:e.kasa?`Kasada ödeyecek${e.amount?" · "+tl(e.amount):""}`:e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırıyor");
-function onlineOnayla(id){
-  const e=AM.get("events",[]).find(x=>String(x.id)===String(id));if(!e)return;
-  const k="c"+id;if(islemde.has(k))return;islemde.add(k);ciz();
-  AMCanli.onlineOnayla(e).then(r=>toast(r&&r.kapandi?`Masa ${e.table}: ${tl(r.tutar)} online ödendi · hesap kapandı`:`Masa ${e.table}: ${tl(r?r.tutar:0)} online ödendi`)).catch(er=>toast(er.message)).then(()=>{islemde.delete(k);yukle();ciz()});
-}
+// Misafirin "online ödedim" bildirimi ödeme sayılmaz (doğrulanmamış): hesap isteği gibi görünür. Gerçek kart ödemesi
+// sunucudan "payment" olarak gelir (kartOdemeleri).
+const cagriAd=e=>e.kasa?`Kasada ödeyecek${e.amount?" · "+tl(e.amount):""}`:e.bill?"Hesap istiyor":esc(e.reason||"Garson çağırıyor");
 const cagriEtiket=()=>onayModu()!=="yok"||onaylar().length?"Çağrı / onay":"Çağrı / hesap";
 function masaHesabi(no){
   const tum=S.orders.filter(o=>String(o.table)===String(no)&&!o.closed&&o.status!=="cancelled").sort((a,b)=>a.at-b.at);
@@ -528,7 +523,7 @@ $("icerik").onclick=e=>{
     if(d.onayla){onayla(d.onayla);return}if(d.reddet){retAcik=d.reddet;ciz();return}
     if(d.ret){reddet(d.ret,d.neden);return}if("retiptal" in d){retAcik=null;ciz();return}
     if(d.ustlen){cagriUstlen(d.ustlen);return}if(d.birak){cagriUstlen(d.birak,true);return}
-    if(d.tamam){cagriTamam(d.tamam);return}if(d.online){onlineOnayla(d.online);return}if(d.servis){servisEt(d.servis);return}if(d.masa){sheetAc(d.masa);return}}
+    if(d.tamam){cagriTamam(d.tamam);return}if(d.servis){servisEt(d.servis);return}if(d.masa){sheetAc(d.masa);return}}
   const k=e.target.closest("article[data-masa]");if(k)sheetAc(k.dataset.masa);
 };
 $("icerik").onkeydown=e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("article[data-masa]")){e.preventDefault();sheetAc(e.target.dataset.masa)}};
@@ -538,7 +533,6 @@ $("sheet").onclick=e=>{if(e.target===$("sheet")){sheetKapat();return}const b=e.t
   else if(d.ustlen)cagriUstlen(d.ustlen);
   else if(d.birak)cagriUstlen(d.birak,true);
   else if(d.tamam)cagriTamam(d.tamam);
-  else if(d.online)onlineOnayla(d.online);
   else if(d.onayla)onayla(d.onayla);
   else if(d.reddet){retAcik=d.reddet;ciz()}
   else if(d.ret)reddet(d.ret,d.neden);
@@ -581,7 +575,7 @@ AM.onChange(k=>{
   else{
     let calindi=false,cagriToast=false;
     on.forEach(o=>{if(!gorulenOnay.has(o.id)){gorulenOnay.add(o.id);yeniCagriMasa.add(String(o.table));if(!calindi)bip();calindi=true;cagriToast=true;toast(`Masa ${o.table}: yeni sipariş onay bekliyor`)}});
-    c.forEach(e=>{if(!gorulen.has(e.id)){gorulen.add(e.id);yeniCagriMasa.add(String(e.table));if(!calindi)bip();calindi=true;cagriToast=true;toast(`Masa ${e.table}: ${e.online?"online ödeme bildirdi":e.kasa?"kasada ödeyecek":e.bill?"hesap istiyor":(e.reason||"garson çağırdı")}`)}});
+    c.forEach(e=>{if(!gorulen.has(e.id)){gorulen.add(e.id);yeniCagriMasa.add(String(e.table));if(!calindi)bip();calindi=true;cagriToast=true;toast(`Masa ${e.table}: ${e.kasa?"kasada ödeyecek":e.bill?"hesap istiyor":(e.reason||"garson çağırdı")}`)}});
     sv.forEach(o=>{if(!gorulenHazir.has(o.id)){gorulenHazir.add(o.id);if(!calindi)bip("hazir");calindi=true;if(!cagriToast)toast(`Masa ${o.table}: sipariş hazır, servis bekliyor`)}});
   }
   if(ilkYukleme){masaListesi();const no=hashMasa();if(no!=null)setTimeout(()=>sheetAc(no,false),0)}
