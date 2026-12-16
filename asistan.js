@@ -436,7 +436,8 @@
       parca.push(vejMi(x) ? "Evet, " + x.n + " vejetaryen olarak işaretli." : etliMi(x) ? "Hayır, " + x.n + " et ya da deniz ürünü içeriyor." : x.n + " için vejetaryen etiketi girilmemiş; emin olmak için garsona sorabilirsiniz.");
     } else if (/ (\S+)(siz|suz) (mi|mu|midir)/.test(s) && algSor.length) {
       var yok = algSor.filter(function (a) { return (x.a || []).indexOf(a) < 0; }).length === algSor.length;
-      parca.push(yok ? "Menüdeki alerjen bilgisine göre " + x.n + " " + algSor.map(function (a) { return B.ALG[a][0]; }).join(", ").toLocaleLowerCase("tr") + " içermiyor." : "Hayır, " + x.n + " " + algSor.filter(function (a) { return (x.a || []).indexOf(a) >= 0; }).map(function (a) { return B.ALG[a][0]; }).join(", ").toLocaleLowerCase("tr") + " içeriyor.");
+      if (yok && x.a0 === false && !(x.a || []).length) parca.push(x.n + " için işletme alerjen bilgisi girmemiş; emin olmak için lütfen personele sorun.");
+      else parca.push(yok ? "Menüdeki alerjen bilgisine göre " + x.n + " " + algSor.map(function (a) { return B.ALG[a][0]; }).join(", ").toLocaleLowerCase("tr") + " içermiyor." : "Hayır, " + x.n + " " + algSor.filter(function (a) { return (x.a || []).indexOf(a) >= 0; }).map(function (a) { return B.ALG[a][0]; }).join(", ").toLocaleLowerCase("tr") + " içeriyor.");
       parca.push("Ciddi bir alerjiniz varsa lütfen personele de söyleyin; mutfakta bulaşma riski olabilir.");
     } else if (k.niyet.has("kalori")) {
       parca.push(x.kcal ? x.n + " bir porsiyon yaklaşık " + x.kcal + " kcal." : x.n + " için kalori bilgisi girilmemiş.");
@@ -463,7 +464,9 @@
     if (x.ai) bilgi.push("İşletmenin notu: “" + String(x.ai).replace(/\s+/g, " ").trim().slice(0, 600) + "”");
     if (x.d && (!x.ai || k.niyet.has("icerik"))) bilgi.push(buyukBas(x.d) + (/[.!?]$/.test(x.d) ? "" : "."));
     if (x.ic && (k.niyet.has("icerik") || k.niyet.has("alerji"))) bilgi.push("İçindekiler: " + x.ic + (/[.!?]$/.test(x.ic) ? "" : "."));
-    if (k.niyet.has("icerik") || k.niyet.has("alerji")) bilgi.push(alg.length ? "Alerjenler: " + alg.join(", ") + "." : "Bilinen alerjen içermiyor.");
+    if (k.niyet.has("icerik") || k.niyet.has("alerji")) bilgi.push(alg.length ? "Alerjenler: " + alg.join(", ") + "." : x.a0 === true || x.a0 === undefined ? "Bilinen alerjen içermiyor." : "İşletme alerjen bilgisi girmemiş; lütfen personele sorun.");
+    if ((k.niyet.has("icerik") || k.niyet.has("alerji")) && x.alk === true) bilgi.push("Alkol içerir.");
+    if ((k.niyet.has("icerik") || k.niyet.has("alerji")) && x.dom === true) bilgi.push("Domuz kaynaklı bileşen içerir.");
     if (yeniMi(x)) bilgi.push("Menüye yeni girdi.");
     if (x.sef) bilgi.push("Şefin önerisi.");
     if (o.pop && o.pop <= 3) bilgi.push(o.pop === 1 ? "Son günlerde en çok sipariş edilen ürün." : "Son günlerde en çok sipariş edilenlerden.");

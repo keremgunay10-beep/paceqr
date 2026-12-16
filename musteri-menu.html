@@ -132,6 +132,10 @@ main section .item:last-child{border-bottom:0}
 .alg .hit{color:var(--warn);background:var(--warnbg);font-weight:800}
 .alg .none{background:none;padding:0;font-weight:500}
 .alg .none svg{width:15px;height:15px;color:var(--ok)}
+.alg .bilinmez svg{color:var(--mute)}
+.alg .yasal-ek{padding:2px 9px;background:none;border:1px solid var(--line);font-weight:700;color:var(--ink)}
+.icerik .yv,.d-ic .yv{font-weight:800;color:var(--ink)}
+.yasal-not{margin:18px 18px 8px;font-size:12px;line-height:1.5;color:var(--mute)}
 .warnbox{grid-column:1/-1;margin-top:10px;display:flex;gap:8px;align-items:center;background:var(--warnbg);color:var(--warn);border-radius:12px;padding:8px 12px;font-size:13px;font-weight:700;line-height:1.35}
 .warnbox svg{width:16px;height:16px}
 .none{font-size:13px;color:var(--mute)}
@@ -387,7 +391,8 @@ label.t{display:block;font-weight:800;margin:16px 0 6px;font-size:14px}
 
 <script src="ayarlar.js?v=20261214a"></script>
 <script src="canli.js?v=20261216g" data-rol="musteri"></script>
-<script src="asistan.js?v=20261215a"></script>
+<script src="yasal.js?v=20261216a"></script>
+<script src="asistan.js?v=20261216y"></script>
 <script>
 {
 // ===== ORTAK DEMO VERİSİ (müşteri menüsü ve mutfak ekranında birebir aynı) =====
@@ -489,7 +494,7 @@ function syncMenu(){
   if(CANLI){ // canlı: ürünler, fiyatlar, kategoriler işletme panelinden (veritabanı)
     if(AM.KAT&&AM.KAT.length)KAT=AM.KAT.map(k=>({id:+k.id,ad:k.ad,ist:k.istasyon||"mutfak"}));
     const ids=new Set(KAT.map(k=>k.id));M.length=0;
-    db.forEach(s=>M.push({id:+s.id,c:ids.has(+s.c)?+s.c:-1,n:s.n||"",d:s.d||"",p:+s.p||0,r:+s.r||0,rc:+s.rc||0,st:+s.st||0,off:!!s.off,a:(Array.isArray(s.a)?s.a:[]).filter(k=>ALG[k]),t:Array.isArray(s.t)?s.t:[],img:s.img||"",ic:s.ic||"",kcal:+s.kcal||0,yi:(Array.isArray(s.yi)?s.yi:[]).map(Number).filter(n=>n>0&&n!==+s.id).slice(0,3),sec:secTemiz(s.sec),
+    db.forEach(s=>M.push({id:+s.id,c:ids.has(+s.c)?+s.c:-1,n:s.n||"",d:s.d||"",p:+s.p||0,r:+s.r||0,rc:+s.rc||0,st:+s.st||0,off:!!s.off,a:(Array.isArray(s.a)?s.a:[]).filter(k=>ALG[k]),t:Array.isArray(s.t)?s.t:[],img:s.img||"",ic:String(s.ic||"").slice(0,1000),kcal:+s.kcal||0,kv:!!(window.PQ_YASAL&&PQ_YASAL.kcalVar(s)),por:String(s.por||"").slice(0,30),a0:s.a0===true,alk:s.alk===true,dom:s.dom===true,yi:(Array.isArray(s.yi)?s.yi:[]).map(Number).filter(n=>n>0&&n!==+s.id).slice(0,3),sec:secTemiz(s.sec),
       vurgu:String(s.vurgu||"").slice(0,60),yeni:typeof s.yeni==="string"?s.yeni.slice(0,10):"",sef:s.sef===true,ai:String(s.ai||"").slice(0,600)}));
     if(M.some(x=>x.c===-1)&&!KAT.some(k=>k.id===-1))KAT.push({id:-1,ad:"Diğer"});
     return}
@@ -560,13 +565,19 @@ function rozetler(x){try{if(window.PQ_ASISTAN&&typeof PQ_ASISTAN.rozetler==="fun
 const rozetHtml=r=>`<span class="rozet r-${esc(r.tip)}">${r.tip==="sef"?ikon("sef"):r.tip==="yeni"?ikon("parilti"):""}${esc(r.yazi)}</span>`;
 const yildizHtml=x=>x.rc>0?`<span class="stars" aria-label="${x.r.toFixed(1)} yıldız, ${x.rc} puan"><svg viewBox="0 0 24 24" aria-hidden="true">${IK.yildiz}</svg><b>${x.r.toFixed(1)}</b><span>(${x.rc})</span></span>`:"";
 const stokHtml=(x,uzun)=>x.st<=0||x.off?`<span class="stock s-out">Tükendi</span>`:x.st<=5?`<span class="stock s-low">${uzun?`Son ${x.st} porsiyon`:`Son ${x.st}`}</span>`:"";
-const algHtml=x=>x.a.length?x.a.map(k=>`<span class="${my.has(k)?"hit":""}">${ic(k)}${ALG[k][0]}</span>`).join(""):`<span class="none">${ikon("ok")}Bilinen alerjen içermez</span>`;
+// Yasal ürün bilgisi (yasal.js, SQL 21): alerjen, alkol ve domuz kaynaklı bileşenler içindekilerde kalın; alerjen
+// işaretlenmemişse "içermez" denmez (işletme a0 ile onaylamadıysa), enerji porsiyon başına kcal.
+const YS=window.PQ_YASAL||null;
+const icHtml=x=>YS?YS.vurgula(x.ic):esc(x.ic);
+const kcalYaz=x=>(x.kv||x.kcal)?`${esc(Math.round(+x.kcal||0))} kcal`:"";
+const ekUyari=x=>[x.alk?`<span class="yasal-ek">Alkol içerir</span>`:"",x.dom?`<span class="yasal-ek">Domuz kaynaklı bileşen içerir</span>`:""].join("");
+const algHtml=x=>(x.a.length?x.a.map(k=>`<span class="${my.has(k)?"hit":""}">${ic(k)}${ALG[k][0]}</span>`).join(""):x.a0!==false||!YS?`<span class="none">${ikon("ok")}Bilinen alerjen içermez</span>`:`<span class="none bilinmez">${ikon("uyari")}Alerjen bilgisi için personele sorun</span>`)+ekUyari(x);
 const uyariHtml=b=>b.length?`<div class="warnbox">${ikon("uyari")}<span>Size uygun değil: ${b.map(k=>ALG[k][0]).join(", ")} içerir</span></div>`:"";
 const secOzet=x=>x.sec.filter(g=>g.ops.length).map(g=>g.ad).join(", ");
 function card(x){
   const b=bad(x),out=x.st<=0||x.off,rz=rozetler(x);
   return `<article class="item${x.img?" foto":""}${out?" out":""}${b.length?" bad":""}" data-id="${esc(x.id)}">
-   <div class="i-tx">${rz.length?`<div class="rozetler">${rz.map(rozetHtml).join("")}</div>`:""}<h3><button class="i-ad" data-detay="${esc(x.id)}" aria-label="${esc(x.n)}, ayrıntılar">${esc(x.n)}</button></h3>${x.d?`<p class="i-d">${esc(x.d)}</p>`:""}${x.vurgu?`<p class="vurgu">${ikon("parilti")}<span>${esc(x.vurgu)}</span></p>`:""}${secVar(x)?`<p class="icerik secipucu">${ikon("secenek")}<span>Seçenekli: ${esc(secOzet(x))}</span></p>`:""}${x.ic||x.kcal?`<p class="icerik">${x.ic?"İçindekiler: "+esc(x.ic):""}${x.ic&&x.kcal?" · ":""}${x.kcal?esc(x.kcal)+" kcal":""}</p>`:""}
+   <div class="i-tx">${rz.length?`<div class="rozetler">${rz.map(rozetHtml).join("")}</div>`:""}<h3><button class="i-ad" data-detay="${esc(x.id)}" aria-label="${esc(x.n)}, ayrıntılar">${esc(x.n)}</button></h3>${x.d?`<p class="i-d">${esc(x.d)}</p>`:""}${x.vurgu?`<p class="vurgu">${ikon("parilti")}<span>${esc(x.vurgu)}</span></p>`:""}${secVar(x)?`<p class="icerik secipucu">${ikon("secenek")}<span>Seçenekli: ${esc(secOzet(x))}</span></p>`:""}${x.ic||kcalYaz(x)?`<p class="icerik">${x.ic?"İçindekiler: "+icHtml(x):""}${x.ic&&kcalYaz(x)?" · ":""}${kcalYaz(x)}</p>`:""}
     <div class="i-alt"><span class="price">${tl(x.p)}</span>${yildizHtml(x)}${stokHtml(x)}</div></div>
    <div class="i-sag${x.img?"":" yok"}">${x.img?thumb(x):""}<button class="add" data-add="${esc(x.id)}" data-kaynak="kart" ${out||ONIZLEME?"disabled":""} aria-label="${esc(x.n)} sepete ekle">${ikon("arti")}</button></div>
    <div class="alg">${algHtml(x)}</div>
@@ -585,7 +596,8 @@ function renderDetay(){if(detayId==null)return;const x=byId(detayId),b=bad(x),ou
    (x.d?`<p class="d-aciklama">${esc(x.d)}</p>`:"")+
    (x.vurgu?`<p class="vurgu">${ikon("parilti")}<span>${esc(x.vurgu)}</span></p>`:"")+
    (x.ai?`<div class="d-blok"><h4>İşletmeden</h4><div class="isletmeden">${esc(x.ai)}</div></div>`:"")+
-   (x.ic||x.kcal?`<div class="d-blok"><h4>İçindekiler</h4><p>${x.ic?esc(x.ic):""}${x.ic&&x.kcal?" · ":""}${x.kcal?esc(x.kcal)+" kcal":""}</p></div>`:"")+
+   `<div class="d-blok"><h4>İçindekiler</h4><p class="d-ic">${x.ic?icHtml(x):`<span class="small">İşletme bileşen bilgisi girmemiş; personele sorabilirsiniz.</span>`}</p>${x.ic&&YS?`<p class="small">Kalın yazılanlar alerjen, alkol ya da domuz kaynaklı bileşendir.</p>`:""}</div>`+
+   (kcalYaz(x)?`<div class="d-blok"><h4>Enerji</h4><p>${kcalYaz(x)} / porsiyon${x.por?` (${esc(x.por)})`:""}</p></div>`:"")+
    (secVar(x)?`<div class="d-blok"><h4>Seçenekler</h4><p>${x.sec.filter(g=>g.ops.length).map(g=>`<b>${esc(g.ad)}:</b> ${esc(g.ops.map(o=>o.ad+(o.f>0?" (+"+tl(o.f)+")":"")).join(", "))}`).join("<br>")}</p></div>`:"")+
    `<div class="d-blok"><h4>Alerjenler</h4><div class="alg">${algHtml(x)}</div>${uyariHtml(b)}<p class="small">Alerjiniz varsa siparişten önce lütfen personele de söyleyin.</p></div>`+
    (yn.length?`<div class="d-blok"><h4>Yanına iyi gider</h4><div class="yanina">${yn.map(y=>yaninaDugme(y,"yanina")).join("")}</div></div>`:"");
@@ -663,7 +675,8 @@ function render(){
     (KG.length?KG.map((k,i)=>{const l=GM.filter(x=>x.c===k.id);return `<section id="cat${i}"><h2>${esc(k.ad)}${l.length?` <small>${l.length}</small>`:""}</h2>${l.map(card).join("")}</section>`}).join("")
     :aq?`<div class="bos-sonuc" role="status"><b>“${esc(arama.trim())}” için sonuç yok</b>Başka bir kelimeyle aramayı deneyin.<br><button data-ara-temizle>Aramayı temizle</button></div>`
     :hata?`<div class="bos-sonuc" role="alert"><b>Menü şu an yüklenemedi</b>İnternet bağlantınızı kontrol edip yeniden deneyin.<br><button data-yenile>Yeniden dene</button></div>`
-    :bekle?iskelet():gizli.length?"":`<p class="small" style="padding:24px 18px">Menüde henüz ürün yok.</p>`);
+    :bekle?iskelet():gizli.length?"":`<p class="small" style="padding:24px 18px">Menüde henüz ürün yok.</p>`)+
+    (KG.length&&YS?`<p class="yasal-not">Ürünlerin bileşen, alerjen ve enerji bilgileri ürün ayrıntısındadır; enerji değerleri bir porsiyon içindir. Bilgiler işletme tarafından girilmiştir. Basılı listeyi personelden isteyebilirsiniz.</p>`:"");
   {const h=document.querySelector(".top h1"),sp=document.querySelector(".top p"),hazir=!CANLI||!!(window.AMCanli&&AMCanli.isletme);
    document.body.classList.toggle("yukleniyor",!hazir&&!hata);if(h)h.textContent=hazir?AM.VENUE:hata?"Menü":"";if(sp)sp.textContent=AM.ALT!=null?AM.ALT:CANLI?"":"Kadıköy · Örnek mekân, örnek menü";
    $("tableChip").textContent=ONIZLEME?"Önizleme":"Masa "+TABLE;$("sh-bill").querySelector("h2").textContent=`Masa ${TABLE} adisyonu`}
