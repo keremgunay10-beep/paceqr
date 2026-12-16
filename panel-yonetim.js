@@ -40,17 +40,21 @@ function menuSayac(){
   const ms=V.menu,e=esikStok();
   return {tum:ms.length,satista:ms.filter(x=>!x.off&&(+x.st||0)>0).length,kapali:ms.filter(x=>x.off).length,
     tukenen:ms.filter(x=>!x.off&&(+x.st||0)<=0).length,az:ms.filter(x=>!x.off&&(+x.st||0)>0&&(+x.st||0)<=e).length,
-    maliyetsiz:yonetici()&&P.maliyet?ms.filter(x=>maliyet(x.id)==null).length:0};
+    maliyetsiz:yonetici()&&P.maliyet?ms.filter(x=>maliyet(x.id)==null).length:0,
+    yasal:ms.filter(x=>yasalEksik(x).some(e=>e!=="enerji")).length,enerjisiz:ms.filter(x=>!x.off&&yasalEksik(x).includes("enerji")).length};
 }
+// Satıştaki üründe eksik yasal bilgi (bileşen, alerjen, enerji); satışa kapalı ürün sayılmaz
+const yasalEksik=x=>x.off||!window.PQ_YASAL?[]:PQ_YASAL.eksikler(x);
 function menuCipler(){
   const s=menuSayac(),f=P.mn.kat;
   const l=[["tum","Tümü",s.tum],...KATL().map(k=>[String(k.id),k.ad,V.menu.filter(x=>+x.c===k.id).length]),["kapali","Satışa kapalı",s.kapali],["tukenen","Tükenen",s.tukenen]];
   if(s.maliyetsiz)l.push(["maliyetsiz","Maliyeti girilmemiş",s.maliyetsiz]);
+  if(s.yasal)l.push(["yasal","Ürün bilgisi eksik",s.yasal]);
   return l.map(c=>`<button class="cip${f===c[0]?" on":""}" data-e="menuFiltre" data-f="${esc(c[0])}">${esc(c[1])} · ${c[2]}</button>`).join("");
 }
 function menuSatir(x){
   const d=stokDurum(x),m=maliyet(x.id),mal=yonetici()&&P.maliyet,alg=(x.a||[]);
-  const ek=[x.rc?`${ik("yildiz","yildiz")} ${say(x.r,1)} (${x.rc})`:"",alg.length?`<span title="${esc(alg.map(k=>AM.ALG[k]||k).join(", "))}">${alg.length} alerjen</span>`:"",x.ic?"bileşen var":"",x.kcal?esc(x.kcal)+" kcal":"",yeniGun(x)!=null?`<span class="rozet nar">Yeni</span>`:"",x.sef===true?`<span class="rozet koyu">Şefin önerisi</span>`:"",x.ai?`<span title="${esc(kisalt(x.ai,200))}">asistan notu</span>`:""].filter(Boolean).join(" · ");
+  const ek=[x.rc?`${ik("yildiz","yildiz")} ${say(x.r,1)} (${x.rc})`:"",alg.length?`<span title="${esc(alg.map(k=>AM.ALG[k]||k).join(", "))}">${alg.length} alerjen</span>`:"",...yasalEksik(x).filter(e=>e!=="enerji").map(e=>`<span class="rozet uyari">${esc(PQ_YASAL.EKSIK_AD[e])} eksik</span>`),x.ic?"bileşen var":"",x.kcal!=null&&x.kcal!==""?esc(x.kcal)+" kcal":"",x.alk===true?"alkol":"",x.dom===true?"domuz kaynaklı":"",yeniGun(x)!=null?`<span class="rozet nar">Yeni</span>`:"",x.sef===true?`<span class="rozet koyu">Şefin önerisi</span>`:"",x.ai?`<span title="${esc(kisalt(x.ai,200))}">asistan notu</span>`:""].filter(Boolean).join(" · ");
   return `<tr><td><button type="button" class="urun-ad bos-dugme" data-e="urunDuzen" data-id="${x.id}"><span class="ph">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:ik("tabak")}</span><span style="min-width:0"><b>${esc(x.n)}</b><span class="alt">${esc(kisalt(x.d||"",70))||"&nbsp;"}</span>${ek?`<span class="alt urun-ek">${ek}</span>`:""}</span></button></td>
    <td class="s sik"><b>${tl(x.p)}</b></td>
    ${mal?`<td class="s sik">${m==null?`<button class="btn kucuk ince" data-e="urunDuzen" data-id="${x.id}">Maliyet gir</button>`:`${tl(m)}<br>${marjHtml(+x.p,m)}`}</td>`:""}
@@ -61,7 +65,7 @@ function menuSatir(x){
 function menuListe(){
   const ara=P.mn.ara.trim().toLocaleLowerCase("tr"),f=P.mn.kat,s=menuSayac(),mal=yonetici()&&P.maliyet;
   const uy=x=>(!ara||(x.n+" "+(x.d||"")+" "+(x.t||[]).join(" ")+" "+(x.ic||"")).toLocaleLowerCase("tr").includes(ara))&&
-    (f==="tum"||(f==="kapali"&&x.off)||(f==="tukenen"&&!x.off&&(+x.st||0)<=0)||(f==="maliyetsiz"&&maliyet(x.id)==null)||String(x.c)===f);
+    (f==="tum"||(f==="kapali"&&x.off)||(f==="tukenen"&&!x.off&&(+x.st||0)<=0)||(f==="maliyetsiz"&&maliyet(x.id)==null)||(f==="yasal"&&yasalEksik(x).some(e=>e!=="enerji"))||String(x.c)===f);
   const ks=KATL(),ids=new Set(ks.map(k=>k.id));
   const gruplar=ks.map(k=>({k,ur:V.menu.filter(x=>+x.c===k.id&&uy(x))}));
   const diger=V.menu.filter(x=>!ids.has(+x.c)&&uy(x));if(diger.length)gruplar.push({k:{id:null,ad:"Kategorisi olmayan"},ur:diger});
@@ -70,7 +74,8 @@ function menuListe(){
    <div class="stat"><span class="et">${ik("menu")}Ürün</span><span class="deger">${s.tum}</span><span class="alt">${s.satista} ürün satışta</span></div>
    <button type="button" class="stat" data-e="menuFiltre" data-f="tukenen"><span class="et">${ik("stok")}Tükenen</span><span class="deger">${s.tukenen}</span><span class="alt">${s.az?s.az+" üründe stok azaldı":"Azalan stok yok"}</span></button>
    <button type="button" class="stat" data-e="menuFiltre" data-f="kapali"><span class="et">${ik("kilit")}Satışa kapalı</span><span class="deger">${s.kapali}</span><span class="alt">Menüde "Tükendi" görünür</span></button>
-   <div class="stat"><span class="et">${ik("finans")}Ortalama kâr marjı</span><span class="deger">${ort==null?"—":"%"+say(ort,0)}</span><span class="alt">${mal?(s.maliyetsiz?s.maliyetsiz+" ürünün maliyeti girilmemiş":"Tüm ürünlerin maliyeti girili"):"Maliyet girince hesaplanır"}</span></div></div>`;
+   <div class="stat"><span class="et">${ik("finans")}Ortalama kâr marjı</span><span class="deger">${ort==null?"—":"%"+say(ort,0)}</span><span class="alt">${mal?(s.maliyetsiz?s.maliyetsiz+" ürünün maliyeti girilmemiş":"Tüm ürünlerin maliyeti girili"):"Maliyet girince hesaplanır"}</span></div></div>
+   ${V.menu.length?yasalKart(s):""}`;
   if(!V.menu.length)return h+`<div class="kart">${bosDurum("menu","Menünüz boş","İlk ürününüzü ekleyin; müşteri menüsünde ve mutfak ekranında hemen görünür.",`<button class="btn ana" data-e="urunYeni">${ik("arti")}Yeni ürün</button>`)}</div>`;
   const bulunan=gruplar.reduce((t,g)=>t+g.ur.length,0);
   if(!bulunan)return h+`<div class="kart">${bosDurum("ara","Eşleşen ürün yok","Aramayı ya da filtreyi değiştirin.")}</div>`;
@@ -78,6 +83,17 @@ function menuListe(){
    ${g.ur.length?`<div class="kart sifir"><div class="tablo-kap"><table class="tablo menu-tablo"><colgroup><col><col style="width:88px">${mal?`<col style="width:112px">`:""}<col style="width:112px"><col style="width:76px"><col style="width:52px"></colgroup><thead><tr><th>Ürün</th><th class="s">Fiyat</th>${mal?`<th class="s">Maliyet · marj</th>`:""}<th class="s">Stok</th><th class="s">Satışta</th><th></th></tr></thead><tbody>${g.ur.map(menuSatir).join("")}</tbody></table></div></div>`:`<p class="not" style="margin:0 0 6px">Bu kategoride ürün yok.</p>`}`).join("");
   return h;
 }
+function yasalKart(s){
+  const tamam=!s.yasal;
+  return `<div class="kart yasal-kart${tamam?" tamam":""}"><div class="yasal-kart-ic"><div><h3>${ik(tamam?"tik":"uyari")}Menüde zorunlu ürün bilgisi</h3>
+   <p>${tamam?"Satıştaki tüm ürünlerde bileşen listesi ve alerjen bilgisi var.":`Satıştaki <b>${s.yasal}</b> üründe bileşen listesi ya da alerjen işareti eksik. Bileşen bilgisi <b>31 Aralık 2026</b>'dan itibaren zorunlu.`}
+   ${s.enerjisiz?` ${s.enerjisiz} üründe enerji (kcal) yok; küçük işletmeler için <b>31 Aralık 2027</b>'ye kadar süre var.`:""}
+   Karekodlu menü kullandığınız için kasaya ya da girişe karekod duyurusunu asın ve cihazı olmayan misafirler için basılı listeyi hazır tutun.</p></div>
+   <div class="btn-grup">${s.yasal?`<button class="btn" data-e="menuFiltre" data-f="yasal">${ik("ara")}Eksikleri göster</button>`:""}<button class="btn" data-e="basiliMenu">${ik("yazdir")}Basılı menü (PDF)</button><button class="btn" data-e="qrDuyuru">${ik("yazdir")}Karekod duyurusu</button></div></div></div>`;
+}
+const bugunYazi=()=>new Date().toLocaleDateString("tr-TR",{day:"2-digit",month:"2-digit",year:"numeric"});
+EYLEM.basiliMenu=()=>{if(!window.PQ_YASAL)return;$("baski").innerHTML=PQ_YASAL.basiliMenu({venue:AM.VENUE||"",kategoriler:KATL().map(k=>({id:k.id,ad:k.ad})),menu:V.menu,fiyat:tl,tarih:bugunYazi()});setTimeout(()=>print(),120)};
+EYLEM.qrDuyuru=()=>{if(!window.PQ_YASAL)return;$("baski").innerHTML=PQ_YASAL.duyuru({venue:AM.VENUE||""});setTimeout(()=>print(),120)};
 function menuParcalari(){const l=$("menuListe");if(l)l.innerHTML=menuListe();const c=$("menuCipler");if(c)c.innerHTML=menuCipler()}
 sayfa("menu",{baslik:"Menü",ikon:"menu",roller:["yonetici"],
  yukle:()=>maliyetYukle(),
@@ -150,6 +166,29 @@ function secOku(mdl){const liste=[];
     liste.push({ad:ad.slice(0,40),tip:el.querySelector(".sgTip").value==="cok"?"cok":"tek",z:el.querySelector(".sgZ").checked,ops})}
   if(liste.length>8)return {hata:"En fazla 8 seçenek grubu olabilir."};
   return {liste}}
+// Yasal ürün bilgisi (yasal.js, SQL 21): bileşenlerde geçen alerjen/alkol/domuz sözcüklerinden öneri, alerjen ↔ "içermez" dışlaması
+function yasalFormBagla(mdl){
+  const Y=window.PQ_YASAL,yazi=$("fIcYazi"),a0=$("fA0");if(!yazi)return;
+  const guncelle=()=>{
+    if(!Y){yazi.textContent="";return}
+    const o=Y.oner($("fIc").value),sec=new Set([...mdl.querySelectorAll(".fA:checked")].map(i=>i.value));
+    const eksA=o.a.filter(k=>!sec.has(k)),eksAlk=o.alk&&!$("fAlk").checked,eksDom=o.dom&&!$("fDom").checked;
+    if(!o.a.length&&!o.alk&&!o.dom){yazi.innerHTML="";return}
+    const bul=o.a.map(k=>`${esc((o.soz[k]||[])[0]||"")} → ${esc(AM.ALG[k]||k)}`).concat(o.alk?["alkol"]:[],o.dom?["domuz"]:[]);
+    yazi.innerHTML=eksA.length||eksAlk||eksDom
+      ?`${ik("uyari")} Bileşenlerde geçenler: ${bul.join(", ")}. İşaretlenmemiş: <b>${esc(eksA.map(k=>AM.ALG[k]||k).concat(eksAlk?["Alkol"]:[],eksDom?["Domuz kaynaklı"]:[]).join(", "))}</b>. <button type="button" class="btn kucuk ince" id="fYasalIsaretle">Önerileri işaretle</button> <span class="not">Öneri sözcüklere göredir; doğruluğunu siz kontrol edin.</span>`
+      :`${ik("tik")} Bileşenlerde geçen alerjenler işaretli.`;
+  };
+  mdl.addEventListener("input",e=>{if(e.target.id==="fIc")guncelle()});
+  mdl.addEventListener("change",e=>{const t=e.target;
+    if(t.classList&&t.classList.contains("fA")&&t.checked)a0.checked=false;
+    if(t===a0&&a0.checked)mdl.querySelectorAll(".fA:checked").forEach(i=>{i.checked=false});
+    if(t.classList&&t.classList.contains("fA")||t===a0||t.id==="fAlk"||t.id==="fDom")guncelle()});
+  mdl.addEventListener("click",e=>{if(!e.target.closest("#fYasalIsaretle")||!Y)return;const o=Y.oner($("fIc").value);
+    mdl.querySelectorAll(".fA").forEach(i=>{if(o.a.includes(i.value))i.checked=true});if(o.a.length)a0.checked=false;
+    if(o.alk)$("fAlk").checked=true;if(o.dom)$("fDom").checked=true;guncelle()});
+  guncelle();
+}
 function urunFormu(x,varsayilanKat){
   const yeni=!x;
   x=x||{id:V.menu.reduce((m,y)=>Math.max(m,+y.id||0),0)+1,c:varsayilanKat!=null&&varsayilanKat!==""?+varsayilanKat:(KATL()[0]||{id:0}).id,n:"",d:"",p:"",st:20,off:false,a:[],t:[]};
@@ -177,9 +216,20 @@ function urunFormu(x,varsayilanKat){
    ${yonetici()?`<div class="alan"><span class="et">Seçenekler (boy, şeker, ekstra…)</span><div id="fSec">${(x.sec||[]).map(secGrupHtml).join("")}</div>
     <div class="btn-grup">${Object.keys(SEC_HAZIR).map(k=>`<button type="button" class="btn kucuk ince" data-sec-hazir="${k}">${ik("arti")}${esc(k)}</button>`).join("")}<button type="button" class="btn kucuk ince" data-sec-hazir="">${ik("arti")}Boş grup</button></div>
     <p class="ipucu">Müşteri ürünü sepete eklerken seçer. Her satıra bir seçenek yazın; ek ücret varsa "Büyük = 20" gibi. "Zorunlu" grupta müşteri seçmeden sepete ekleyemez. Fiyat sunucuda hesaplanır; stok ürün başınadır.</p></div>`:""}
-   <div class="form2">
-    <div class="alan"><label class="et" for="fIc">İçindekiler (bileşenler)</label><textarea id="fIc" maxlength="400" rows="2" placeholder="Örn. dana kıyma, soğan, ekmek içi, baharat">${esc(x.ic||"")}</textarea><p class="ipucu">Müşteri menüsünde ürün ayrıntısında gösterilir.</p></div>
-    <div class="alan"><label class="et" for="fK">Enerji (kcal / porsiyon)</label><input id="fK" type="number" min="0" max="5000" step="1" value="${esc(x.kcal==null?"":x.kcal)}" placeholder="İsteğe bağlı"></div>
+   <div class="alan yasal-bolum"><span class="et">Ürün bilgisi: içindekiler, alerjenler, enerji</span>
+    <p class="ipucu">Yasal zorunluluk (Gıda Etiketleme ve Tüketicileri Bilgilendirme Yönetmeliği): bileşen listesi 31 Aralık 2026'dan, enerji 31 Aralık 2027'den itibaren; alerjenler zaten zorunlu. Müşteri menüsünde, basılı menüde ve menü asistanında gösterilir.</p>
+    <div class="alan"><label class="et" for="fIc">İçindekiler (bileşenler)</label><textarea id="fIc" maxlength="1000" rows="3" placeholder="Örn. dana kıyma, soğan, ekmek içi (buğday unu), yumurta, tuz, karabiber">${esc(x.ic||"")}</textarea>
+     <p class="ipucu">Yemeğin içindeki her şeyi yazın. Alerjen, alkol ve domuz kaynaklı bileşenler müşteri menüsünde kendiliğinden kalın görünür.</p><p class="ipucu yasal-oneri" id="fIcYazi" aria-live="polite"></p></div>
+    <div class="form2">
+     <div class="alan"><label class="et" for="fK">Enerji (kcal / porsiyon)</label><input id="fK" type="number" min="0" max="5000" step="1" inputmode="numeric" value="${esc(x.kcal==null?"":x.kcal)}" placeholder="Örn. 450"><p class="ipucu">Bir porsiyonun toplam kalorisi. Her bileşenin gramı × 100 gramdaki kalorisi ÷ 100, toplanır.</p></div>
+     <div class="alan"><label class="et" for="fPor">Porsiyon miktarı</label><input id="fPor" maxlength="30" value="${esc(x.por||"")}" placeholder="Örn. 250 g ya da 330 ml"><p class="ipucu">İsteğe bağlı; enerjinin yanında görünür.</p></div>
+    </div>
+    <div class="alan"><span class="et">Alerjenler (yönetmelikteki 14 alerjen)</span><div class="alerjen">${Object.entries(AM.ALG).map(([k,ad])=>`<label class="secim"><input type="checkbox" class="fA" value="${k}" ${(x.a||[]).includes(k)?"checked":""}>${esc(ad)}</label>`).join("")}</div>
+     <label class="secim"><input type="checkbox" id="fA0" ${x.a0===true&&!(x.a||[]).length?"checked":""}>Bu ürün 14 alerjenden hiçbirini içermez</label>
+     <p class="ipucu">Hiçbiri işaretli değilse müşteri menüsünde "Alerjen bilgisi için personele sorun" yazar. Alerjen bilgisi işletmenin sorumluluğundadır; "Alerjiniz varsa personele söyleyin" uyarısı her zaman görünür.</p></div>
+    <div class="alan"><span class="et">Ayrıca belirtilmesi gerekenler</span>
+     <label class="secim"><input type="checkbox" id="fAlk" ${x.alk===true?"checked":""}>Alkol içerir</label>
+     <label class="secim"><input type="checkbox" id="fDom" ${x.dom===true?"checked":""}>Domuz kaynaklı bileşen içerir</label></div>
    </div>
    ${yonetici()?`<div class="alan one-cikar"><span class="et">Öne çıkarma ve menü asistanı</span>
     <div class="form2">
@@ -192,12 +242,10 @@ function urunFormu(x,varsayilanKat){
      <p class="ipucu">Menü asistanı öneri yaparken ve "bunda ne var?", "acı mı?" gibi soruları cevaplarken bu bilgiyi kullanır; ürün ayrıntısında da görünür. Menü bilgileri herkese açıktır: gizli tarif, maliyet ya da kişisel bilgi yazmayın.</p></div>
     ${yeni?"":`<div class="alan"><span class="et">Misafir yorumları</span><div id="fYorum"><p class="ipucu">Yorumlar yükleniyor…</p></div></div>`}
    </div>`:""}
-   <div class="alan"><span class="et">Alerjenler</span><div class="alerjen">${Object.entries(AM.ALG).map(([k,ad])=>`<label class="secim"><input type="checkbox" class="fA" value="${k}" ${(x.a||[]).includes(k)?"checked":""}>${esc(ad)}</label>`).join("")}</div>
-    <p class="ipucu">Alerjen bilgisi işletmenin sorumluluğundadır; müşteri menüsünde "Alerjiniz varsa personele danışın" uyarısı her zaman görünür.</p></div>
    <label class="anahtar"><input type="checkbox" id="fOn" ${x.off?"":"checked"}><i></i><span>Satışta <span class="not">(kapalıysa menüde "Tükendi" görünür, sipariş alınmaz)</span></span></label>
    <p class="hata-yazi" id="fHata" role="alert"></p>
    <div class="modal-alt">${yeni?"":`<button class="btn tehlike" data-e="urunSil" data-id="${x.id}" style="margin-right:auto">${ik("cop")}Sil</button>`}<button class="btn" data-e="kapat">Vazgeç</button><button class="btn ana" id="fKaydet">${yeni?"Ürünü ekle":"Kaydet"}</button></div>`,{genis:true});
-  YAZ.fMarj();
+  YAZ.fMarj();yasalFormBagla(mdl);
   if($("fYorum"))urunYorumlari(+x.id).then(l=>{const k=$("fYorum");if(k)k.innerHTML=urunYorumHtml(l)}).catch(er=>{const k=$("fYorum");if(k)k.innerHTML=`<p class="ipucu">Yorumlar okunamadı: ${esc(er.message||er)}</p>`});
   mdl.addEventListener("click",ev=>{const h=ev.target.closest("[data-sec-hazir]"),d=ev.target.closest("[data-sec-sil]");
     if(h){const k=$("fSec");if(k.children.length>=8){$("fHata").textContent="En fazla 8 seçenek grubu eklenebilir.";return}k.insertAdjacentHTML("beforeend",secGrupHtml(SEC_HAZIR[h.dataset.secHazir]||{ad:"",tip:"tek",z:false,ops:[]}));const a=k.lastElementChild.querySelector(h.dataset.secHazir?".sgOps":".sgAd");if(a)a.focus()}
@@ -227,7 +275,13 @@ function urunFormu(x,varsayilanKat){
     const yi=[...new Set([...mdl.querySelectorAll(".fYi")].map(e=>+e.value).filter(v=>v>0&&v!==+x.id))].slice(0,3);
     if(yi.length)veri.yi=yi;else delete veri.yi;
     if(secO){if(secO.liste.length)veri.sec=secO.liste;else delete veri.sec}
-    if(kS!==""&&+kS>=0)veri.kcal=Math.round(+kS);else delete veri.kcal;
+    if(kS!==""&&!(+kS>=0&&+kS<=5000)){yaz("Enerji 0 ile 5000 kcal arasında olmalı.");$("fK").focus();return}
+    if(kS!=="")veri.kcal=Math.round(+kS);else delete veri.kcal;
+    {const por=$("fPor").value.trim().slice(0,30);if(por)veri.por=por;else delete veri.por}
+    veri.ic=veri.ic.slice(0,1000);
+    if($("fA0").checked&&!veri.a.length)veri.a0=true;else delete veri.a0;
+    if($("fAlk").checked)veri.alk=true;else delete veri.alk;
+    if($("fDom").checked)veri.dom=true;else delete veri.dom;
     if(!veri.ic)delete veri.ic;if(!veri.img)delete veri.img;
     if($("fAi")){
       const vu=$("fVurgu").value.trim().slice(0,60),ai=$("fAi").value.trim().slice(0,600);
@@ -576,7 +630,7 @@ sayfa("masalar",{baslik:"Masalar ve QR kodları",ikon:"qr",roller:["yonetici"],
    <div class="uyari-serit bilgi" style="margin-top:18px">${ik("bilgi")}<span>QR kartlarını A4 kâğıda iki sütun halinde basın, lamine edip masaya yapıştırın. Müşteri telefonla okutunca menü o masaya bağlı açılır; garson çağırma ve hesap isteme de o masadan gelir.</span></div>`;
  }});
 const masaBul=no=>(P.ms.liste||[]).find(x=>+x.no===+no);
-function qrYazdir(liste){const v=AM.VENUE||"",b=$("baski");b.innerHTML=liste.map(m=>`<div class="qk"><h4>${esc(v)}${m.bolge?" · "+esc(m.bolge):""}</h4><div class="m">Masa ${m.no}</div>${qrSvg(qrAdres(m),4)}<p>Menü ve sipariş için telefon kameranızla okutun</p><small>PaceQR</small></div>`).join("");setTimeout(()=>print(),120)}
+function qrYazdir(liste){const v=AM.VENUE||"",b=$("baski");b.innerHTML=liste.map(m=>`<div class="qk"><h4>${esc(v)}${m.bolge?" · "+esc(m.bolge):""}</h4><div class="m">Masa ${m.no}</div>${qrSvg(qrAdres(m),4)}<p>Menü ve sipariş için telefon kameranızla okutun</p>${window.PQ_YASAL?`<p class="yasal">${esc(PQ_YASAL.DUYURU_KISA)}</p>`:""}<small>PaceQR</small></div>`).join("");setTimeout(()=>print(),120)}
 EYLEM.qrHepsi=()=>qrYazdir(P.ms.liste||[]);
 EYLEM.qrTek=el=>{const m=masaBul(el.dataset.no);if(m)qrYazdir([m])};
 EYLEM.qrGoster=el=>{

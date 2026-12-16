@@ -513,17 +513,22 @@ const KAFE_SIRA={yeni:["Yeni eklenen",(a,b)=>zmn(b.olusturma)-zmn(a.olusturma)],
 const kafeBitis=i=>i.durum==="deneme"?i.deneme_bitis:i.donem_bitis;
 function kafeSuz(){const l=S.veri.kafeler||[],a=kucuk(S.f.ara.trim());
   return l.filter(i=>(!S.f.durum||i.durum===S.f.durum)&&(!a||kucuk([i.ad,i.slug,i.yonetici_eposta,i.davet_eposta,i.yetkili,i.telefon,i.sehir].join(" ")).includes(a))).sort(KAFE_SIRA[S.f.sirala][1])}
+// SQL 21: menüde zorunlu ürün bilgisi (satıştaki ürünler). Enerji küçük işletmeler için 31.12.2027'ye kadar zorunlu değil.
+function uyumHucre(u){if(!u||!+u.urun)return `<span class="not">Menü boş</span>`;
+  const e=Math.max(+u.bilesen_eksik,+u.alerjen_eksik);
+  return e?`<span class="rozet uyari" title="${say(u.bilesen_eksik)} üründe bileşen, ${say(u.alerjen_eksik)} üründe alerjen eksik; ${say(u.enerji_eksik)} üründe kcal yok">${say(e)} / ${say(u.urun)} eksik</span>`
+   :`<span class="rozet ok" title="${say(u.enerji_eksik)} üründe kcal yok">Tamam</span>`}
 function kafeTablo(l){
   if(!l.length)return bos("ara","Kafe bulunamadı","Aramayı ya da süzgeci değiştirin.");
-  return `<table class="tablo"><thead><tr><th>Kafe</th><th>Yetkili</th><th>Plan</th><th>Durum</th><th>Bitiş</th><th class="s">Aylık</th><th class="s">Masa</th><th class="s">Sipariş (30 gün)</th><th>Son sipariş</th><th>Son giriş</th></tr></thead><tbody>${l.map(i=>{const bit=kafeBitis(i),kg=gunKaldi(bit);
+  return `<table class="tablo"><thead><tr><th>Kafe</th><th>Yetkili</th><th>Plan</th><th>Durum</th><th>Bitiş</th><th class="s">Aylık</th><th class="s">Masa</th><th class="s">Sipariş (30 gün)</th><th>Son sipariş</th><th>Son giriş</th>${S.veri.uyum?`<th title="Satıştaki ürünlerde eksik bileşen listesi / alerjen işareti (bileşen 31.12.2026'dan itibaren zorunlu)">Menü bilgisi</th>`:""}</tr></thead><tbody>${l.map(i=>{const bit=kafeBitis(i),kg=gunKaldi(bit);
    return `<tr class="tikla" data-e="git" data-s="kafe/${esc(i.id)}"><td><b>${esc(i.ad)}</b><span class="alt">${esc(i.slug)}${i.sehir?" · "+esc(i.sehir):""} · ${tarih(i.olusturma)}</span></td>
     <td>${esc(i.yetkili||"")}${i.telefon?`<span class="alt">${esc(i.telefon)}</span>`:""}${!i.yetkili&&!i.telefon?`<span class="not">${esc(i.yonetici_eposta||i.davet_eposta||"—")}</span>`:""}</td>
     <td>${esc(planAd(i.plan))}</td><td>${abRozet(i.durum)}${+i.bekleyen_talep?" "+rozet(i.bekleyen_talep+" talep","nar"):""}</td>
     <td class="sik">${bit?`${tarih(bit)}${kg!=null&&kg<=7&&["deneme","aktif","gecikmede"].includes(i.durum)?` <span class="rozet ${kg<0?"kritik":"uyari"}">${kg<0?-kg+" gün geçti":kg+" gün"}</span>`:""}`:"—"}</td>
-    <td class="s sik">${ucretYaz(i.aylik_ucret,i.plan_ucret)}</td><td class="s">${say(i.masa)}</td><td class="s">${say(i.siparis_30g)}</td><td class="sik">${i.son_siparis?once(i.son_siparis):"—"}</td><td class="sik">${i.son_giris?once(i.son_giris):"—"}</td></tr>`}).join("")}</tbody></table>`;
+    <td class="s sik">${ucretYaz(i.aylik_ucret,i.plan_ucret)}</td><td class="s">${say(i.masa)}</td><td class="s">${say(i.siparis_30g)}</td><td class="sik">${i.son_siparis?once(i.son_siparis):"—"}</td><td class="sik">${i.son_giris?once(i.son_giris):"—"}</td>${S.veri.uyum?`<td class="sik">${uyumHucre(S.veri.uyum.get(i.id))}</td>`:""}</tr>`}).join("")}</tbody></table>`;
 }
 sayfa("kafeler",{baslik:"Kafeler",ikon:"kafe",
- yukle:async()=>{const [l]=await Promise.all([rpc("platform_kafeler"),planlarYukle()]);S.veri.kafeler=l},
+ yukle:async()=>{const [l,u]=await Promise.all([rpc("platform_kafeler"),rpc("platform_menu_uyum").catch(()=>null),planlarYukle()]);S.veri.kafeler=l;S.veri.uyum=u?new Map(u.map(x=>[x.isletme_id,x])):null},
  ciz:()=>{
   const l=S.veri.kafeler;if(!l)return yukleniyor();const say2=d=>l.filter(i=>i.durum===d).length;
   const cip=(k,ad,n)=>`<button class="cip ${S.f.durum===k?"on":""}" data-e="kafeDurum" data-k="${k}">${esc(ad)}${n!=null?` · ${n}`:""}</button>`;
