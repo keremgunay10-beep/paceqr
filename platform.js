@@ -9,7 +9,8 @@
 "use strict";
 (function(){
 const AYAR=window.AKILLIMASA_AYAR||{};
-const SUPABASE_JS="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+// Supabase kütüphanesi sabit sürüm, sitenin kendisinden (yerel file:// testlerinde CDN, testler sahte istemciyle yanıtlar)
+const SUPABASE_JS=location.protocol==="file:"?"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js":"vendor/supabase-js-2.120.1.js";
 const ADIM_ANAHTAR="paceqr-platform-adim";
 const KOD_UZUNLUK=+AYAR.kodUzunluk||8; // Supabase > Authentication > Email > Email OTP Length ile aynı olmalı (canlıda 8)
 const $=id=>document.getElementById(id);
